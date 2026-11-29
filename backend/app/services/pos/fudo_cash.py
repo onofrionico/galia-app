@@ -174,3 +174,79 @@ def sync_session(session, client_factory=None, timeout=15):
     result.update(ok=True, imported=applied['imported'], updated=applied['updated'],
                   synced_at=session.fudo_synced_at.isoformat())
     return result
+
+
+REGISTER_EVENT = '__register__'
+
+
+def _event(fudo_name, old, new, user):
+    from app.models import FudoPaymentMethodMapEvent
+    db.session.add(FudoPaymentMethodMapEvent(fudo_name=fudo_name, old_value=old, new_value=new, user_id=user.id))
+
+
+def list_maps():
+    """Mapeos configurados más los medios vistos en ventas de Fudo que todavía no tienen fila."""
+    from app.models import FudoPaymentMethodMap, PaymentMethod, Sale
+    maps = {m.fudo_name: m for m in FudoPaymentMethodMap.query.all()}
+    seen = {row[0] for row in db.session.query(SalePayment.method_name).distinct()}
+    seen |= {row[0] for row in db.session.query(Sale.medio_pago)
+             .filter(Sale.source == 'fudo', Sale.medio_pago.isnot(None), Sale.medio_pago != 'Mixto').distinct()}
+    rows = []
+    for name in sorted(set(maps) | seen, key=str.lower):
+        mapped = maps.get(name)
+        method = mapped.payment_method if mapped else None
+        rows.append({'fudo_name': name, 'configured': mapped is not None,
+                     'payment_method_id': method.id if method else None,
+                     'payment_method_name': method.name if method else None,
+                     'updated_at': mapped.updated_at.isoformat() if mapped else None})
+    methods = PaymentMethod.query.order_by(PaymentMethod.position, PaymentMethod.id).all()
+    registers = CashRegister.query.order_by(CashRegister.position, CashRegister.id).all()
+    return {'maps': rows,
+            'payment_methods': [{'id': m.id, 'name': m.name, 'is_active': m.is_active} for m in methods],
+            'registers': [{'id': r.id, 'name': r.name, 'receives_fudo': bool(r.receives_fudo)} for r in registers]}
+
+
+def set_map(user, fudo_name, payment_method_id):
+    from app.models import FudoPaymentMethodMap, PaymentMethod
+    from app.services.pos.common import now
+    from app.services.pos.errors import bad_request
+    name = (fudo_name or '').strip()[:100] if isinstance(fudo_name, str) else ''
+    if not name or name == REGISTER_EVENT:
+        raise bad_request('Indicá el medio de pago de Fudo')
+    if payment_method_id is not None and (not isinstance(payment_method_id, int)
+                                          or db.session.get(PaymentMethod, payment_method_id) is None):
+        raise bad_request('El medio de pago de Galia no existe')
+    mapped = FudoPaymentMethodMap.query.filter_by(fudo_name=name).first()
+    old = mapped.payment_method_id if mapped else None
+    if mapped is None:
+        mapped = FudoPaymentMethodMap(fudo_name=name)
+        db.session.add(mapped)
+    elif old == payment_method_id:
+        return
+    mapped.payment_method_id = payment_method_id
+    mapped.updated_by, mapped.updated_at = user.id, now()
+    _event(name, old, payment_method_id, user)
+    db.session.commit()
+
+
+def set_receiving_register(user, register_id):
+    from app.services.pos.errors import bad_request
+    register = db.session.get(CashRegister, register_id) if isinstance(register_id, int) else None
+    if register is None:
+        raise bad_request('La caja no existe')
+    previous = CashRegister.query.filter_by(receives_fudo=True).all()
+    old = previous[0].id if previous else None
+    if old == register.id and len(previous) == 1:
+        return
+    for other in previous:
+        other.receives_fudo = False
+    register.receives_fudo = True
+    _event(REGISTER_EVENT, old, register.id, user)
+    db.session.commit()
+
+
+def map_history(limit=100):
+    from app.models import FudoPaymentMethodMapEvent
+    events = (FudoPaymentMethodMapEvent.query.order_by(FudoPaymentMethodMapEvent.id.desc()).limit(limit).all())
+    return [{'id': e.id, 'fudo_name': e.fudo_name, 'old_value': e.old_value, 'new_value': e.new_value,
+             'user': e.user.email if e.user else None, 'created_at': e.created_at.isoformat()} for e in events]
