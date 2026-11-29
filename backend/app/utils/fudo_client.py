@@ -14,8 +14,10 @@ class FudoClient:
                       'useInCashCount')
     EXPENSE_RELATIONS = ('provider', 'expenseCategory', 'paymentMethod', 'receiptType', 'cashRegister')
     
-    def __init__(self, api_key: Optional[str] = None, api_secret: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, api_secret: Optional[str] = None,
+                 timeout: Optional[float] = None):
         self.api_key = api_key or os.getenv('FUDO_API_KEY')
+        self.timeout = timeout  # segundos por pedido; None = sin límite (como siempre)
         self.api_secret = api_secret or os.getenv('FUDO_API_SECRET')
         self.token = None
         self.token_expiration = None
@@ -36,7 +38,7 @@ class FudoClient:
         }
         
         try:
-            response = requests.post(self.AUTH_URL, json=payload, headers=headers)
+            response = requests.post(self.AUTH_URL, json=payload, headers=headers, timeout=self.timeout)
             response.raise_for_status()
             
             data = response.json()
@@ -76,7 +78,7 @@ class FudoClient:
         url = f"{self.BASE_URL}{endpoint}"
         
         try:
-            response = requests.get(url, headers=headers, params=params)
+            response = requests.get(url, headers=headers, params=params, timeout=self.timeout)
             response.raise_for_status()
             return response.json()
             

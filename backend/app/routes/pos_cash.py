@@ -8,7 +8,7 @@ from sqlalchemy.exc import DataError, IntegrityError
 from app.extensions import db
 from app.models import ExpenseCategory
 from app.models.pos import CashEvent, CashRegister, CashSession
-from app.services.pos import cash_service
+from app.services.pos import cash_service, fudo_cash
 from app.services.pos.cash_serializers import register_to_dict, session_to_dict
 from app.services.pos.errors import PosError, bad_request, not_found
 from app.utils.decorators import admin_required, module_required
@@ -143,6 +143,15 @@ def close_session(current_user, session_id):
     def action():
         data = _body()
         return _payload(cash_service.close_session(current_user, session_id, data.get('counts'), data.get('note')))
+    return _run(action)
+
+
+@bp.route('/sessions/<int:session_id>/fudo-sync', methods=['POST'])
+@token_required
+@module_required('POS')
+def fudo_sync(current_user, session_id):
+    def action():
+        return fudo_cash.sync_session(cash_service.load_session(session_id))
     return _run(action)
 
 

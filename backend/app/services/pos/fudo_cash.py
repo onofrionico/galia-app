@@ -4,7 +4,8 @@ Solo ventas con source='fudo'. Una venta se asigna únicamente a una sesión abi
 arqueo cerrado no cambia. Todas las fechas se comparan en UTC sin zona, como se guardan las sesiones de caja.
 """
 from collections import namedtuple
-from datetime import datetime
+import logging
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytz
@@ -13,6 +14,9 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models import SalePayment
 from app.models.pos import CashRegister, CashSession
+from app.utils.fudo_client import FudoClient
+
+logger = logging.getLogger(__name__)
 
 ZERO = Decimal('0')
 
@@ -133,3 +137,40 @@ def unmapped_names(lines):
     known = {m.fudo_name for m in FudoPaymentMethodMap.query.filter(FudoPaymentMethodMap.fudo_name.in_(names))} \
         if names else set()
     return [name for name in names if name not in known]
+
+
+SYNC_LOOKBACK = timedelta(hours=12)  # cubre ventas abiertas en Fudo antes de la apertura de la caja
+SYNC_ERROR = 'No se pudieron traer las ventas de Fudo'
+
+
+def sync_session(session, client_factory=None, timeout=15):
+    """Trae de Fudo las ventas (cerradas y canceladas) del turno de una caja abierta y las asigna. No lanza si
+    Fudo falla: devuelve ok=False con el error, para que el cierre siga."""
+    from app.services import cutover
+    from app.services.pos.common import now
+    from app.services.pos.errors import PosError
+    from app.services.sales_sync_service import apply_fudo_sales
+
+    if session.status != 'open':
+        raise PosError('La caja no está abierta')
+    result = {'ok': False, 'imported': 0, 'updated': 0, 'synced_at': None, 'error': None}
+    if cutover.fudo_off():
+        result['error'] = 'Fudo está apagado'
+        return result
+    factory = client_factory or FudoClient
+    start = (session.opened_at - SYNC_LOOKBACK).strftime('%Y-%m-%dT%H:%M:%SZ')
+    end = now().strftime('%Y-%m-%dT%H:%M:%SZ')
+    try:
+        client = factory(timeout=timeout)
+        payload = client.get_all_sales_with_included(start_date=start, end_date=end, states=('CLOSED', 'CANCELED'))
+        applied = apply_fudo_sales(payload, update_existing=True)
+        session.fudo_synced_at = now()
+        db.session.commit()
+    except Exception:  # Fudo caído, lento o sin credenciales: el cierre sigue con un aviso
+        db.session.rollback()
+        logger.exception('No se pudieron traer las ventas de Fudo para la caja %s', session.id)
+        result['error'] = SYNC_ERROR
+        return result
+    result.update(ok=True, imported=applied['imported'], updated=applied['updated'],
+                  synced_at=session.fudo_synced_at.isoformat())
+    return result
