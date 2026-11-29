@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { posCashApi } from '@/pos/api/posApi'
 import CashSummaryCards from '@/pos/cash/CashSummaryCards'
+import FudoSalesBlock from '@/pos/cash/FudoSalesBlock'
 import MovementList from '@/pos/cash/MovementList'
 import { useCashMutation, useCashSession } from '@/pos/hooks/useCash'
 import { ToastProvider } from '@/pos/ui/Toasts'
@@ -33,6 +34,7 @@ function Detail() {
       </p>
       {session.closing_note && <p className="rounded bg-gray-50 p-3 text-sm">Nota: {session.closing_note}</p>}
       <CashSummaryCards summary={session.summary} />
+      <FudoSalesBlock summary={session.summary} />
       {session.counts.length > 0 && (
         <table className="w-full rounded-xl bg-white text-sm shadow-sm">
           <thead><tr className="border-b text-left text-gray-500"><th className="p-3">Medio</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead>

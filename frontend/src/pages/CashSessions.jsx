@@ -65,7 +65,7 @@ function Unassigned({ params }) {
             <td>#{p.sale_number}{p.table ? ` · ${p.table}` : ''}</td>
             <td>{p.method_name}</td>
             <td>{formatMoney(p.amount)}</td>
-            <td>{p.created_by?.name}</td>
+            <td>{p.source === 'fudo' ? 'Fudo' : p.created_by?.name}</td>
           </tr>
         ))}
         {data.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">No hay pagos sin caja.</td></tr>}
