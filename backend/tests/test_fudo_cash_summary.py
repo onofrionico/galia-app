@@ -92,3 +92,40 @@ def test_close_counts_include_fudo(ctx):
     cash_count = next(c for c in closed.counts if c.payment_method_id == cat.efectivo.id)
     assert cash_count.expected == 19500
     assert cash_count.difference == 0
+
+
+def _closed_summary(user, cat, session):
+    cash_service.close_session(user, session.id, [{'payment_method_id': m['payment_method_id'], 'counted': m['expected']}
+                                                  for m in cash_service.session_summary(session)['methods']], '')
+    return cash_service.session_summary(session)
+
+
+def test_cancel_after_close_keeps_closed_summary(ctx):
+    user, cat, _mp, session = ctx
+    when = now() + timedelta(seconds=1)
+    _import([(1, when, [('Efectivo Pedidos Ya', 12500)], 'CLOSED')])
+    before = _closed_summary(user, cat, session)
+    apply_fudo_sales(fudo_payload([(1, when, [('Efectivo Pedidos Ya', 12500)], 'CANCELED')]), True)
+    db.session.commit()
+    after = cash_service.session_summary(session)
+    assert after['cash']['expected'] == before['cash']['expected'] == 19500.0
+    assert after['fudo'] == before['fudo']
+
+
+def test_remap_after_close_keeps_closed_summary(ctx):
+    user, cat, mp, session = ctx
+    _import([(1, now() + timedelta(seconds=1), [('Mercado pago', 2000)], 'CLOSED')])
+    before = _closed_summary(user, cat, session)
+    FudoPaymentMethodMap.query.filter_by(fudo_name='Mercado pago').one().payment_method_id = cat.efectivo.id
+    db.session.commit()
+    after = cash_service.session_summary(session)
+    assert after['methods'] == before['methods']
+    assert after['fudo'] == before['fudo']
+
+
+def test_remap_while_open_applies(ctx):
+    _user, cat, _mp, session = ctx
+    _import([(1, now() + timedelta(seconds=1), [('Mercado pago', 2000)], 'CLOSED')])
+    FudoPaymentMethodMap.query.filter_by(fudo_name='Mercado pago').one().payment_method_id = cat.efectivo.id
+    db.session.commit()
+    assert cash_service.session_summary(session)['cash']['expected'] == 9000.0

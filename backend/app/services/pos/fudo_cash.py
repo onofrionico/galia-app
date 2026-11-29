@@ -36,15 +36,18 @@ def target_session(cerrada_utc):
     sessions = (CashSession.query.join(CashRegister, CashSession.register_id == CashRegister.id)
                 .filter(CashSession.status == 'open', CashSession.is_practice.is_(False),
                         CashSession.opened_at <= cerrada_utc)
-                .order_by(CashRegister.receives_fudo.desc(), CashRegister.position, CashRegister.id).all())
+                .order_by(CashRegister.receives_fudo.desc(), CashRegister.position, CashRegister.id)
+                # FOR SHARE: espera a un cierre en curso y relee el estado, no el objeto viejo en memoria.
+                .populate_existing().with_for_update(read=True, of=CashSession).all())
     return sessions[0] if sessions else None
 
 
 def _in_closed_session(sale):
     if sale.cash_session_id is None:
         return False
-    session = db.session.get(CashSession, sale.cash_session_id)
-    return session is not None and session.status != 'open'
+    status = (db.session.query(CashSession.status).filter(CashSession.id == sale.cash_session_id)
+              .with_for_update(read=True).scalar())
+    return status is not None and status != 'open'
 
 
 def link_sale(sale, payments):
@@ -101,24 +104,47 @@ def unassigned_fudo_sales(start, end):
 FudoLine = namedtuple('FudoLine', 'method_name count amount payment_method_id payment_method_name')
 
 
-def session_fudo_lines(session_id):
-    """Ventas de Fudo de la sesión agrupadas por medio de Fudo, con el medio de Galia al que se suman (o None)."""
-    from app.models import FudoPaymentMethodMap, PaymentMethod, Sale
-    rows = (db.session.query(SalePayment.method_name, func.count(func.distinct(SalePayment.sale_id)),
-                             func.sum(SalePayment.amount))
+def _live_map(names):
+    from app.models import FudoPaymentMethodMap
+    if not names:
+        return {}
+    return {m.fudo_name: m.payment_method_id
+            for m in FudoPaymentMethodMap.query.filter(FudoPaymentMethodMap.fudo_name.in_(names)).all()}
+
+
+def session_fudo_lines(session):
+    """Ventas de Fudo de la sesión agrupadas por medio de Fudo, con el medio de Galia al que se suman (o None).
+
+    La asignación a la sesión es el registro: no se filtra por estado (cancelada en Fudo con la caja abierta, la
+    venta ya pierde la caja en link_sale; cancelada después del cierre, el arqueo cerrado no cambia). Con la caja
+    abierta se usa el mapeo vigente; cerrada, el que quedó congelado en cada pago al cerrar (freeze_session).
+    """
+    from app.models import PaymentMethod, Sale
+    frozen = session.status != 'open'
+    group = [SalePayment.method_name] + ([SalePayment.payment_method_id] if frozen else [])
+    rows = (db.session.query(*group, func.count(func.distinct(SalePayment.sale_id)), func.sum(SalePayment.amount))
             .join(Sale, SalePayment.sale_id == Sale.id)
-            .filter(Sale.cash_session_id == session_id, Sale.source == 'fudo', Sale.estado == 'Cerrada')
-            .group_by(SalePayment.method_name).order_by(SalePayment.method_name).all())
-    maps = {m.fudo_name: m for m in FudoPaymentMethodMap.query.filter(
-        FudoPaymentMethodMap.fudo_name.in_([r[0] for r in rows])).all()} if rows else {}
+            .filter(Sale.cash_session_id == session.id, Sale.source == 'fudo')
+            .group_by(*group).order_by(SalePayment.method_name).all())
+    live = {} if frozen else _live_map([r[0] for r in rows])
+    names = {m.id: m.name for m in PaymentMethod.query.all()} if rows else {}
     lines = []
-    for name, count, amount in rows:
-        mapped = maps.get(name)
-        method = db.session.get(PaymentMethod, mapped.payment_method_id) if mapped and mapped.payment_method_id \
-            else None
+    for row in rows:
+        name, count, amount = row[0], row[-2], row[-1]
+        method_id = row[1] if frozen else live.get(name)
         lines.append(FudoLine(name, int(count), Decimal(str(amount or 0)).quantize(Decimal('0.01')),
-                              method.id if method else None, method.name if method else None))
+                              method_id, names.get(method_id)))
     return lines
+
+
+def freeze_session(session):
+    """Al cerrar: guarda en cada pago de Fudo de la sesión el medio de Galia al que se sumó (None = informativo)."""
+    from app.models import Sale
+    payments = (SalePayment.query.join(Sale, SalePayment.sale_id == Sale.id)
+                .filter(Sale.cash_session_id == session.id, Sale.source == 'fudo').all())
+    live = _live_map(list({p.method_name for p in payments}))
+    for payment in payments:
+        payment.payment_method_id = live.get(payment.method_name)
 
 
 def fudo_by_method(lines):
@@ -130,12 +156,12 @@ def fudo_by_method(lines):
     return totals
 
 
-def unmapped_names(lines):
-    """Medios de Fudo de la sesión sin fila de mapeo (los configurados como informativos no cuentan)."""
-    from app.models import FudoPaymentMethodMap
-    names = [line.method_name for line in lines]
-    known = {m.fudo_name for m in FudoPaymentMethodMap.query.filter(FudoPaymentMethodMap.fudo_name.in_(names))} \
-        if names else set()
+def unmapped_names(session, lines):
+    """Medios de Fudo de una caja abierta sin fila de mapeo (los configurados como informativos no cuentan)."""
+    if session.status != 'open':
+        return []
+    names = sorted({line.method_name for line in lines})
+    known = set(_live_map(names))
     return [name for name in names if name not in known]
 
 
@@ -151,7 +177,10 @@ def sync_session(session, client_factory=None, timeout=15):
     from app.services.pos.errors import PosError
     from app.services.sales_sync_service import apply_fudo_sales
 
-    if session.status != 'open':
+    # Fila bloqueada hasta el commit: un cierre (u otra sincronización) en curso espera a que termine, o al revés.
+    status = (db.session.query(CashSession.status).filter(CashSession.id == session.id)
+              .with_for_update().scalar())
+    if status != 'open':
         raise PosError('La caja no está abierta')
     result = {'ok': False, 'imported': 0, 'updated': 0, 'synced_at': None, 'error': None}
     if cutover.fudo_off():

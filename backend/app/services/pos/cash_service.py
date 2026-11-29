@@ -265,7 +265,7 @@ def expected_lines(session, fudo_lines=None):
     collected = _payments_by_method(session.id, PosPayment.cash_session_id)
     cancelled = _payments_by_method(session.id, PosPayment.cancel_cash_session_id)
     if fudo_lines is None:
-        fudo_lines = fudo_cash.session_fudo_lines(session.id)
+        fudo_lines = fudo_cash.session_fudo_lines(session)
     fudo = fudo_cash.fudo_by_method(fudo_lines)
     used = set(collected) | set(cancelled) | set(fudo)
     methods = [m for m in PaymentMethod.query.order_by(PaymentMethod.position, PaymentMethod.id).all()
@@ -289,7 +289,7 @@ def open_sales_count():
 
 
 def session_summary(session):
-    fudo_lines = fudo_cash.session_fudo_lines(session.id)
+    fudo_lines = fudo_cash.session_fudo_lines(session)
     lines = expected_lines(session, fudo_lines)
     totals = _movement_totals(session)
     cash = next((line for line in lines if line.method.kind == 'cash'), None)
@@ -316,7 +316,7 @@ def session_summary(session):
         'fudo_total': float(fudo_total),
         'turn_total': float(pricing.money(collected_net + fudo_total)),
         'fudo_synced_at': session.fudo_synced_at.isoformat() if session.fudo_synced_at else None,
-        'fudo_unmapped': fudo_cash.unmapped_names(fudo_lines),
+        'fudo_unmapped': fudo_cash.unmapped_names(session, fudo_lines),
         'open_sales': open_sales_count(),
     }
 
@@ -362,6 +362,7 @@ def close_session(user, session_id, counts, note):
     if any(row.difference != 0 for row in rows) and not note:
         raise bad_request('Explicá la diferencia en la nota')
     session.counts = rows
+    fudo_cash.freeze_session(session)
     session.status = 'closed'
     session.closed_at = now()
     session.closed_by = user.id

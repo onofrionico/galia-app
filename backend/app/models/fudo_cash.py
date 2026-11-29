@@ -12,6 +12,8 @@ class SalePayment(db.Model):
     sale_id = db.Column(db.Integer, db.ForeignKey('sales.id', ondelete='CASCADE'), nullable=False, index=True)
     method_name = db.Column(db.String(100), nullable=False)
     amount = db.Column(db.Numeric(12, 2), nullable=False)
+    # Medio de Galia al que se sumó en el arqueo, congelado al cerrar la caja (None = informativo o caja abierta).
+    payment_method_id = db.Column(db.Integer, db.ForeignKey('payment_methods.id'), nullable=True)
 
     sale = db.relationship('Sale', back_populates='payments')
 

@@ -44,6 +44,7 @@ def upgrade():
         sa.Column('sale_id', sa.Integer(), sa.ForeignKey('sales.id', ondelete='CASCADE'), nullable=False),
         sa.Column('method_name', sa.String(100), nullable=False),
         sa.Column('amount', sa.Numeric(12, 2), nullable=False),
+        sa.Column('payment_method_id', sa.Integer(), sa.ForeignKey('payment_methods.id'), nullable=True),
     )
     op.create_index('ix_sale_payments_sale_id', 'sale_payments', ['sale_id'])
     maps = op.create_table(

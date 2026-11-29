@@ -123,3 +123,29 @@ def test_mixed_payments_parsed():
     payments = parse_fudo_payments(payload['data'][0], index_included(payload['included']))
     assert payments == [{'method_name': 'Efectivo', 'amount': Decimal('3000')},
                         {'method_name': 'Mercado pago', 'amount': Decimal('2000')}]
+
+
+def test_stale_open_session_in_memory_is_rechecked(ctx):
+    """Si otra terminal cerró la caja, la importación no le asigna ventas aunque el objeto en memoria diga 'open'."""
+    user, register = ctx
+    session = make_session(user, register)
+    assert session.status == 'open'  # queda cargada en la sesión de SQLAlchemy
+    db.session.execute(db.text("UPDATE cash_sessions SET status='closed', closed_at=:t WHERE id=:i"),
+                       {'t': now(), 'i': session.id})
+    apply_fudo_sales(fudo_payload([(1, now() - timedelta(minutes=30), [('Efectivo', 1000)], 'CLOSED')]))
+    db.session.commit()
+    assert _sale(1).cash_session_id is None
+
+
+def test_assigned_sale_of_session_closed_elsewhere_untouched(ctx):
+    """Venta ya asignada: si otra terminal cerró la caja, la reimportación no la toca aunque en memoria siga 'open'."""
+    user, register = ctx
+    session = make_session(user, register)
+    when = now() - timedelta(minutes=30)
+    _import([(1, when, [('Efectivo', 1000)], 'CLOSED')])
+    assert session.status == 'open'
+    db.session.execute(db.text("UPDATE cash_sessions SET status='closed', closed_at=:t WHERE id=:i"),
+                       {'t': now(), 'i': session.id})
+    apply_fudo_sales(fudo_payload([(1, when, [('Efectivo', 400), ('Mercado pago', 600)], 'CLOSED')]), True)
+    db.session.commit()
+    assert [(p.method_name, p.amount) for p in _sale(1).payments] == [('Efectivo', Decimal('1000'))]
