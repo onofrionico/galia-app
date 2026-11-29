@@ -90,7 +90,7 @@ def get_auth_token(client, email, password):
     response = client.post('/api/v1/auth/login', 
                           json={'email': email, 'password': password})
     data = json.loads(response.data)
-    return data.get('access_token')
+    return data.get('token')
 
 
 class TestSalesPermissions:
@@ -104,7 +104,7 @@ class TestSalesPermissions:
         assert response.status_code == 403
         data = json.loads(response.data)
         assert 'error' in data
-        assert 'administrador' in data['error'].lower()
+        assert 'denegado' in data['error'].lower()
     
     def test_admin_can_access_sales_list(self, client, admin_user):
         """Admin should access sales list"""
@@ -185,14 +185,14 @@ class TestPayrollPermissions:
     def test_employee_cannot_access_payrolls(self, client, employee_user):
         """Employee should not access all payrolls"""
         token = get_auth_token(client, 'employee@test.com', 'employee123')
-        response = client.get('/api/v1/payroll',
+        response = client.get('/api/v1/payroll/',
                             headers={'Authorization': f'Bearer {token}'})
         assert response.status_code == 403
     
     def test_admin_can_access_payrolls(self, client, admin_user):
         """Admin should access payrolls"""
         token = get_auth_token(client, 'admin@test.com', 'admin123')
-        response = client.get('/api/v1/payroll',
+        response = client.get('/api/v1/payroll/',
                             headers={'Authorization': f'Bearer {token}'})
         assert response.status_code == 200
     
@@ -314,7 +314,7 @@ class TestUnauthorizedAccess:
             '/api/v1/sales',
             '/api/v1/reports/dashboard',
             '/api/v1/expenses',
-            '/api/v1/payroll',
+            '/api/v1/payroll/',
             '/api/v1/schedules'
         ]
         
@@ -332,12 +332,12 @@ class TestUnauthorizedAccess:
 class TestJobPositionsPermissions:
     """Test job positions endpoints permissions"""
     
-    def test_employee_can_read_job_positions(self, client, employee_user):
-        """Employee should read job positions (for reference)"""
+    def test_employee_cannot_read_job_positions(self, client, employee_user):
+        """Los puestos traen sueldos y tarifas: sin el módulo Employees, 403 (PR #36)."""
         token = get_auth_token(client, 'employee@test.com', 'employee123')
         response = client.get('/api/v1/job-positions',
                             headers={'Authorization': f'Bearer {token}'})
-        assert response.status_code == 200
+        assert response.status_code == 403
     
     def test_employee_cannot_create_job_position(self, client, employee_user):
         """Employee should not create job positions"""

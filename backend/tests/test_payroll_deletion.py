@@ -35,53 +35,51 @@ def client(app):
 @pytest.fixture
 def admin_user(app):
     """Create admin user"""
-    with app.app_context():
-        user = User(
-            email='admin@test.com',
-            role='admin',
-            is_active=True
-        )
-        user.set_password('admin123')
-        db.session.add(user)
-        db.session.commit()
-        return user
+    user = User(
+        email='admin@test.com',
+        role='admin',
+        is_active=True
+    )
+    user.set_password('admin123')
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 @pytest.fixture
 def employee_user(app):
     """Create employee user with job position"""
-    with app.app_context():
-        job_position = JobPosition(
-            name='Empleado Test',
-            contract_type='por_hora',
-            hourly_rate=5000,
-            is_active=True
-        )
-        db.session.add(job_position)
-        db.session.flush()
-        
-        user = User(
-            email='employee@test.com',
-            role='employee',
-            is_active=True
-        )
-        user.set_password('employee123')
-        db.session.add(user)
-        db.session.flush()
-        
-        employee = Employee(
-            user_id=user.id,
-            first_name='Juan',
-            last_name='Pérez',
-            dni='12345678',
-            hire_date=date(2024, 1, 1),
-            current_job_position_id=job_position.id,
-            status='activo'
-        )
-        db.session.add(employee)
-        db.session.commit()
-        
-        return user, employee
+    job_position = JobPosition(
+        name='Empleado Test',
+        contract_type='por_hora',
+        hourly_rate=5000,
+        is_active=True
+    )
+    db.session.add(job_position)
+    db.session.flush()
+    
+    user = User(
+        email='employee@test.com',
+        role='employee',
+        is_active=True
+    )
+    user.set_password('employee123')
+    db.session.add(user)
+    db.session.flush()
+    
+    employee = Employee(
+        user_id=user.id,
+        first_name='Juan',
+        last_name='Pérez',
+        dni='12345678',
+        hire_date=date(2024, 1, 1),
+        current_job_position_id=job_position.id,
+        status='activo'
+    )
+    db.session.add(employee)
+    db.session.commit()
+    
+    return user, employee
 
 
 def get_auth_token(client, email, password):
@@ -89,7 +87,7 @@ def get_auth_token(client, email, password):
     response = client.post('/api/v1/auth/login', 
                           json={'email': email, 'password': password})
     data = json.loads(response.data)
-    return data.get('access_token')
+    return data.get('token')
 
 
 class TestPayrollDeletion:

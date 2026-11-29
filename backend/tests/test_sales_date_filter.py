@@ -31,67 +31,64 @@ def client(app):
 @pytest.fixture
 def auth_headers(app, client):
     """Create authenticated user and return auth headers"""
-    with app.app_context():
-        # Create admin user
-        admin = User(
-            username='admin',
-            email='admin@test.com',
-            role='admin'
-        )
-        admin.set_password('password123')
-        db.session.add(admin)
-        db.session.commit()
-        
-        # Login
-        response = client.post('/api/v1/auth/login', json={
-            'username': 'admin',
-            'password': 'password123'
-        })
-        
-        token = response.json['token']
-        return {'Authorization': f'Bearer {token}'}
+    # Create admin user
+    admin = User(
+        email='admin@test.com',
+        role='admin'
+    )
+    admin.set_password('password123')
+    db.session.add(admin)
+    db.session.commit()
+    
+    # Login
+    response = client.post('/api/v1/auth/login', json={
+        'email': 'admin@test.com',
+        'password': 'password123'
+    })
+    
+    token = response.json['token']
+    return {'Authorization': f'Bearer {token}'}
 
 
 @pytest.fixture
 def sample_sales(app):
     """Create sample sales for testing"""
-    with app.app_context():
-        sales = [
-            Sale(
-                fecha=date(2026, 3, 5),
-                creacion=datetime(2026, 3, 5, 10, 0, 0),
-                estado='Cerrada',
-                total=1000.00,
-                tipo_venta='Local'
-            ),
-            Sale(
-                fecha=date(2026, 3, 8),
-                creacion=datetime(2026, 3, 8, 14, 30, 0),
-                estado='Cerrada',
-                total=1500.00,
-                tipo_venta='Delivery'
-            ),
-            Sale(
-                fecha=date(2026, 3, 10),
-                creacion=datetime(2026, 3, 10, 16, 0, 0),
-                estado='En curso',
-                total=2000.00,
-                tipo_venta='Local'
-            ),
-            Sale(
-                fecha=date(2026, 3, 15),
-                creacion=datetime(2026, 3, 15, 12, 0, 0),
-                estado='Cerrada',
-                total=2500.00,
-                tipo_venta='Mostrador'
-            ),
-        ]
-        
-        for sale in sales:
-            db.session.add(sale)
-        
-        db.session.commit()
-        return sales
+    sales = [
+        Sale(
+            fecha=date(2026, 3, 5),
+            creacion=datetime(2026, 3, 5, 10, 0, 0),
+            estado='Cerrada',
+            total=1000.00,
+            tipo_venta='Local'
+        ),
+        Sale(
+            fecha=date(2026, 3, 8),
+            creacion=datetime(2026, 3, 8, 14, 30, 0),
+            estado='Cerrada',
+            total=1500.00,
+            tipo_venta='Delivery'
+        ),
+        Sale(
+            fecha=date(2026, 3, 10),
+            creacion=datetime(2026, 3, 10, 16, 0, 0),
+            estado='En curso',
+            total=2000.00,
+            tipo_venta='Local'
+        ),
+        Sale(
+            fecha=date(2026, 3, 15),
+            creacion=datetime(2026, 3, 15, 12, 0, 0),
+            estado='Cerrada',
+            total=2500.00,
+            tipo_venta='Mostrador'
+        ),
+    ]
+    
+    for sale in sales:
+        db.session.add(sale)
+    
+    db.session.commit()
+    return sales
 
 
 class TestSalesDateFilter:

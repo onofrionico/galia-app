@@ -27,56 +27,55 @@ def client(app):
 
 @pytest.fixture
 def admin_user(app):
-    with app.app_context():
-        user = User(
-            username='admin',
-            email='admin@test.com',
-            is_admin=True
-        )
-        user.set_password('password123')
-        db.session.add(user)
-        db.session.commit()
-        return user
+    user = User(
+        email='admin@test.com',
+        role='admin',
+        is_active=True
+    )
+    user.set_password('password123')
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 @pytest.fixture
 def employee_user(app, admin_user):
-    with app.app_context():
-        user = User(
-            username='employee',
-            email='employee@test.com',
-            is_admin=False
-        )
-        user.set_password('password123')
-        db.session.add(user)
-        db.session.flush()
-        
-        job_position = JobPosition(
-            name='Cajero',
-            hourly_rate=1500.0
-        )
-        db.session.add(job_position)
-        db.session.flush()
-        
-        employee = Employee(
-            user_id=user.id,
-            first_name='John',
-            last_name='Doe',
-            dni='12345678',
-            job_position_id=job_position.id,
-            hire_date=date.today()
-        )
-        db.session.add(employee)
-        db.session.commit()
-        return user
+    user = User(
+        email='employee@test.com',
+        role='employee',
+        is_active=True
+    )
+    user.set_password('password123')
+    db.session.add(user)
+    db.session.flush()
+    
+    job_position = JobPosition(
+        name='Cajero',
+        contract_type='por_hora',
+        hourly_rate=1500.0
+    )
+    db.session.add(job_position)
+    db.session.flush()
+    
+    employee = Employee(
+        user_id=user.id,
+        first_name='John',
+        last_name='Doe',
+        dni='12345678',
+        current_job_position_id=job_position.id,
+        hire_date=date.today()
+    )
+    db.session.add(employee)
+    db.session.commit()
+    return user
 
 
-def get_auth_token(client, username, password):
+def get_auth_token(client, email, password):
     response = client.post('/api/v1/auth/login', json={
-        'username': username,
+        'email': email,
         'password': password
     })
-    return response.json['access_token']
+    return response.json['token']
 
 
 class TestScheduleDeletion:
@@ -123,7 +122,7 @@ class TestScheduleDeletion:
             db.session.commit()
             schedule_id = schedule.id
         
-        token = get_auth_token(client, 'admin', 'password123')
+        token = get_auth_token(client, 'admin@test.com', 'password123')
         response = client.delete(
             f'/api/v1/schedules/{schedule_id}',
             headers={'Authorization': f'Bearer {token}'}
@@ -149,7 +148,7 @@ class TestScheduleDeletion:
             db.session.commit()
             schedule_id = schedule.id
         
-        token = get_auth_token(client, 'admin', 'password123')
+        token = get_auth_token(client, 'admin@test.com', 'password123')
         response = client.delete(
             f'/api/v1/schedules/{schedule_id}',
             headers={'Authorization': f'Bearer {token}'}
