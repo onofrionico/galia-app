@@ -65,7 +65,7 @@ jobs:
           psql -h localhost -U postgres -c 'CREATE DATABASE galia_migrations'
           test "$(flask db heads | grep -c '(head)')" = 1 || { flask db heads; echo 'Hay más de un head'; exit 1; }
           flask db upgrade
-          flask db downgrade -1
+          flask db downgrade -- -1
           flask db upgrade
       - name: Tests
         run: python -m pytest -q -rfE
