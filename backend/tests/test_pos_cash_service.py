@@ -73,7 +73,7 @@ def test_movements_feed_the_cash_breakdown(cashier):
     cash_service.add_movement(cashier, session.id, 'expense', '200', 'Hielo', category_id=category.id)
     summary = cash_service.session_summary(session)
     assert summary['cash'] == {'payment_method_id': methods.efectivo.id, 'opening_float': 1000.0, 'sales': 0.0,
-                               'cancelled': 0.0, 'expenses': 200.0, 'withdrawals': 300.0, 'deposits': 500.0,
+                               'cancelled': 0.0, 'fudo': 0.0, 'expenses': 200.0, 'withdrawals': 300.0, 'deposits': 500.0,
                                'expected': 1000.0}
     cash_line = next(m for m in summary['methods'] if m['kind'] == 'cash')
     assert cash_line['expected'] == 1000.0

@@ -29,7 +29,7 @@ MOVEMENT_KINDS = ('expense', 'withdrawal', 'deposit')
 CASH_SIGN = {'opening_float': 1, 'deposit': 1, 'expense': -1, 'withdrawal': -1}
 ZERO = Decimal('0.00')
 
-Line = namedtuple('Line', 'method collected cancelled expected')
+Line = namedtuple('Line', 'method collected cancelled expected fudo', defaults=(ZERO,))
 
 
 def _money(value, label, minimum):
@@ -257,11 +257,17 @@ def _movement_totals(session):
     return totals
 
 
-def expected_lines(session):
-    """Una línea por medio de pago activo o con pagos en la sesión. El efectivo suma los movimientos."""
+def expected_lines(session, fudo_lines=None):
+    """Una línea por medio de pago activo o con pagos en la sesión. El efectivo suma los movimientos.
+
+    Las ventas de Fudo de la sesión se suman al medio de Galia al que están mapeadas (ver fudo_cash).
+    """
     collected = _payments_by_method(session.id, PosPayment.cash_session_id)
     cancelled = _payments_by_method(session.id, PosPayment.cancel_cash_session_id)
-    used = set(collected) | set(cancelled)
+    if fudo_lines is None:
+        fudo_lines = fudo_cash.session_fudo_lines(session.id)
+    fudo = fudo_cash.fudo_by_method(fudo_lines)
+    used = set(collected) | set(cancelled) | set(fudo)
     methods = [m for m in PaymentMethod.query.order_by(PaymentMethod.position, PaymentMethod.id).all()
                if m.is_active or m.id in used]
     totals = _movement_totals(session)
@@ -269,11 +275,12 @@ def expected_lines(session):
     lines, cash_done = [], False
     for method in methods:
         got, back = collected.get(method.id, ZERO), cancelled.get(method.id, ZERO)
-        expected = got - back
+        from_fudo = fudo.get(method.id, ZERO)
+        expected = got - back + from_fudo
         if method.kind == 'cash' and not cash_done:
             expected += movement_net
             cash_done = True
-        lines.append(Line(method, got, back, pricing.money(expected)))
+        lines.append(Line(method, got, back, pricing.money(expected), pricing.money(from_fudo)))
     return lines
 
 
@@ -282,22 +289,34 @@ def open_sales_count():
 
 
 def session_summary(session):
-    lines = expected_lines(session)
+    fudo_lines = fudo_cash.session_fudo_lines(session.id)
+    lines = expected_lines(session, fudo_lines)
     totals = _movement_totals(session)
     cash = next((line for line in lines if line.method.kind == 'cash'), None)
     sales = cash.collected if cash else ZERO
     back = cash.cancelled if cash else ZERO
-    expected_cash = (totals['opening_float'] + sales - back - totals['expense'] - totals['withdrawal']
+    from_fudo = cash.fudo if cash else ZERO
+    expected_cash = (totals['opening_float'] + sales - back + from_fudo - totals['expense'] - totals['withdrawal']
                      + totals['deposit'])
+    collected_net = sum((line.collected - line.cancelled for line in lines), ZERO)
+    fudo_total = sum((line.amount for line in fudo_lines), ZERO)
     return {
         'methods': [{'payment_method_id': line.method.id, 'method_name': line.method.name, 'kind': line.method.kind,
                      'collected': float(line.collected), 'cancelled': float(line.cancelled),
-                     'expected': float(line.expected)} for line in lines],
+                     'fudo': float(line.fudo), 'expected': float(line.expected)} for line in lines],
         'cash': {'payment_method_id': cash.method.id if cash else None,
                  'opening_float': float(totals['opening_float']), 'sales': float(sales), 'cancelled': float(back),
+                 'fudo': float(from_fudo),
                  'expenses': float(totals['expense']), 'withdrawals': float(totals['withdrawal']),
                  'deposits': float(totals['deposit']), 'expected': float(pricing.money(expected_cash))},
-        'collected_net': float(sum((line.collected - line.cancelled for line in lines), ZERO)),
+        'collected_net': float(collected_net),
+        'fudo': [{'method_name': line.method_name, 'count': line.count, 'amount': float(line.amount),
+                  'payment_method_id': line.payment_method_id, 'payment_method_name': line.payment_method_name}
+                 for line in fudo_lines],
+        'fudo_total': float(fudo_total),
+        'turn_total': float(pricing.money(collected_net + fudo_total)),
+        'fudo_synced_at': session.fudo_synced_at.isoformat() if session.fudo_synced_at else None,
+        'fudo_unmapped': fudo_cash.unmapped_names(fudo_lines),
         'open_sales': open_sales_count(),
     }
 

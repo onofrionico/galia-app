@@ -3,10 +3,12 @@
 Solo ventas con source='fudo'. Una venta se asigna únicamente a una sesión abierta (nunca a una cerrada), así un
 arqueo cerrado no cambia. Todas las fechas se comparan en UTC sin zona, como se guardan las sesiones de caja.
 """
+from collections import namedtuple
 from datetime import datetime
 from decimal import Decimal
 
 import pytz
+from sqlalchemy import func
 
 from app.extensions import db
 from app.models import SalePayment
@@ -90,3 +92,44 @@ def unassigned_fudo_sales(start, end):
                 'created_by': None, 'created_at': to_utc_naive(sale.cerrada).isoformat(), 'cancelled': False,
             })
     return rows
+
+
+FudoLine = namedtuple('FudoLine', 'method_name count amount payment_method_id payment_method_name')
+
+
+def session_fudo_lines(session_id):
+    """Ventas de Fudo de la sesión agrupadas por medio de Fudo, con el medio de Galia al que se suman (o None)."""
+    from app.models import FudoPaymentMethodMap, PaymentMethod, Sale
+    rows = (db.session.query(SalePayment.method_name, func.count(func.distinct(SalePayment.sale_id)),
+                             func.sum(SalePayment.amount))
+            .join(Sale, SalePayment.sale_id == Sale.id)
+            .filter(Sale.cash_session_id == session_id, Sale.source == 'fudo', Sale.estado == 'Cerrada')
+            .group_by(SalePayment.method_name).order_by(SalePayment.method_name).all())
+    maps = {m.fudo_name: m for m in FudoPaymentMethodMap.query.filter(
+        FudoPaymentMethodMap.fudo_name.in_([r[0] for r in rows])).all()} if rows else {}
+    lines = []
+    for name, count, amount in rows:
+        mapped = maps.get(name)
+        method = db.session.get(PaymentMethod, mapped.payment_method_id) if mapped and mapped.payment_method_id \
+            else None
+        lines.append(FudoLine(name, int(count), Decimal(str(amount or 0)).quantize(Decimal('0.01')),
+                              method.id if method else None, method.name if method else None))
+    return lines
+
+
+def fudo_by_method(lines):
+    """{payment_method_id: monto} de las líneas mapeadas."""
+    totals = {}
+    for line in lines:
+        if line.payment_method_id is not None:
+            totals[line.payment_method_id] = totals.get(line.payment_method_id, ZERO) + line.amount
+    return totals
+
+
+def unmapped_names(lines):
+    """Medios de Fudo de la sesión sin fila de mapeo (los configurados como informativos no cuentan)."""
+    from app.models import FudoPaymentMethodMap
+    names = [line.method_name for line in lines]
+    known = {m.fudo_name for m in FudoPaymentMethodMap.query.filter(FudoPaymentMethodMap.fudo_name.in_(names))} \
+        if names else set()
+    return [name for name in names if name not in known]
