@@ -501,17 +501,23 @@ def save_components(current_user, product_id):
     own_ids = {v.id for v in ProductVariant.query.filter_by(product_id=product_id).all()}
     wanted = {}
     try:
-        for raw in data['components']:
+        for index, raw in enumerate(data['components'], start=1):
+            row = f'Componente {index}'
+            if not isinstance(raw, dict):
+                raise ValueError(f'{row}: formato inválido')
             variant_id, component_id = raw.get('variant_id'), raw.get('component_variant_id')
-            if variant_id not in own_ids:
-                raise ValueError('La variante del combo no es de este producto')
+            if not isinstance(variant_id, int) or isinstance(variant_id, bool) or variant_id not in own_ids:
+                raise ValueError(f'{row}: la variante del combo no es de este producto')
             if component_id == variant_id:
-                raise ValueError('Un producto no puede ser componente de sí mismo')
-            if not isinstance(component_id, int) or db.session.get(ProductVariant, component_id) is None:
-                raise ValueError('Componente inexistente')
-            quantity = parse_decimal(raw.get('quantity'), 'La cantidad', maximum=MAX_STOCK)
+                raise ValueError(f'{row}: un producto no puede ser componente de sí mismo')
+            if (not isinstance(component_id, int) or isinstance(component_id, bool)
+                    or db.session.get(ProductVariant, component_id) is None):
+                raise ValueError(f'{row}: componente inexistente')
+            if (variant_id, component_id) in wanted:
+                raise ValueError(f'{row}: ese componente ya está cargado para la misma variante')
+            quantity = parse_decimal(raw.get('quantity'), f'{row}: la cantidad', maximum=MAX_STOCK)
             if quantity <= 0:
-                raise ValueError('La cantidad tiene que ser mayor a 0')
+                raise ValueError(f'{row}: la cantidad tiene que ser mayor a 0')
             wanted[(variant_id, component_id)] = quantity
     except ValueError as exc:
         return jsonify({'error': str(exc)}), 400

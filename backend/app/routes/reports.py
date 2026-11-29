@@ -1498,7 +1498,10 @@ def _coverage(days):
 @module_required('Reports')
 def production_forecast(current_user):
     """Unidades esperadas por producto y turno para un día (por defecto mañana), con combos abiertos."""
-    target = parse_date(request.args.get('date')) or (get_current_date_argentina() + timedelta(days=1))
+    raw_date = request.args.get('date')
+    target = parse_date(raw_date) if raw_date else get_current_date_argentina() + timedelta(days=1)
+    if target is None:
+        return jsonify({'error': 'Fecha inválida, usá YYYY-MM-DD'}), 400
     settings = ProductionSettings.get()
     db.session.commit()
     parts_rows = SalesDayPart.query.filter_by(is_active=True).order_by(SalesDayPart.position).all()
@@ -1590,15 +1593,27 @@ def update_production_settings(current_user):
         weeks = _bounded_int(data.get('comparable_weeks'), 'Semanas a comparar', 1, 26)
         months = _bounded_int(data.get('holiday_window_months'), 'Meses de feriados', 1, 36)
         parsed = []
+        seen_ids, seen_names = set(), set()
         for index, raw in enumerate(data.get('day_parts', [])):
+            if not isinstance(raw, dict):
+                raise ValueError(f'Turno {index + 1}: formato inválido')
             name = str(raw.get('name') or '').strip()[:50]
             if not name:
-                raise ValueError('Cada turno necesita un nombre')
+                raise ValueError(f'Turno {index + 1}: falta el nombre')
+            part_id = raw.get('id')
+            if part_id is not None and (not isinstance(part_id, int) or isinstance(part_id, bool)):
+                raise ValueError(f'{name}: id de turno inválido')
+            if part_id is not None and part_id in seen_ids:
+                raise ValueError(f'{name}: el turno viene repetido')
+            if name.casefold() in seen_names:
+                raise ValueError(f'Hay dos turnos llamados {name}')
+            seen_ids.add(part_id)
+            seen_names.add(name.casefold())
             start = _parse_hhmm(raw.get('start'), name)
             end = _parse_hhmm(raw.get('end'), name)
             if start >= end:
                 raise ValueError(f'{name}: el inicio tiene que ser anterior al fin')
-            parsed.append({'id': raw.get('id'), 'name': name, 'start': start, 'end': end,
+            parsed.append({'id': part_id, 'name': name, 'start': start, 'end': end,
                            'is_active': bool(raw.get('is_active', True)), 'position': index})
     except ValueError as exc:
         return jsonify({'error': str(exc)}), 400

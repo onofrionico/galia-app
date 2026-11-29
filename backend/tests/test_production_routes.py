@@ -311,3 +311,83 @@ def test_today_partial_sales_not_comparable(pos_app):
     assert today.isoformat() not in data['based_on']
     assert _row(data, 'Medialuna')['total'] == 10.0
     assert _row(data, 'Medialuna')['semana'][str(today.weekday())] == 10.0
+
+
+# ---- Detalles: fecha inválida, cuerpos inválidos, duplicados y mensajes con detalle ----
+
+def test_forecast_invalid_date_is_400(pos_app):
+    user = make_user('dueno@test.com', modules=('Reports',))
+    for bad in ('?date=mañana', '?date=2026-13-01', '?date=14/11/2026'):
+        response = _get(pos_app, user, bad)
+        assert response.status_code == 400 and 'YYYY-MM-DD' in response.get_json()['error'], bad
+
+
+def test_settings_invalid_day_part_items_are_400_not_500(pos_app):
+    user = make_user('dueno@test.com', modules=('Reports',))
+    _day_parts()
+    client, headers = _client(pos_app, user)
+    body = client.get(SETTINGS_URL, headers=headers).get_json()
+    for parts in (['Desayuno'], [None], [7], [dict(body['day_parts'][0], id='1')],
+                  [dict(body['day_parts'][0], id=[1])]):
+        response = client.put(SETTINGS_URL, json=dict(body, day_parts=parts), headers=headers)
+        assert response.status_code == 400, parts
+        assert response.get_json()['error'], parts
+
+
+def test_settings_duplicates_rejected(pos_app):
+    user = make_user('dueno@test.com', modules=('Reports',))
+    _day_parts()
+    client, headers = _client(pos_app, user)
+    body = client.get(SETTINGS_URL, headers=headers).get_json()
+    first = body['day_parts'][0]
+    same_id = dict(body, day_parts=[first, dict(first, name='Otro', start='20:00', end='21:00')])
+    response = client.put(SETTINGS_URL, json=same_id, headers=headers)
+    assert response.status_code == 400 and 'repetido' in response.get_json()['error']
+    same_name = dict(body, day_parts=body['day_parts'] + [{'name': 'desayuno', 'start': '20:00', 'end': '21:00'}])
+    response = client.put(SETTINGS_URL, json=same_name, headers=headers)
+    assert response.status_code == 400 and 'dos turnos' in response.get_json()['error']
+
+
+def test_settings_error_says_which_day_part(pos_app):
+    user = make_user('dueno@test.com', modules=('Reports',))
+    _day_parts()
+    client, headers = _client(pos_app, user)
+    body = client.get(SETTINGS_URL, headers=headers).get_json()
+    body['day_parts'][1]['name'] = '   '
+    response = client.put(SETTINGS_URL, json=body, headers=headers)
+    assert response.status_code == 400 and response.get_json()['error'] == 'Turno 2: falta el nombre'
+
+
+def test_components_invalid_items_are_400_not_500(pos_app):
+    user = make_user('dueno@test.com', modules=('Products',))
+    cat = make_catalog()
+    combo = _combo(cat)
+    client, headers = _client(pos_app, user)
+    url = f'/api/v1/products/{cat.cortado.id}/components'
+    for items in (['x'], [None], [{'variant_id': [combo.id], 'component_variant_id': cat.unidad.id, 'quantity': 1}],
+                  [{'variant_id': combo.id, 'component_variant_id': True, 'quantity': 1}]):
+        response = client.put(url, json={'components': items}, headers=headers)
+        assert response.status_code == 400, items
+        assert response.get_json()['error'].startswith('Componente 1:'), items
+
+
+def test_components_duplicates_rejected(pos_app):
+    user = make_user('dueno@test.com', modules=('Products',))
+    cat = make_catalog()
+    combo = _combo(cat)
+    client, headers = _client(pos_app, user)
+    url = f'/api/v1/products/{cat.cortado.id}/components'
+    item = {'variant_id': combo.id, 'component_variant_id': cat.unidad.id, 'quantity': 2}
+    response = client.put(url, json={'components': [item, dict(item, quantity=3)]}, headers=headers)
+    assert response.status_code == 400 and response.get_json()['error'].startswith('Componente 2:')
+    assert ProductComponent.query.count() == 0
+
+
+def test_forecast_week_shows_none_for_weekdays_without_days(pos_app):
+    user = make_user('dueno@test.com', modules=('Reports',))
+    _day_parts()
+    cat = make_catalog()
+    _sale(TARGET - timedelta(days=7), 14, [(cat.unidad, 'Medialuna', 10)])  # solo un sábado
+    semana = _row(_get(pos_app, user, f'?date={TARGET}').get_json(), 'Medialuna')['semana']
+    assert semana['5'] == 10.0
+    assert semana['0'] is None and semana['feriado'] is None

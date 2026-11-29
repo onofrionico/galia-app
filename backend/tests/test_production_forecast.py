@@ -104,4 +104,18 @@ def test_weekday_averages():
     result = weekday_averages(lines, sale_days, {holiday}, date(2026, 11, 14), 4, 12)[MEDIALUNA]
     assert result[0] == 5.0
     assert result['feriado'] == 10.0
-    assert result[3] == 0.0
+    assert result[3] is None  # ningún jueves con ventas: sin datos, no 0
+
+
+def test_weekday_average_is_zero_when_there_were_days_but_no_sales():
+    mon, tue = date(2026, 11, 9), date(2026, 11, 10)
+    result = weekday_averages([_line(mon, 9, 4)], {mon, tue}, set(), date(2026, 11, 14), 4, 12)[MEDIALUNA]
+    assert result[0] == 4.0 and result[1] == 0.0 and result[2] is None
+
+
+def test_rows_that_round_to_zero_are_left_out():
+    days = [date(2026, 11, d) for d in range(1, 21)]
+    result = forecast([_line(days[0], 9, 1)], days, [])  # 1 / 20 = 0,05 → 0,1
+    assert result[MEDIALUNA]['total'] == 0.1
+    days = days + [date(2026, 10, d) for d in range(1, 21)]
+    assert forecast([_line(days[0], 9, 1)], days, []) == {}  # 1 / 40 = 0,025 → 0
