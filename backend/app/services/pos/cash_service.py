@@ -326,12 +326,17 @@ def close_session(user, session_id, counts, note):
     cash = next((line for line in lines.values() if line.method.kind == 'cash'), None)
     if cash is not None and cash.method.id not in counted:
         raise bad_request('Cargá lo contado en efectivo')
+    # Lo contado lo carga quien cierra: un medio con algo esperado nunca se completa con el esperado.
+    missing = next((line for method_id, line in lines.items() if line.expected != 0 and method_id not in counted),
+                   None)
+    if missing is not None:
+        raise bad_request(f'Cargá lo contado en {missing.method.name}')
     note = clean_str(note, 500)
     rows = []
     for method_id, line in lines.items():
-        value = counted.get(method_id, line.expected)
-        if line.expected == 0 and value == 0 and method_id not in counted and line.method.kind != 'cash':
-            continue
+        if method_id not in counted:
+            continue  # solo medios sin nada esperado (y no efectivo): no dejan fila
+        value = counted[method_id]
         rows.append(CashSessionCount(payment_method_id=method_id, method_name=line.method.name,
                                      expected=line.expected, counted=value, difference=value - line.expected))
     if any(row.difference != 0 for row in rows) and not note:
