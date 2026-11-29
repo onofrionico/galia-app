@@ -7,6 +7,7 @@ from app.models.shift import Shift
 from app.models.time_tracking import TimeTracking
 from app.models.sale import Sale
 from app.models.sale_item import SaleItem
+from app.models.fudo_cash import FudoPaymentMethodMap, FudoPaymentMethodMapEvent, SalePayment
 from app.models.supplier import Supplier
 from app.models.expense import Expense, ExpenseCategory
 from app.models.fudo_sync_run import FudoSyncRun
@@ -56,6 +57,7 @@ __all__ = [
     'TimeTracking',
     'Sale',
     'SaleItem',
+    'SalePayment', 'FudoPaymentMethodMap', 'FudoPaymentMethodMapEvent',
     'Supplier',
     'Expense',
     'FudoSyncRun',

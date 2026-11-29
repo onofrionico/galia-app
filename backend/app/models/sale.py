@@ -29,10 +29,14 @@ class Sale(db.Model):
     origen = db.Column(db.String(100), nullable=True)
     id_origen = db.Column(db.String(100), nullable=True)
     source = db.Column(db.String(20), nullable=False, default='fudo', server_default='fudo')
+    # Caja (sesión de arqueo) a la que entró la venta. Solo para ventas de Fudo; las del POS van por PosPayment.
+    cash_session_id = db.Column(db.Integer, db.ForeignKey('cash_sessions.id'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     items = db.relationship('SaleItem', back_populates='sale', order_by='SaleItem.id',
                             cascade='all, delete-orphan', passive_deletes=True)
+    payments = db.relationship('SalePayment', back_populates='sale', order_by='SalePayment.id',
+                               cascade='all, delete-orphan', passive_deletes=True)
     
     __table_args__ = (
         db.Index('idx_sales_fecha', 'fecha'),
