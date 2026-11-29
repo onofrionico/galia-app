@@ -18,7 +18,7 @@ from app.models import Expense, ExpenseCategory, Supplier, User
 from app.models.pos import (ACTIVE_SALE_STATUSES, CashEvent, CashMovement, CashRegister, CashSession,
                             CashSessionCount, PaymentMethod, PosPayment, PosSale)
 from app.services import cutover
-from app.services.pos import pricing
+from app.services.pos import fudo_cash, pricing
 from app.services.pos.audit import _jsonable
 from app.services.pos.common import MAX_MONEY, display_name, now, parse_id, require_reason
 from app.services.pos.errors import PosError, bad_request, forbidden, not_found
@@ -128,6 +128,7 @@ def _take_unassigned(session, since):
             setattr(payment, session_col.key, session.id)
         taken[f'{label}_taken'] = len(rows)
         taken[f'{label}_total'] = pricing.money(sum((p.amount for p in rows), ZERO))
+    taken.update(fudo_cash.take_unassigned_fudo(session, since))
     return taken
 
 
@@ -435,6 +436,7 @@ def unassigned_payments(from_date, to_date):
             'id': payment.id, 'sale_id': sale.id, 'sale_number': sale.number,
             'table': sale.table.label if sale.table else None, 'method_name': payment.method_name,
             'amount': float(payment.amount), 'created_by': _person(creator), 'created_at': payment.created_at.isoformat(),
-            'cancelled': payment.cancelled_at is not None,
+            'cancelled': payment.cancelled_at is not None, 'source': 'galia',
         })
-    return rows
+    rows.extend(fudo_cash.unassigned_fudo_sales(start, end))
+    return sorted(rows, key=lambda row: row['created_at'])
