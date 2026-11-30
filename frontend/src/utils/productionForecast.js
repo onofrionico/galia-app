@@ -23,8 +23,16 @@ export const groupByCategory = (products, query) => {
 export const formatUnits = (value) =>
   new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(value || 0)
 
-export const productName = (product) =>
-  product.variante && product.variante !== 'Unidad' ? `${product.producto} (${product.variante})` : product.producto
+// Nombres de variante que no agregan nada: la única variante de un producto, o la que repite su nombre.
+const GENERIC_VARIANTS = new Set(['unidad', 'unico', 'unica', 'default', 'estandar'])
+
+export const productName = (product) => {
+  const variant = normalize(product.variante).trim()
+  if (!variant || GENERIC_VARIANTS.has(variant) || variant === normalize(product.producto).trim()) {
+    return product.producto
+  }
+  return `${product.producto} (${product.variante})`
+}
 
 // 'YYYY-MM-DD' + n días, en aritmética local (new Date('YYYY-MM-DD') es UTC y en Argentina corre un día).
 export const addDays = (iso, days) => {

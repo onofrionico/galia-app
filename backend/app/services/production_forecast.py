@@ -111,10 +111,12 @@ def forecast(lines, days, parts):
     count = len(wanted)
     result = {}
     for key, row in sums.items():
-        if row['total'] <= 0:
+        total = _avg(row['total'], count)
+        # Se muestra con un decimal: lo que redondea a 0 no hay que prepararlo y aparecería como "0".
+        if total <= 0:
             continue
         result[key] = {
-            'total': _avg(row['total'], count),
+            'total': total,
             'por_turno': {part.id: _avg(row['por_turno'][part.id], count) for part in parts},
             'fuera_de_turno': _avg(row['fuera_de_turno'], count),
             'desde_combos': _avg(row['desde_combos'], count),
@@ -141,7 +143,8 @@ def weekday_averages(lines, sale_days, holidays, until, weeks, holiday_months):
 
     result = {}
     for key, row in sums.items():
-        averages = {wd: _avg(row[wd], len(by_weekday[wd])) if by_weekday[wd] else 0.0 for wd in range(7)}
+        # None = no hubo días de ese tipo para comparar (el front muestra "–"); 0.0 = hubo días y no se vendió.
+        averages = {wd: _avg(row[wd], len(by_weekday[wd])) if by_weekday[wd] else None for wd in range(7)}
         averages['feriado'] = _avg(row['feriado'], len(holiday_days)) if holiday_days else None
         result[key] = averages
     return result

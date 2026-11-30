@@ -35,6 +35,13 @@ describe('productName', () => {
     expect(productName(products[1])).toBe('Cortado')
     expect(productName(products[2])).toBe('Medialuna')
   })
+
+  it('tampoco agrega "Único" ni una variante que repite el nombre del producto', () => {
+    expect(productName({ producto: 'Budín', variante: 'Único' })).toBe('Budín')
+    expect(productName({ producto: 'Budín', variante: 'unico' })).toBe('Budín')
+    expect(productName({ producto: 'Tostado', variante: 'tostado ' })).toBe('Tostado')
+    expect(productName({ producto: 'Torta', variante: 'Porción' })).toBe('Torta (Porción)')
+  })
 })
 
 describe('addDays', () => {
