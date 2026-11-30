@@ -8,6 +8,7 @@ import { usePosPermissions } from '../hooks/usePosPermissions'
 import { useSaleMutation } from '../hooks/useSaleMutation'
 import AddProductsModal from '../modals/AddProductsModal'
 import CancelReasonModal from '../modals/CancelReasonModal'
+import DinnerDepositModal from '../modals/DinnerDepositModal'
 import DiscountModal from '../modals/DiscountModal'
 import PaymentModal from '../modals/PaymentModal'
 import SplitModal from '../modals/SplitModal'
@@ -109,6 +110,13 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
       if (await run(sale.id, () => posApi.close(sale.id))) onClose()
     },
     discount: () => setModal({ type: 'discount' }),
+    dinnerDeposit: async () => {
+      if (sale.sale_type === 'salon' && sale.status === 'open') {
+        if (!(await confirmPendingFirst())) return
+        if (!(await run(sale.id, () => posApi.requestBill(sale.id)))) return
+      }
+      setModal({ type: 'dinner-deposit' })
+    },
     move: onStartMove,
     split: () => setModal({ type: 'split' }),
     cancelSale: () => setModal({ type: 'cancel-sale' }),
@@ -167,6 +175,12 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
         <PaymentModal sale={sale} onClose={closeModal} onSaleClosed={() => { closeModal(); onClose() }} />
       )}
       {modal?.type === 'discount' && <DiscountModal sale={sale} item={modal.item ?? null} onClose={closeModal} />}
+      {modal?.type === 'dinner-deposit' && (
+        <DinnerDepositModal sale={sale} busy={busy} onClose={closeModal}
+          onApply={async (reservationId) => {
+            if (await run(sale.id, () => posApi.applyDinnerDeposit(sale.id, reservationId))) closeModal()
+          }} />
+      )}
       {modal?.type === 'split' && (
         <SplitModal sale={sale} onClose={closeModal} onDone={(newSale) => {
           closeModal()

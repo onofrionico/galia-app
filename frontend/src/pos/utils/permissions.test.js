@@ -18,7 +18,7 @@ describe('posPermissions', () => {
   it('el admin puede todo', () => {
     expect(posPermissions({ isAdmin: true })).toEqual({
       pos: true, waiter: true, canUse: true, charge: true, cancel: true, discounts: true, loyalty: true,
-      vouchers: true, fudoMap: true,
+      vouchers: true, dinnerDeposit: true, fudoMap: true,
     })
   })
   it('el mapeo de medios de Fudo tiene permiso propio: la caja sola no alcanza', () => {
@@ -29,6 +29,10 @@ describe('posPermissions', () => {
     expect(posPermissions({ modules: ['POS'] }).vouchers).toBe(true)
     expect(posPermissions({ modules: ['Camarero', 'Cobrar'] }).vouchers).toBe(true)
     expect(posPermissions({ modules: ['Camarero', 'Descuentos'] }).vouchers).toBe(false)
+  })
+  it('aplicar la seña de una reserva lo hace quien cobra', () => {
+    expect(posPermissions({ modules: ['Camarero', 'Cobrar'] }).dinnerDeposit).toBe(true)
+    expect(posPermissions({ modules: ['Camarero'] }).dinnerDeposit).toBe(false)
   })
   it('Cobrar habilita cobrar sin POS', () => {
     expect(posPermissions({ modules: ['Camarero', 'Cobrar'] }).charge).toBe(true)

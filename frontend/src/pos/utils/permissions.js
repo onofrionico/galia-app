@@ -15,6 +15,8 @@ export function posPermissions({ isAdmin = false, modules = [] } = {}) {
     loyalty: pos,
     // Canjear un voucher (y quitarlo) lo hace quien cobra, sin necesitar el permiso de descuentos libres.
     vouchers: pos || has('Cobrar'),
+    // Aplicar la seña de una reserva de la cena Magnolia: quien cobra.
+    dinnerDeposit: pos || has('Cobrar'),
     // Mapeo de medios de pago de Fudo al arqueo: permiso propio (al principio, solo admin).
     fudoMap: has('POSFudoMap'),
   }
@@ -39,6 +41,7 @@ export function saleActions(sale, perms) {
     requestBill: sale.status === 'open' && sale.sale_type === 'salon' && live > 0,
     reopen: sale.status === 'billing',
     pay: perms.charge && active && live > 0 && sale.balance > 0,
+    dinnerDeposit: Boolean(perms.dinnerDeposit) && active && live > 0 && sale.balance > 0,
     close: perms.charge && sale.status === 'billing' && sale.balance === 0,
     discount: active && confirmed > 0,
     move: active && sale.sale_type === 'salon',
