@@ -115,6 +115,13 @@ def _validate_backdate(register, opened_at, practice):
         raise bad_request(f'La apertura no puede ser anterior al último cierre ({_argentina_label(last_close)})')
 
 
+def _outside_cash_methods():
+    """Medios que nunca pasan por una caja (la seña online de la cena Magnolia): no son "pagos sin caja"."""
+    from app.models.dinner import DinnerEvent
+    return db.session.query(DinnerEvent.deposit_payment_method_id).filter(
+        DinnerEvent.deposit_payment_method_id.isnot(None))
+
+
 def _take_unassigned(session, since):
     """Asigna a la sesión los pagos y anulaciones sin caja desde `since`, de ventas del mismo modo (real/práctica)."""
     sale_ids = db.session.query(PosSale.id).filter(PosSale.is_practice.is_(session.is_practice))
@@ -123,7 +130,8 @@ def _take_unassigned(session, since):
                                          ('cancellations', PosPayment.cancel_cash_session_id,
                                           PosPayment.cancelled_at)):
         rows = PosPayment.query.filter(session_col.is_(None), time_col >= since,
-                                       PosPayment.sale_id.in_(sale_ids)).all()
+                                       PosPayment.sale_id.in_(sale_ids),
+                                       PosPayment.payment_method_id.notin_(_outside_cash_methods())).all()
         for payment in rows:
             setattr(payment, session_col.key, session.id)
         taken[f'{label}_taken'] = len(rows)
@@ -451,7 +459,8 @@ def unassigned_payments(from_date, to_date):
     payments = (PosPayment.query.options(selectinload(PosPayment.sale))
                 .join(PosSale, PosPayment.sale_id == PosSale.id)
                 .filter(PosPayment.cash_session_id.is_(None), PosPayment.created_at >= start,
-                        PosPayment.created_at < end, PosSale.is_practice.is_(False))
+                        PosPayment.created_at < end, PosSale.is_practice.is_(False),
+                        PosPayment.payment_method_id.notin_(_outside_cash_methods()))
                 .order_by(PosPayment.created_at, PosPayment.id).all())
     rows = []
     for payment in payments:

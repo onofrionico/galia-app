@@ -84,9 +84,13 @@ def _guests(event, raw):
 
 
 def _by_request_id(request_id):
+    """La reserva ya creada con ese identificador (reintento de la misma), si todavía se puede pagar."""
     if request_id is None:
         return None
-    return DinnerReservation.query.filter_by(client_request_id=request_id).first()
+    reservation = DinnerReservation.query.filter_by(client_request_id=request_id).first()
+    if reservation is not None and (reservation.status != 'pendiente' or not reservation.init_point):
+        raise DinnerError('Esa reserva ya no se puede pagar: volvé a reservar', 409, code=reservation.code)
+    return reservation
 
 
 def create(event_slug, payload):

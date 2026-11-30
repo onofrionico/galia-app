@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, dinnerApi } from './api'
-import { emptyGuest, newRequestId, resizeGuests, slotFree, toPayload, validate } from './form'
+import { emptyGuest, keepRequestId, newRequestId, resizeGuests, returnScreen, slotFree, toPayload, validate } from './form'
 import { estimate, money } from './pricing'
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -241,10 +241,11 @@ function ReservationForm({ event, onConflict }) {
     setSending(true)
     try {
       const result = await dinnerApi.reserve(toPayload(form, requestId.current))
+      if (!result?.init_point) throw new ApiError(502, { error: 'No pudimos generar el pago, probá de nuevo' })
       window.location.assign(result.init_point)
     } catch (error) {
       setSending(false)
-      requestId.current = null
+      if (!keepRequestId(error)) requestId.current = null
       if (error instanceof ApiError && error.status === 409) onConflict(error.body?.availability)
       setServerError(error.message)
     }
@@ -415,6 +416,23 @@ function Confirmed({ reservation, event }) {
   )
 }
 
+function NoSeat({ reservation }) {
+  return (
+    <section className="mx-5 my-8 flex flex-col items-center gap-4 rounded-3xl bg-mg-cream px-7 py-8 text-center">
+      <Logos size="lg" />
+      <h2 className="font-display text-[40px] leading-tight">Recibimos tu pago, pero el horario se llenó</h2>
+      <p className="text-sm font-light leading-[21px]">
+        El pago llegó cuando ya no quedaban lugares en ese horario. Te vamos a escribir por WhatsApp para ofrecerte otro horario o devolverte la seña.
+      </p>
+      <div className="flex flex-col items-center gap-1 rounded-3xl bg-white px-6 py-3.5">
+        <span className="text-[10px] tracking-[0.4px]">CÓDIGO DE RESERVA</span>
+        <span className="font-display text-[28px] tracking-[2px]">{reservation.code}</span>
+      </div>
+      <p className="text-xs font-light text-mg-muted">Guardá este código por si necesitás escribirnos.</p>
+    </section>
+  )
+}
+
 function Waiting({ reservation, gaveUp, onRestart }) {
   const expired = reservation?.status === 'vencida'
   return (
@@ -487,13 +505,13 @@ export default function MagnoliaApp() {
   }
 
   if (back.code) {
-    const confirmed = back.reservation && ['confirmada', 'pagada_sin_lugar'].includes(back.reservation.status)
+    const screen = returnScreen(back.reservation)
     return (
       <Shell event={event}>
         {back.error && <p className="m-5 rounded-2xl bg-white p-4 text-sm" role="alert">{back.error}</p>}
-        {!back.error && (confirmed
-          ? <Confirmed reservation={back.reservation} event={event} />
-          : <Waiting reservation={back.reservation} gaveUp={back.gaveUp} onRestart={restart} />)}
+        {!back.error && screen === 'confirmed' && <Confirmed reservation={back.reservation} event={event} />}
+        {!back.error && screen === 'no_seat' && <NoSeat reservation={back.reservation} />}
+        {!back.error && screen === 'waiting' && <Waiting reservation={back.reservation} gaveUp={back.gaveUp} onRestart={restart} />}
       </Shell>
     )
   }

@@ -164,3 +164,13 @@ def test_preference_failure_releases_seats(fake_mp):
         reservations.create('magnolia', payload(event))
     assert exc.value.status == 502
     assert DinnerReservation.query.one().status == 'vencida'
+
+
+def test_retry_with_same_request_id_after_expiry_is_rejected(fake_mp):
+    event = make_event()
+    first = reservations.create('magnolia', payload(event, client_request_id='req-9'))
+    first.status = 'vencida'
+    db.session.commit()
+    with pytest.raises(DinnerError) as exc:
+        reservations.create('magnolia', payload(event, client_request_id='req-9'))
+    assert exc.value.status == 409

@@ -113,3 +113,26 @@ def test_api_routes(setup):
     assert response.status_code == 200
     other = auth_headers(client, make_user('mozo@test.com'))
     assert client.get('/api/v1/dinner/pos/reservations?q=x', headers=other).status_code == 403
+
+
+def test_deposit_not_taken_by_backdated_session_nor_listed_unassigned(fake_mp):
+    from datetime import datetime, timedelta
+    user = make_user('caja@test.com', modules=('POS',))
+    catalog = make_catalog()
+    event = make_event(menu_price='1000', pairing_price='0')
+    body = {'name': 'Ana', 'email': 'a@mail.com', 'phone': '1155551234', 'slot_id': slot(event, '21:00').id,
+            'guests': guests_payload(event, 2)}
+    reservation = reservations.create('magnolia', body)
+    reservations.apply_payment(FakeMercadoPago.pay_preference(reservation.mp_preference_id))
+    sale = sale_service.open_sale(user, 'counter')
+    sale_service.add_item(user, sale.id, catalog.unidad.id, quantity=3)
+    sale_service.confirm_batch(user, sale.id)
+    pos_deposit.apply(user, sale.id, reservation.id)
+    today = datetime.utcnow() - timedelta(hours=3)
+    assert cash_service.unassigned_payments(today.date(), today.date()) == []
+    opened = (datetime.utcnow() - timedelta(hours=1)).isoformat() + '+00:00'
+    session = cash_service.open_session(user, make_register().id, 0, opened_at=opened)
+    payment = db.session.get(PosPayment, reservation.applied_payment_id)
+    assert payment.cash_session_id is None
+    names = [m['method_name'] for m in cash_service.session_summary(cash_service.load_session(session.id))['methods']]
+    assert 'Seña online (Mercado Pago)' not in names

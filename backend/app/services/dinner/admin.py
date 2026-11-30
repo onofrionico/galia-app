@@ -88,7 +88,8 @@ def kitchen(event, slot_id=None):
 
 def reservation_dict(reservation):
     payment = reservation.applied_payment
-    wrong_amount = (reservation.status == 'pendiente' and reservation.paid_amount is not None
+    # Plata recibida por un monto distinto de la seña: sigue a la vista aunque el apartado venza.
+    wrong_amount = (reservation.status in ('pendiente', 'vencida') and reservation.paid_amount is not None
                     and reservation.paid_amount != reservation.deposit)
     return {'id': reservation.id, 'code': reservation.code, 'status': reservation.status,
             'slot': reservation.slot.label, 'slot_id': reservation.slot_id, 'name': reservation.name,

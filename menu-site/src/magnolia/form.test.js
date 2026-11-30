@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyGuest, resizeGuests, toPayload, validate } from './form'
+import { emptyGuest, keepRequestId, resizeGuests, returnScreen, toPayload, validate } from './form'
 
 const event = { availability: { slots: [{ id: 1, label: '21:00', free: 2 }, { id: 2, label: '22:00', free: 15 }] } }
 const guest = { ...emptyGuest(), starter_option_id: 10, main_option_id: 20 }
@@ -33,5 +33,24 @@ describe('toPayload', () => {
     const body = toPayload(state, 'req-1')
     expect(body).toMatchObject({ name: 'Sofía', slot_id: 2, client_request_id: 'req-1' })
     expect(body.guests[0]).toMatchObject({ starter_option_id: 10, main_option_id: 20, pairing: false })
+  })
+})
+
+describe('returnScreen', () => {
+  it('distingue confirmada de pagada sin lugar', () => {
+    expect(returnScreen({ status: 'confirmada' })).toBe('confirmed')
+    expect(returnScreen({ status: 'pagada_sin_lugar' })).toBe('no_seat')
+    expect(returnScreen({ status: 'pendiente' })).toBe('waiting')
+    expect(returnScreen({ status: 'vencida' })).toBe('waiting')
+    expect(returnScreen(null)).toBe('waiting')
+  })
+})
+
+describe('keepRequestId', () => {
+  it('conserva el identificador si la reserva pudo haberse creado (sin conexión o error del servidor)', () => {
+    expect(keepRequestId({ status: 0 })).toBe(true)
+    expect(keepRequestId({ status: 502 })).toBe(true)
+    expect(keepRequestId({ status: 409 })).toBe(false)
+    expect(keepRequestId({ status: 400 })).toBe(false)
   })
 })

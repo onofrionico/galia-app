@@ -45,6 +45,17 @@ export function toPayload(state, clientRequestId) {
   }
 }
 
+// Qué pantalla mostrar al volver de Mercado Pago.
+export function returnScreen(reservation) {
+  if (reservation?.status === 'confirmada') return 'confirmed'
+  if (reservation?.status === 'pagada_sin_lugar') return 'no_seat'
+  return 'waiting'
+}
+
+// Sin conexión o error del servidor: la reserva pudo haberse creado igual, así que el reintento reusa el
+// mismo identificador (el backend devuelve la misma reserva en lugar de apartar lugares de nuevo).
+export const keepRequestId = (error) => !error?.status || error.status >= 500
+
 export function newRequestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
   return `req-${Date.now()}-${Math.random().toString(36).slice(2)}`

@@ -132,3 +132,15 @@ def test_changes_are_logged(client, admin):
     assert [log.action for log in DinnerChangeLog.query.order_by(DinnerChangeLog.id)] == \
         ['event_updated', 'option_created']
     db.session.remove()
+
+
+def test_wrong_amount_alert_survives_expiry(client, admin):
+    from datetime import datetime, timedelta
+    event = make_event()
+    pending = reservations.create('magnolia', payload(event, label='22:00'))
+    reservations.apply_payment(FakeMercadoPago.pay_preference(pending.mp_preference_id, amount=10))
+    pending.hold_expires_at = datetime.utcnow() - timedelta(minutes=1)
+    db.session.commit()
+    rows = client.get(f'{BASE}/events/magnolia/reservations', headers=admin).get_json()
+    assert rows[0]['status'] == 'vencida'
+    assert rows[0]['wrong_amount'] is True
