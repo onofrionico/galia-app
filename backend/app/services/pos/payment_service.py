@@ -11,6 +11,7 @@ from app.services.pos.cancel_reasons import resolve_reason
 from app.services.pos.cash_service import current_session_id
 from app.services.pos.closing import close_sale_rows
 from app.services.loyalty import wallet
+from app.services.dinner import pos_deposit as dinner_deposit
 from app.services.pos.common import (MAX_MONEY, active_payments, load_sale, now, parse_id, recalc)
 from app.services.pos.errors import PosError, bad_request, not_found
 from app.services.pos.sale_service import confirm_pending
@@ -59,12 +60,9 @@ def add_payment(user, sale_id, payment_method_id, amount, tendered=None, client_
             raise bad_request('El vuelto solo aplica a pagos en efectivo')
         tendered = pricing.money(parse_decimal(tendered, 'El monto entregado', minimum=amount, maximum=MAX_MONEY))
         change = tendered - amount
-    payment = PosPayment(payment_method_id=method.id, method_name=method.name, amount=amount, tendered=tendered,
-                         change=change, client_request_id=request_id, created_by=user.id, created_at=now(),
-                         cash_session_id=current_session_id(sale.is_practice))
-    sale.payments.append(payment)
     try:
-        recalc(sale)
+        append_payment(user, sale, method, amount, cash_session_id=current_session_id(sale.is_practice),
+                       tendered=tendered, change=change, client_request_id=request_id)
     except IntegrityError:
         db.session.rollback()
         if request_id is not None and _existing_payment(request_id, sale_id) is not None:
@@ -72,12 +70,23 @@ def add_payment(user, sale_id, payment_method_id, amount, tendered=None, client_
             db.session.commit()
             return sale
         raise
+    db.session.commit()
+    return sale
+
+
+def append_payment(user, sale, method, amount, *, cash_session_id, mp_payment_id=None, tendered=None, change=None,
+                   client_request_id=None):
+    """Agrega un pago ya validado a `sale` (bloqueada), recalcula y la cierra si quedó paga. No hace commit."""
+    payment = PosPayment(payment_method_id=method.id, method_name=method.name, amount=amount, tendered=tendered,
+                         change=change, client_request_id=client_request_id, created_by=user.id, created_at=now(),
+                         cash_session_id=cash_session_id, mp_payment_id=mp_payment_id)
+    sale.payments.append(payment)
+    recalc(sale)
     audit.record(sale, user, 'payment_added', payment_id=payment.id, method=method.name, amount=amount,
                  tendered=tendered, change=change)
     if sale.paid_total >= sale.total:
         close_sale_rows(sale, user)
-    db.session.commit()
-    return sale
+    return payment
 
 
 def close_sale(user, sale_id):
@@ -110,7 +119,11 @@ def cancel_payment(user, payment_id, reason, reason_id=None):
     payment.cancelled_by = user.id
     payment.cancel_reason = reason
     payment.cancel_reason_id = reason_id
-    payment.cancel_cash_session_id = current_session_id(sale.is_practice)
+    deposit = dinner_deposit.reservation_for_payment(payment.id)
+    # Una seña de reserva no entró por ninguna caja: su anulación tampoco sale de una.
+    payment.cancel_cash_session_id = None if deposit is not None else current_session_id(sale.is_practice)
+    if deposit is not None:
+        dinner_deposit.release(deposit)
     was_closed = sale.status == 'closed'
     if was_closed:
         projection.unproject(sale)
