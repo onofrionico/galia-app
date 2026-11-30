@@ -194,10 +194,12 @@ class TestIntegrationScenarios:
     def test_full_day_workflow_argentina_timezone(self):
         """Test complete workflow with Argentina timezone"""
         # Employee checks in at 09:00 Argentina time
-        check_in_time = get_current_time_argentina().replace(hour=9, minute=0, second=0)
+        # Una sola lectura del reloj: con dos, los microsegundos difieren y da 8.000000002
+        now = get_current_time_argentina().replace(microsecond=0)
+        check_in_time = now.replace(hour=9, minute=0, second=0)
         
         # Employee checks out at 17:00 Argentina time
-        check_out_time = get_current_time_argentina().replace(hour=17, minute=0, second=0)
+        check_out_time = now.replace(hour=17, minute=0, second=0)
         
         # Both should be on the same day
         assert check_in_time.date() == check_out_time.date()

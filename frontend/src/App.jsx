@@ -64,6 +64,7 @@ import PosHome from './pos/layout/PosHome'
 import SalonPage from './pos/floor/SalonPage'
 import CounterPage from './pos/counter/CounterPage'
 import PosConfigPage from './pos/config/PosConfigPage'
+import FudoPaymentMapsPage from './pos/config/FudoPaymentMapsPage'
 import CashPage from './pos/cash/CashPage'
 import SalesPage from './pos/sales/SalesPage'
 import CamareroLayout from './camarero/CamareroLayout'
@@ -82,6 +83,7 @@ function App() {
             <Route path="salon/:salonId" element={<SalonPage />} />
             <Route path="mostrador" element={<PosRoute require="pos"><CounterPage /></PosRoute>} />
             <Route path="config" element={<PosRoute require="pos"><PosConfigPage /></PosRoute>} />
+            <Route path="config/fudo" element={<PosRoute require="fudoMap"><FudoPaymentMapsPage /></PosRoute>} />
             <Route path="caja" element={<PosRoute require="pos"><CashPage /></PosRoute>} />
             <Route path="ventas" element={<PosRoute require="pos"><SalesPage /></PosRoute>} />
           </Route>

@@ -19,6 +19,7 @@ export default function CashSummaryCards({ summary }) {
         <dl className="mt-2 space-y-1">
           <Row label="Fondo inicial" value={cash.opening_float} />
           <Row label="Ventas" value={cash.sales} sign="+ " />
+          {cash.fudo > 0 && <Row label="Fudo" value={cash.fudo} sign="+ " />}
           {cash.cancelled > 0 && <Row label="Anulaciones" value={cash.cancelled} sign="− " />}
           {cash.expenses > 0 && <Row label="Gastos" value={cash.expenses} sign="− " />}
           {cash.withdrawals > 0 && <Row label="Retiros" value={cash.withdrawals} sign="− " />}
@@ -32,6 +33,7 @@ export default function CashSummaryCards({ summary }) {
         <section key={m.payment_method_id} className="rounded-xl border border-gray-200 bg-white p-4">
           <h3 className="font-semibold">{m.method_name}</h3>
           <p className="mt-2 text-2xl font-bold">{formatMoney(m.expected)}</p>
+          {m.fudo > 0 && <p className="text-xs text-gray-500">Incluye Fudo {formatMoney(m.fudo)}</p>}
           {m.cancelled > 0 && <p className="text-xs text-gray-500">Cobrado {formatMoney(m.collected)} · anulado {formatMoney(m.cancelled)}</p>}
         </section>
       ))}

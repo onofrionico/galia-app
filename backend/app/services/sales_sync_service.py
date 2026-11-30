@@ -1,7 +1,9 @@
 """Aplica en `sales`/`sale_items` las ventas traídas de Fudo. No hace commit."""
 from app.extensions import db
 from app.models import ProductVariant, Sale, SaleItem
-from app.services.sale_fudo_parsing import index_included, parse_fudo_items, parse_fudo_sale
+from app.services.pos import fudo_cash
+from app.services.sale_fudo_parsing import (index_included, parse_fudo_items, parse_fudo_payments,
+                                            parse_fudo_sale)
 
 
 def _set_items(sale, parsed_items, variant_ids):
@@ -31,23 +33,28 @@ def apply_fudo_sales(payload, update_existing=False):
             with db.session.begin_nested():
                 fields = parse_fudo_sale(raw, index)
                 items = parse_fudo_items(raw, index)
+                payments = parse_fudo_payments(raw, index)
                 sale = Sale.query.filter_by(external_id=fields['external_id']).first()
                 if sale is None:
                     sale = Sale(**fields)
                     db.session.add(sale)
                     db.session.flush()
                     _set_items(sale, items, variant_ids)
+                    fudo_cash.link_sale(sale, payments)
                     results['imported'] += 1
                 elif update_existing:
                     for key, value in fields.items():
                         if key != 'external_id':
                             setattr(sale, key, value)
                     _set_items(sale, items, variant_ids)
+                    fudo_cash.link_sale(sale, payments)
                     results['updated'] += 1
                 else:
                     if items and not sale.items:
                         _set_items(sale, items, variant_ids)
                         results['items_backfilled'] += 1
+                    if not sale.payments and sale.cash_session_id is None:
+                        fudo_cash.link_sale(sale, payments)  # ventas importadas antes de tener caja y pagos
                     results['skipped'] += 1
         except Exception as e:  # una venta rota no frena el resto
             results['errors'].append({'sale_id': raw.get('id'), 'error': str(e)})

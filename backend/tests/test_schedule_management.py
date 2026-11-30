@@ -1,4 +1,5 @@
 import pytest
+from app.utils.timezone_utils import get_current_date_argentina, get_current_time_argentina
 from datetime import datetime, date, time, timedelta
 from app import create_app
 from app.extensions import db
@@ -27,56 +28,55 @@ def client(app):
 
 @pytest.fixture
 def admin_user(app):
-    with app.app_context():
-        user = User(
-            username='admin',
-            email='admin@test.com',
-            is_admin=True
-        )
-        user.set_password('password123')
-        db.session.add(user)
-        db.session.commit()
-        return user
+    user = User(
+        email='admin@test.com',
+        role='admin',
+        is_active=True
+    )
+    user.set_password('password123')
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 @pytest.fixture
 def employee_user(app, admin_user):
-    with app.app_context():
-        user = User(
-            username='employee',
-            email='employee@test.com',
-            is_admin=False
-        )
-        user.set_password('password123')
-        db.session.add(user)
-        db.session.flush()
-        
-        job_position = JobPosition(
-            name='Cajero',
-            hourly_rate=1500.0
-        )
-        db.session.add(job_position)
-        db.session.flush()
-        
-        employee = Employee(
-            user_id=user.id,
-            first_name='John',
-            last_name='Doe',
-            dni='12345678',
-            job_position_id=job_position.id,
-            hire_date=date.today()
-        )
-        db.session.add(employee)
-        db.session.commit()
-        return user
+    user = User(
+        email='employee@test.com',
+        role='employee',
+        is_active=True
+    )
+    user.set_password('password123')
+    db.session.add(user)
+    db.session.flush()
+    
+    job_position = JobPosition(
+        name='Cajero',
+        contract_type='por_hora',
+        hourly_rate=1500.0
+    )
+    db.session.add(job_position)
+    db.session.flush()
+    
+    employee = Employee(
+        user_id=user.id,
+        first_name='John',
+        last_name='Doe',
+        dni='12345678',
+        current_job_position_id=job_position.id,
+        hire_date=get_current_date_argentina()
+    )
+    db.session.add(employee)
+    db.session.commit()
+    return user
 
 
-def get_auth_token(client, username, password):
+def get_auth_token(client, email, password):
     response = client.post('/api/v1/auth/login', json={
-        'username': username,
+        'email': email,
         'password': password
     })
-    return response.json['access_token']
+    return response.json['token']
 
 
 class TestScheduleDeletion:
@@ -86,8 +86,8 @@ class TestScheduleDeletion:
         """Test that draft schedules can be deleted"""
         with app.app_context():
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='draft',
                 created_by=admin_user.id
             )
@@ -100,8 +100,8 @@ class TestScheduleDeletion:
         """Test that published schedules cannot be deleted"""
         with app.app_context():
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
@@ -114,8 +114,8 @@ class TestScheduleDeletion:
         """Test DELETE endpoint allows deletion of draft schedules"""
         with app.app_context():
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='draft',
                 created_by=admin_user.id
             )
@@ -123,7 +123,7 @@ class TestScheduleDeletion:
             db.session.commit()
             schedule_id = schedule.id
         
-        token = get_auth_token(client, 'admin', 'password123')
+        token = get_auth_token(client, 'admin@test.com', 'password123')
         response = client.delete(
             f'/api/v1/schedules/{schedule_id}',
             headers={'Authorization': f'Bearer {token}'}
@@ -140,8 +140,8 @@ class TestScheduleDeletion:
         """Test DELETE endpoint rejects deletion of published schedules"""
         with app.app_context():
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
@@ -149,7 +149,7 @@ class TestScheduleDeletion:
             db.session.commit()
             schedule_id = schedule.id
         
-        token = get_auth_token(client, 'admin', 'password123')
+        token = get_auth_token(client, 'admin@test.com', 'password123')
         response = client.delete(
             f'/api/v1/schedules/{schedule_id}',
             headers={'Authorization': f'Bearer {token}'}
@@ -172,15 +172,17 @@ class TestShiftOrdering:
             employee = Employee.query.filter_by(user_id=employee_user.id).first()
             
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
             db.session.add(schedule)
             db.session.flush()
             
-            now = datetime.now()
+            now = get_current_time_argentina()
+            if not 1 <= now.hour < 18:
+                pytest.skip('los turnos de hoy cruzarían la medianoche')
             current_time = now.time()
             
             ongoing_shift_start = (now - timedelta(hours=1)).time()
@@ -192,7 +194,7 @@ class TestShiftOrdering:
             ongoing_shift = Shift(
                 schedule_id=schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today(),
+                shift_date=get_current_date_argentina(),
                 start_time=ongoing_shift_start,
                 end_time=ongoing_shift_end,
                 hours=3.0
@@ -201,7 +203,7 @@ class TestShiftOrdering:
             upcoming_shift = Shift(
                 schedule_id=schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today(),
+                shift_date=get_current_date_argentina(),
                 start_time=upcoming_shift_start,
                 end_time=upcoming_shift_end,
                 hours=3.0
@@ -222,16 +224,16 @@ class TestShiftOrdering:
             employee = Employee.query.filter_by(user_id=employee_user.id).first()
             
             schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
             db.session.add(schedule)
             db.session.flush()
             
-            tomorrow = date.today() + timedelta(days=1)
-            day_after = date.today() + timedelta(days=2)
+            tomorrow = get_current_date_argentina() + timedelta(days=1)
+            day_after = get_current_date_argentina() + timedelta(days=2)
             
             shift1 = Shift(
                 schedule_id=schedule.id,
@@ -278,22 +280,26 @@ class TestShiftOrdering:
             employee = Employee.query.filter_by(user_id=employee_user.id).first()
             
             schedule = Schedule(
-                start_date=date.today() - timedelta(days=7),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina() - timedelta(days=7),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
             db.session.add(schedule)
             db.session.flush()
             
-            now = datetime.now()
+            # El servicio usa la hora de Argentina; con get_current_time_argentina() el test fallaba en un servidor en UTC.
+            now = get_current_time_argentina()
+            if now.hour < 5:
+                pytest.skip('el turno pasado de hoy cruzaría la medianoche')
+            today = now.date()
             past_shift_start = (now - timedelta(hours=5)).time()
             past_shift_end = (now - timedelta(hours=2)).time()
             
             past_shift = Shift(
                 schedule_id=schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today(),
+                shift_date=today,
                 start_time=past_shift_start,
                 end_time=past_shift_end,
                 hours=3.0
@@ -302,7 +308,7 @@ class TestShiftOrdering:
             future_shift = Shift(
                 schedule_id=schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today() + timedelta(days=1),
+                shift_date=today + timedelta(days=1),
                 start_time=time(9, 0),
                 end_time=time(13, 0),
                 hours=4.0
@@ -322,15 +328,15 @@ class TestShiftOrdering:
             employee = Employee.query.filter_by(user_id=employee_user.id).first()
             
             draft_schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='draft',
                 created_by=admin_user.id
             )
             
             published_schedule = Schedule(
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=7),
+                start_date=get_current_date_argentina(),
+                end_date=get_current_date_argentina() + timedelta(days=7),
                 status='published',
                 created_by=admin_user.id
             )
@@ -341,7 +347,7 @@ class TestShiftOrdering:
             draft_shift = Shift(
                 schedule_id=draft_schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today() + timedelta(days=1),
+                shift_date=get_current_date_argentina() + timedelta(days=1),
                 start_time=time(9, 0),
                 end_time=time(13, 0),
                 hours=4.0
@@ -350,7 +356,7 @@ class TestShiftOrdering:
             published_shift = Shift(
                 schedule_id=published_schedule.id,
                 employee_id=employee.id,
-                shift_date=date.today() + timedelta(days=1),
+                shift_date=get_current_date_argentina() + timedelta(days=1),
                 start_time=time(14, 0),
                 end_time=time(18, 0),
                 hours=4.0

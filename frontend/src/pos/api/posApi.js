@@ -52,6 +52,7 @@ export const posCashApi = {
   listSessions: (params) => data(api.get('/pos/cash/sessions', { params })),
   unassignedPayments: (params) => data(api.get('/pos/cash/unassigned-payments', { params })).then((d) => d.payments),
   expenseCategories: () => data(api.get('/pos/cash/expense-categories')).then((d) => d.categories),
+  fudoSync: (id) => data(api.post(`/pos/cash/sessions/${id}/fudo-sync`)),
 }
 
 // Catálogos simples de /pos/config: recurso de la URL → clave de la respuesta.
@@ -61,6 +62,13 @@ const RESOURCE_KEYS = {
   'cancel-reasons': 'cancel_reasons',
   'print-stations': 'print_stations',
   printers: 'printers',
+}
+
+export const fudoMapsApi = {
+  list: () => data(api.get('/pos/fudo-payment-maps')),
+  set: (fudoName, paymentMethodId) => data(api.put('/pos/fudo-payment-maps', { fudo_name: fudoName, payment_method_id: paymentMethodId })),
+  setRegister: (registerId) => data(api.put('/pos/fudo-payment-maps/register', { register_id: registerId })),
+  history: () => data(api.get('/pos/fudo-payment-maps/history')).then((d) => d.events),
 }
 
 export const posConfigApi = {

@@ -15,8 +15,13 @@ export function differenceTone(diff) {
   return 'even'
 }
 
-// Valida el cierre: el efectivo es obligatorio y una diferencia exige nota. Los medios vacíos
-// no se envían: el backend toma su esperado actual (el del cliente puede estar desactualizado).
+// Lo contado lo carga quien cierra: el efectivo siempre, y cualquier medio con algo esperado.
+export function countRequired(method) {
+  return method.kind === 'cash' || Number(method.expected) !== 0
+}
+
+// Valida el cierre: los medios obligatorios (countRequired) se cargan y una diferencia exige nota.
+// Un medio sin nada esperado puede quedar vacío y no se envía.
 export function closeValidation(methods, texts, note) {
   const counts = []
   let hasDifference = false
@@ -24,6 +29,7 @@ export function closeValidation(methods, texts, note) {
     const text = String(texts[method.payment_method_id] ?? '').trim()
     if (!text) {
       if (method.kind === 'cash') return { ok: false, error: 'Cargá lo contado en efectivo', counts: [] }
+      if (countRequired(method)) return { ok: false, error: `Cargá lo contado en ${method.method_name}`, counts: [] }
       continue
     }
     const counted = parseAmount(text)
@@ -37,6 +43,12 @@ export function closeValidation(methods, texts, note) {
     return { ok: false, error: 'Explicá la diferencia en la nota', counts: [] }
   }
   return { ok: true, error: null, counts }
+}
+
+// Totales de los conteos guardados de un cierre (esperado, contado y diferencia).
+export function closeTotals(counts) {
+  const sum = (key) => round2(counts.reduce((total, c) => total + Number(c[key]), 0))
+  return { expected: sum('expected'), counted: sum('counted'), difference: sum('difference') }
 }
 
 // `today` (YYYY-MM-DD de Argentina): si la caja se abrió otro día, el texto lleva la fecha.

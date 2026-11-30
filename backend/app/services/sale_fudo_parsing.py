@@ -101,6 +101,25 @@ def _payment_method(raw, index):
     return names.pop() if len(names) == 1 else 'Mixto'
 
 
+def parse_fudo_payments(raw, index):
+    """Pagos no cancelados de una venta de Fudo: [{'method_name', 'amount'}], en el orden de la venta.
+
+    Si ningún pago trae monto, una sola fila con el medio y el total de la venta.
+    """
+    payments = []
+    for payment in _related_many(raw, 'payments', index):
+        if _attr(payment, 'canceled'):
+            continue
+        name = _text(_attr(_related(payment, 'paymentMethod', index), 'name'), 100) or 'Sin medio'
+        payments.append({'method_name': name, 'amount': _decimal(_attr(payment, 'amount'))})
+    if payments and all(p['amount'] is None for p in payments):
+        total = _decimal(((raw or {}).get('attributes') or {}).get('total'))
+        method = _payment_method(raw, index) or 'Sin medio'
+        return [{'method_name': method[:100], 'amount': total.quantize(CENT)}] if total else []
+    return [{'method_name': p['method_name'], 'amount': p['amount'].quantize(CENT)}
+            for p in payments if p['amount'] is not None]
+
+
 def parse_fudo_sale(raw, index=None):
     """Campos de `Sale` para una venta de Fudo."""
     index = index or {}
