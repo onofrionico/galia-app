@@ -16,7 +16,8 @@ de cada plato preparar.
 
 - Landing pública con la presentación de la cena y el formulario de reserva.
 - Reserva con: nombre, mail y teléfono, horario, cantidad de comensales y, por comensal, entrada,
-  plato principal y maridaje opcional. Campo opcional de restricciones o alergias.
+  plato principal, maridaje opcional, menú sin TACC, menú vegetariano y un espacio para especificar
+  alergias (todo por comensal).
 - Cupos: 4 horarios (20:30, 21:00, 21:30, 22:00) con máximo 15 personas cada uno y tope total de 50
   personas para la cena. Se corta por lo que se llene primero.
 - Seña del 50% del total con Mercado Pago Checkout Pro; la reserva se confirma sola al acreditarse.
@@ -104,12 +105,12 @@ de cada plato preparar.
 - **`dinner_event_options`** — opciones del menú: evento, curso (`entrada` | `principal`), nombre,
   descripción, orden, activa.
 - **`dinner_reservations`** — código público corto y no adivinable, evento, horario, nombre, mail,
-  teléfono, restricciones/alergias, cantidad de comensales, total, seña, estado
+  teléfono, cantidad de comensales, total, seña, estado
   (`pendiente` | `confirmada` | `vencida` | `cancelada` | `pagada_sin_lugar`), `hold_expires_at`,
   `mp_preference_id`, `mp_payment_id`, monto pagado, `paid_at`, `email_sent_at`, cancelación con
   quién/cuándo/motivo (borrado lógico, nunca físico), `created_at`.
 - **`dinner_reservation_guests`** — reserva, número de comensal, entrada elegida, principal elegido,
-  maridaje (bool).
+  maridaje (bool), sin TACC (bool), vegetariano (bool), alergias (texto libre, opcional).
 
 Carga de datos de la cena: script idempotente que corre en el deploy (como el recetario, PR #47),
 con los valores reales que pase el usuario. Mientras no los tengamos, el script usa placeholders y
@@ -178,13 +179,20 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
 - Permiso nuevo `Eventos` (asignado al admin; se puede dar a otros después).
 - Pantalla "Cena Magnolia":
   - **Resumen:** lugares confirmados / apartados / libres por horario y total; seña cobrada total.
-  - **Cocina:** porciones de cada entrada y cada principal, y maridajes, por horario y total (solo
+  - **Cocina:** porciones de cada entrada y cada principal, maridajes, cantidad de menús sin TACC y
+    vegetarianos, y lista de alergias, por horario y total (solo
     reservas confirmadas).
   - **Reservas:** tabla con código, horario, nombre, contacto, comensales, estado, seña, saldo,
-    restricciones; detalle por comensal. Filtros por estado y horario.
+    alergias/sin TACC/vegetariano destacados; detalle por comensal. Filtros por estado y horario.
   - **Acciones:** cancelar con motivo obligatorio (libera los lugares; la devolución de la seña la hace
     el admin en Mercado Pago), reenviar mail. Las `pagada_sin_lugar` se destacan.
-- Editar precios, menú y cupos desde la pantalla: fuera de alcance (se cambian con el script de carga).
+- **Menú editable desde Galia:** los platos todavía no están definidos, así que la pantalla permite
+  cargar y editar las opciones de entrada y de principal (nombre, descripción, orden, activa) y la
+  descripción de la bebida incluida. Una opción que ya fue elegida en alguna reserva no se borra: se
+  desactiva. Los cambios quedan con quién y cuándo.
+- **Abrir/cerrar reservas** desde la pantalla. No se pueden abrir sin al menos una entrada y un
+  principal activos.
+- Editar precios y cupos desde la pantalla: fuera de alcance (se cambian con el script de carga).
 
 ### Landing (`/magnolia`)
 
@@ -192,8 +200,8 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
   primero para celular.
 - Arriba: Magnolia Cocina × Galia, fecha, menú con opciones, precio por persona, maridaje, lugares libres.
 - Formulario: contacto → horario (con lugares libres de cada uno; los llenos deshabilitados) →
-  cantidad de comensales (tope = lugares libres) → por comensal entrada, principal y maridaje →
-  restricciones → total, seña y botón "Pagar seña con Mercado Pago".
+  cantidad de comensales (tope = lugares libres) → por comensal entrada, principal, maridaje, sin TACC,
+  vegetariano y alergias → total, seña y botón "Pagar seña con Mercado Pago".
 - Estados: "Próximamente" (cerrada), "Agotado", error de cupo al enviar (refresca lugares), vuelta del
   pago (confirmada / procesando / no se completó con opción de reintentar si la reserva no venció).
 - Texto e imágenes de Magnolia: los provee el usuario; mientras tanto, placeholders.
