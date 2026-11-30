@@ -82,6 +82,7 @@ const navGroups = [
       { to: '/cash-sessions', icon: Banknote, label: 'Cajas', module: 'POS' },
       { to: '/fidelizacion', icon: Coffee, label: 'Fidelización', module: 'Fidelizacion' },
       { to: '/vouchers', icon: Ticket, label: 'Vouchers', module: 'Vouchers' },
+      { to: '/cena-magnolia', icon: UtensilsCrossed, label: 'Cena Magnolia', module: 'Eventos' },
       { to: '/fiscal/invoices', icon: FileText, label: 'Comprobantes', module: 'POS' },
       { to: '/mp/reconciliation', icon: Scale, label: 'Conciliación MP', module: 'Conciliar' },
       { to: '/expenses', icon: Receipt, label: 'Gastos', module: 'Expenses' },
