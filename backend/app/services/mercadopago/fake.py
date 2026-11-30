@@ -9,6 +9,7 @@ from app.services.mercadopago import MpRejected, MpUnavailable
 
 class FakeMercadoPago:
     orders = {}
+    preferences = {}
     payments = []
     by_key = {}
     failures = set()
@@ -19,6 +20,7 @@ class FakeMercadoPago:
     def reset(cls):
         with cls._lock:
             cls.orders, cls.payments, cls.by_key, cls.failures = {}, [], {}, set()
+            cls.preferences = {}
 
     @classmethod
     def fail_next(cls, kind):
@@ -111,3 +113,44 @@ class FakeMercadoPago:
         self._maybe_fail('search')
         results = self.payments[offset:offset + 50]
         return {'results': [dict(p) for p in results], 'paging': {'total': len(self.payments), 'offset': offset}}
+
+    # Checkout Pro
+
+    def create_preference(self, body, idempotency_key):
+        self._maybe_fail('preference')
+        with self._lock:
+            if idempotency_key in self.by_key:
+                return dict(self.preferences[self.by_key[idempotency_key]])
+            pref_id = f'pref-{next(self._ids)}'
+            preference = {'id': pref_id, 'body': body,
+                          'init_point': f"{body['back_urls']['success']}&fake_pref={pref_id}"}
+            self.preferences[pref_id] = preference
+            self.by_key[idempotency_key] = pref_id
+            return dict(preference)
+
+    @classmethod
+    def pay_preference(cls, preference_id, status='approved', amount=None):
+        """Lo que haría el comprador en el checkout: un pago con la referencia externa de la preferencia."""
+        with cls._lock:
+            body = cls.preferences[preference_id]['body']
+            payment = {'id': 90000 + len(cls.payments), 'status': status,
+                       'status_detail': 'accredited' if status == 'approved' else status,
+                       'transaction_amount': float(Decimal(str(amount if amount is not None
+                                                               else body['items'][0]['unit_price']))),
+                       'external_reference': body['external_reference'], 'currency_id': 'ARS',
+                       'date_created': datetime.now(timezone.utc).isoformat(timespec='milliseconds'),
+                       'payment_type_id': 'account_money', 'payment_method_id': 'account_money',
+                       'point_of_interaction': {'type': 'CHECKOUT'}}
+            cls.payments.append(payment)
+            return dict(payment)
+
+    def get_payment(self, payment_id):
+        self._maybe_fail('get_payment')
+        for payment in self.payments:
+            if str(payment['id']) == str(payment_id):
+                return dict(payment)
+        raise MpRejected(404, 'not_found', 'Payment not found')
+
+    def search_payments_by_reference(self, reference):
+        self._maybe_fail('search')
+        return [dict(p) for p in reversed(self.payments) if p.get('external_reference') == reference]

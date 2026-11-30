@@ -49,3 +49,21 @@ def guests_payload(event, n, pairing=0, **extra):
 
 def slot(event, label):
     return next(s for s in event.slots if s.label == label)
+
+
+import pytest  # noqa: E402
+
+from app.services.mercadopago.fake import FakeMercadoPago  # noqa: E402
+from mp_helpers import configure_mp  # noqa: E402
+
+
+@pytest.fixture
+def fake_mp(pos_app, monkeypatch):
+    """MercadoPago de mentira configurado, y las URLs públicas de la carta y del backend."""
+    monkeypatch.setenv('MP_FAKE', '1')
+    monkeypatch.setenv('CARTA_SITE_URL', 'https://carta.test')
+    monkeypatch.setenv('BACKEND_PUBLIC_URL', 'https://api.test')
+    FakeMercadoPago.reset()
+    configure_mp()
+    yield FakeMercadoPago
+    FakeMercadoPago.reset()
