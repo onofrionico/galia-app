@@ -88,7 +88,7 @@ function Facts({ event }) {
   const labels = event.availability.slots.map((s) => s.label)
   return (
     <section className="grid grid-cols-3 gap-2 bg-mg-sand px-5 py-6">
-      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIOS', `${labels[0]} a ${labels[labels.length - 1]}`], ['DÓNDE', 'Galia, Luján']].map(([k, v]) => (
+      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIOS', `${labels[0]} a ${labels[labels.length - 1].replace(/:00$/, '')}`], ['DÓNDE', 'Galia, Luján']].map(([k, v]) => (
         <div key={k} className="flex flex-col gap-0.5">
           <span className="text-[10px] tracking-[0.4px]">{k}</span>
           <span className="font-display text-xl">{v}</span>
