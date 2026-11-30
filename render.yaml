@@ -78,6 +78,10 @@ services:
       - type: rewrite
         source: /cafecitos
         destination: /cafecitos.html
+      # Reservas de la cena pop-up con Magnolia Cocina
+      - type: rewrite
+        source: /magnolia
+        destination: /magnolia.html
     envVars:
       - key: VITE_MENU_URL
         sync: false
