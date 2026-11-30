@@ -23,8 +23,8 @@ function Logos({ dark = false, size = 'sm' }) {
     <div className="relative flex items-center justify-center gap-4">
       <img src={dark ? '/magnolia/galia-crema.png' : '/magnolia/galia-ciruela.png'} alt="Galia Café" className={`${galiaH} w-auto`} />
       <span className={`text-base ${dark ? 'text-mg-cream' : 'text-mg-plum'}`} aria-hidden="true">×</span>
-      <img src="/magnolia/magnolia-cocina.png" alt="Magnolia Cocina"
-        className={`${magnoliaH} w-auto -translate-y-[20%] ${dark ? 'mix-blend-screen invert' : 'mix-blend-multiply'}`} />
+      <img src={dark ? '/magnolia/magnolia-cocina-crema.png' : '/magnolia/magnolia-cocina.png'} alt="Magnolia Cocina"
+        className={`${magnoliaH} w-auto -translate-y-[20%]`} />
     </div>
   )
 }
