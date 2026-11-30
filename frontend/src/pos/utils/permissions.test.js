@@ -18,8 +18,12 @@ describe('posPermissions', () => {
   it('el admin puede todo', () => {
     expect(posPermissions({ isAdmin: true })).toEqual({
       pos: true, waiter: true, canUse: true, charge: true, cancel: true, discounts: true, loyalty: true,
-      vouchers: true,
+      vouchers: true, fudoMap: true,
     })
+  })
+  it('el mapeo de medios de Fudo tiene permiso propio: la caja sola no alcanza', () => {
+    expect(posPermissions({ modules: ['POS'] }).fudoMap).toBe(false)
+    expect(posPermissions({ modules: ['POSFudoMap'] }).fudoMap).toBe(true)
   })
   it('canjear vouchers lo hace quien cobra: POS o Cobrar, no solo Camarero', () => {
     expect(posPermissions({ modules: ['POS'] }).vouchers).toBe(true)

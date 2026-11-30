@@ -9,6 +9,7 @@ import Modal from '../ui/Modal'
 import { btn } from '../ui/buttons'
 import { closeTotals, closeValidation, countDifference, countRequired, differenceTone } from '../utils/cashMath'
 import { applyKey } from '../utils/keypad'
+import { syncLabel } from '../utils/fudoSummary'
 import { formatMoney } from '../utils/money'
 
 const TONES = { missing: 'text-red-700', over: 'text-amber-700', even: 'text-gray-500' }
@@ -71,15 +72,25 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
   const { run, busy } = useCashMutation()
   const queryClient = useQueryClient()
   const sessionId = session.id
-  // Al abrir, se relee la sesión: lo esperado y las ventas abiertas pueden haber cambiado en otra terminal.
-  // `reread` cubre el primer render, antes de que `refreshing` (isFetching) pase a true.
+  // Al abrir, se traen de Fudo las ventas del turno y se relee la sesión: lo esperado y las ventas abiertas pueden
+  // haber cambiado. `reread` cubre el primer render, antes de que `refreshing` (isFetching) pase a true.
+  // Si Fudo falla, el cierre sigue con un aviso.
   const [reread, setReread] = useState(false)
+  const [fudoWarning, setFudoWarning] = useState(null)
   useEffect(() => {
     let active = true
-    queryClient.invalidateQueries({ queryKey: posKeys.cashSession(sessionId) })
+    posCashApi.fudoSync(sessionId)
+      .then((result) => { if (active && !result.ok) setFudoWarning(result.error) })
+      .catch(() => { if (active) setFudoWarning('No se pudieron traer las ventas de Fudo') })
+      .then(() => queryClient.invalidateQueries({ queryKey: posKeys.cashSession(sessionId) }))
       .finally(() => { if (active) setReread(true) })
     return () => { active = false }
   }, [queryClient, sessionId])
+  const fudoLine = !reread
+    ? 'Trayendo ventas de Fudo…'
+    : fudoWarning
+      ? `${fudoWarning} (${session.summary.fudo_synced_at ? syncLabel(session.summary.fudo_synced_at).replace('Fudo actualizado a las', 'última actualización') : 'sin actualizar'})`
+      : syncLabel(session.summary.fudo_synced_at)
   const validation = closeValidation(methods, texts, note)
 
   if (session.summary.open_sales > 0) {
@@ -138,6 +149,7 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
           </label>
           {!validation.ok && <p className="mt-2 text-sm text-amber-700">{validation.error}</p>}
+          <p className={`mt-2 text-xs ${fudoWarning ? 'text-amber-700' : 'text-gray-500'}`}>{fudoLine}</p>
         </div>
         <div>
           <NumericKeypad onKey={onKey} />

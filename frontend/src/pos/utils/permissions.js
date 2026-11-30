@@ -15,6 +15,8 @@ export function posPermissions({ isAdmin = false, modules = [] } = {}) {
     loyalty: pos,
     // Canjear un voucher (y quitarlo) lo hace quien cobra, sin necesitar el permiso de descuentos libres.
     vouchers: pos || has('Cobrar'),
+    // Mapeo de medios de pago de Fudo al arqueo: permiso propio (al principio, solo admin).
+    fudoMap: has('POSFudoMap'),
   }
 }
 

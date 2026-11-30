@@ -11,6 +11,8 @@ class CashRegister(db.Model):
     name = db.Column(db.String(60), nullable=False, unique=True)
     position = db.Column(db.Integer, nullable=False, default=0)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    # Caja que recibe las ventas de Fudo cuando hay más de una abierta.
+    receives_fudo = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
 
 class CashSession(db.Model):
@@ -34,6 +36,8 @@ class CashSession(db.Model):
     closed_at = db.Column(db.DateTime, nullable=True)
     closed_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     closing_note = db.Column(db.String(500), nullable=True)
+    # Última vez que la caja trajo de Fudo las ventas del turno.
+    fudo_synced_at = db.Column(db.DateTime, nullable=True)
 
     register = db.relationship('CashRegister')
     opener = db.relationship('User', foreign_keys=[opened_by])

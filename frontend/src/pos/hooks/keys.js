@@ -21,6 +21,8 @@ export const posKeys = {
   cashSessions: (params) => ['pos', 'cash', 'sessions', params],
   cashUnassigned: (params) => ['pos', 'cash', 'unassigned', params],
   expenseCategories: ['pos', 'cash', 'expense-categories'],
+  fudoMaps: ['pos', 'fudo-maps'],
+  fudoMapsHistory: ['pos', 'fudo-maps', 'history'],
   print: ['pos', 'print'],
   printStatus: ['pos', 'print', 'status'],
   printSaleJobs: (id) => ['pos', 'print', 'sale', id],

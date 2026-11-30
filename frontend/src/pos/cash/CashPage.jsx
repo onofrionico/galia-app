@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { posCashApi } from '../api/posApi'
 import { posKeys } from '../hooks/keys'
 import { useCashSession, useMainRegister } from '../hooks/useCash'
@@ -11,6 +11,7 @@ import { timeLabel } from '../utils/time'
 import BackdatedTag from './BackdatedTag'
 import CashSummaryCards from './CashSummaryCards'
 import CloseSessionModal, { CloseSummaryModal } from './CloseSessionModal'
+import FudoSalesBlock from './FudoSalesBlock'
 import MovementList from './MovementList'
 import MovementModal from './MovementModal'
 import OpenSessionModal from './OpenSessionModal'
@@ -26,6 +27,29 @@ function LastClosed({ registerId }) {
       {last.cash_difference ? ` · diferencia en efectivo ${formatMoney(last.cash_difference)}` : ''}
     </p>
   )
+}
+
+function FudoRefresh({ session }) {
+  const queryClient = useQueryClient()
+  const [state, setState] = useState({ busy: false, warning: null })
+  const refresh = async () => {
+    setState({ busy: true, warning: null })
+    let warning = null
+    try {
+      const result = await posCashApi.fudoSync(session.id)
+      if (!result.ok) warning = result.error
+    } catch {
+      warning = 'No se pudieron traer las ventas de Fudo'
+    }
+    await queryClient.invalidateQueries({ queryKey: posKeys.cashSession(session.id) })
+    setState({ busy: false, warning })
+  }
+  const action = (
+    <button type="button" className={btn('secondary', 'px-2 py-1 text-xs')} disabled={state.busy} onClick={refresh}>
+      {state.busy ? 'Trayendo…' : 'Actualizar Fudo'}
+    </button>
+  )
+  return <FudoSalesBlock summary={session.summary} action={action} warning={state.warning} />
 }
 
 export default function CashPage() {
@@ -74,6 +98,7 @@ export default function CashPage() {
         </div>
       </header>
       <CashSummaryCards summary={session.summary} />
+      <FudoRefresh session={session} />
       <h3 className="font-semibold">Movimientos</h3>
       <MovementList session={session} />
       {['expense', 'withdrawal', 'deposit'].includes(modal) && <MovementModal session={session} kind={modal} onClose={close} />}

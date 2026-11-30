@@ -86,3 +86,7 @@ def test_loyalty_follows_fix_fudo_item_price():
 
 def test_cash_backdated_follows_vouchers():
     assert _revisions()['b9b0_cash_backdated_open'] == ['b9a0_vouchers']
+
+
+def test_fudo_sales_in_cash_follows_backdated_open():
+    assert _revisions()['c0a0_fudo_sales_in_cash'] == ['b9b0_cash_backdated_open']
