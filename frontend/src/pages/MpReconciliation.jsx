@@ -191,6 +191,7 @@ export default function MpReconciliation() {
                       ? `${time(row.movement.date_created)} · ${formatMoney(row.movement.amount)} · ${channelLabel(row.movement.channel)}`
                       : 'Sin movimiento'}
                     {row.payment ? ` ↔ Venta #${row.payment.sale_number} (${row.payment.method_name})` : ''}
+                    {row.reservation ? ` ↔ Seña Cena Magnolia — ${row.reservation.code} (${row.reservation.name})` : ''}
                     {row.resolution?.note ? ` · ${row.resolution.note}` : ''}
                     {Number(row.difference) !== 0 ? ` · diferencia ${formatMoney(row.difference)}` : ''}
                   </span>

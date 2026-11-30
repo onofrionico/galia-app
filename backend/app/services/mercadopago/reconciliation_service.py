@@ -7,6 +7,7 @@ import pytz
 
 from app.extensions import db
 from app.models import MpFetchDay, MpMovement, MpPointOrder, MpReconciliation, PaymentMethod, PosPayment, PosSale
+from app.models.dinner import DinnerReservation
 from app.models.mercadopago import RESOLUTION_KINDS
 from app.services import mercadopago
 from app.services.mercadopago import MpRejected, MpUnavailable
@@ -113,14 +114,22 @@ def _resolution_row(resolution):
             'created_at': resolution.created_at.isoformat()}
 
 
-def _matched_row(movement, payment, resolution):
+def _reservation_row(reservation):
+    return {'code': reservation.code, 'name': reservation.name, 'status': reservation.status,
+            'deposit': _money(reservation.deposit)}
+
+
+def _matched_row(movement, payment, resolution, reservation=None):
     difference = ZERO
     if movement is not None and payment is not None:
         galia = payment.amount if payment.cancelled_at is None else ZERO
         difference = movement.amount - movement.refunded_amount - galia
+    elif movement is not None and reservation is not None:
+        difference = movement.amount - movement.refunded_amount - reservation.deposit
     return {'movement': _movement_row(movement) if movement else None,
             'payment': _payment_row(payment) if payment else None,
-            'resolution': _resolution_row(resolution) if resolution else None, 'difference': _money(difference)}
+            'resolution': _resolution_row(resolution) if resolution else None,
+            'reservation': _reservation_row(reservation) if reservation else None, 'difference': _money(difference)}
 
 
 def day(day):
@@ -139,6 +148,9 @@ def day(day):
         MpReconciliation.mp_movement_id.in_(movement_ids))}
     payment_resolutions = {r.payment_id: r for r in MpReconciliation.query.filter(
         MpReconciliation.payment_id.in_(payment_ids))}
+    # Señas de la cena Magnolia (Checkout Pro): se concilian contra la reserva, no contra una venta del día.
+    deposits = {r.code: r for r in DinnerReservation.query.filter(
+        DinnerReservation.code.in_(references or ['']))}
 
     matched, only_mp, used = [], [], set()
     for movement in money:
@@ -152,6 +164,8 @@ def day(day):
             matched.append(_matched_row(movement, payment, resolution))
         elif resolution is not None:  # not_a_sale
             matched.append(_matched_row(movement, None, resolution))
+        elif movement.external_reference in deposits:
+            matched.append(_matched_row(movement, None, None, deposits[movement.external_reference]))
         else:
             only_mp.append(movement)
 
