@@ -35,53 +35,51 @@ def client(app):
 @pytest.fixture
 def admin_user(app):
     """Create admin user"""
-    with app.app_context():
-        user = User(
-            email='admin@test.com',
-            role='admin',
-            is_active=True
-        )
-        user.set_password('admin123')
-        db.session.add(user)
-        db.session.commit()
-        return user
+    user = User(
+        email='admin@test.com',
+        role='admin',
+        is_active=True
+    )
+    user.set_password('admin123')
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 @pytest.fixture
 def employee_user(app):
     """Create employee user with job position"""
-    with app.app_context():
-        job_position = JobPosition(
-            name='Cajero',
-            contract_type='full_time',
-            base_hourly_rate=2500.0
-        )
-        db.session.add(job_position)
-        db.session.commit()
-        
-        user = User(
-            email='employee@test.com',
-            role='employee',
-            is_active=True
-        )
-        user.set_password('employee123')
-        db.session.add(user)
-        db.session.commit()
-        
-        employee = Employee(
-            user_id=user.id,
-            first_name='Juan',
-            last_name='Perez',
-            dni='12345678',
-            cuil='20-12345678-9',
-            hire_date=date(2024, 1, 1),
-            current_job_position_id=job_position.id,
-            status='activo'
-        )
-        db.session.add(employee)
-        db.session.commit()
-        
-        return user
+    job_position = JobPosition(
+        name='Cajero',
+        contract_type='full_time',
+        hourly_rate=2500.0
+    )
+    db.session.add(job_position)
+    db.session.commit()
+    
+    user = User(
+        email='employee@test.com',
+        role='employee',
+        is_active=True
+    )
+    user.set_password('employee123')
+    db.session.add(user)
+    db.session.commit()
+    
+    employee = Employee(
+        user_id=user.id,
+        first_name='Juan',
+        last_name='Perez',
+        dni='12345678',
+        cuil='20-12345678-9',
+        hire_date=date(2024, 1, 1),
+        current_job_position_id=job_position.id,
+        status='activo'
+    )
+    db.session.add(employee)
+    db.session.commit()
+    
+    return user
 
 
 def get_auth_token(client, email, password):
