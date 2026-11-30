@@ -41,7 +41,13 @@ de cada plato preparar.
 
 ## Reglas de negocio (decididas por el usuario)
 
-- **Precio:** el menú cuesta lo mismo por comensal, cualquiera sea la entrada y el principal.
+- **Fecha:** jueves 11/12/2026.
+- **Menú por comensal (pasos):** entrada (se elige en el formulario), plato principal (se elige en el
+  formulario), bebida, postre (se elige en la cena), café y agua libre. Bebida, postre, café y agua van
+  incluidos y se muestran en la landing y el mail, pero no se eligen.
+- **Precio:** menú completo **$55.000** por comensal, cualquiera sea la entrada y el principal.
+  Maridaje opcional **+$15.000** por comensal. Ej.: 2 comensales, uno con maridaje → total $125.000,
+  seña $62.500.
 - **Maridaje:** opcional **por comensal**; suma un monto fijo a cada comensal que lo elige.
 - **Total** = comensales × precio del menú + (comensales con maridaje × precio del maridaje).
 - **Seña** = 50% del total (el porcentaje se guarda en la config del evento). Redondeo: a peso entero
@@ -90,7 +96,8 @@ de cada plato preparar.
 ### Datos (tablas nuevas; nombres a criterio del builder)
 
 - **`dinner_events`** — una fila para esta cena: nombre, descripción/texto de presentación, fecha de la
-  cena, precio del menú, precio del maridaje, porcentaje de seña (50), cupo total (50), minutos de
+  cena (2026-12-11), lista de pasos incluidos del menú (bebida, postre, café, agua libre), precio del
+  menú (55000), precio del maridaje (15000), porcentaje de seña (50), cupo total (50), minutos de
   reserva (15), `reservations_open` (bool) y fecha/hora de cierre de reservas (opcional), `slug`
   (`magnolia`).
 - **`dinner_event_slots`** — horarios: evento, hora (20:30, 21:00, 21:30, 22:00), cupo (15), orden.
@@ -232,6 +239,6 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
 
 ## Pendiente del usuario (datos, no diseño)
 
-- Fecha de la cena, opciones de entrada y principal (con descripción), precio del menú y del maridaje.
+- Opciones de entrada y de plato principal (con descripción), y qué es la "bebida" incluida.
 - Texto e imágenes de Magnolia Cocina para la landing; dirección/indicaciones para el mail.
 - Habilitar contraseña de aplicación en el Gmail de Galia y cargar las variables SMTP en Render.
