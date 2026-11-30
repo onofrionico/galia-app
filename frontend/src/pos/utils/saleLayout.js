@@ -3,6 +3,7 @@
 
 const FOOTER_CHIPS = [
   { key: 'discount', label: 'Descuento', danger: false },
+  { key: 'dinnerDeposit', label: 'Seña de reserva', danger: false },
   { key: 'printBill', label: 'Precuenta', danger: false },
   { key: 'move', label: 'Mover de mesa', danger: false },
   { key: 'split', label: 'Dividir la cuenta', danger: false },

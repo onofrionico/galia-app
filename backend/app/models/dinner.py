@@ -1,0 +1,130 @@
+"""Cena pop-up Magnolia Cocina × Galia: evento, horarios, opciones del menú, reservas y comensales.
+
+Precios, cupos, horarios y platos viven acá (los carga la migración y se editan desde Galia); nunca en el código.
+"""
+from datetime import datetime
+
+from app.extensions import db
+
+RESERVATION_STATUSES = ('pendiente', 'confirmada', 'vencida', 'cancelada', 'pagada_sin_lugar')
+COURSES = ('entrada', 'principal')
+
+
+class DinnerEvent(db.Model):
+    __tablename__ = 'dinner_events'
+
+    id = db.Column(db.Integer, primary_key=True)
+    slug = db.Column(db.String(40), nullable=False, unique=True)
+    name = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    event_date = db.Column(db.Date, nullable=False)
+    includes = db.Column(db.JSON, nullable=False, default=list)
+    drink_description = db.Column(db.String(255), nullable=True)
+    address = db.Column(db.String(255), nullable=True)
+    menu_price = db.Column(db.Numeric(12, 2), nullable=False)
+    pairing_price = db.Column(db.Numeric(12, 2), nullable=False)
+    deposit_percent = db.Column(db.Integer, nullable=False)
+    total_capacity = db.Column(db.Integer, nullable=False)
+    hold_minutes = db.Column(db.Integer, nullable=False)
+    reservations_open = db.Column(db.Boolean, nullable=False, default=False)
+    reservations_close_at = db.Column(db.DateTime, nullable=True)
+    deposit_payment_method_id = db.Column(db.Integer, db.ForeignKey('payment_methods.id'), nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=True)
+    updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+
+    slots = db.relationship('DinnerSlot', order_by='DinnerSlot.position', back_populates='event')
+    options = db.relationship('DinnerOption', order_by='(DinnerOption.course, DinnerOption.position, DinnerOption.id)',
+                              back_populates='event')
+    deposit_payment_method = db.relationship('PaymentMethod')
+
+
+class DinnerSlot(db.Model):
+    __tablename__ = 'dinner_slots'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=False, index=True)
+    label = db.Column(db.String(5), nullable=False)
+    capacity = db.Column(db.Integer, nullable=False)
+    position = db.Column(db.Integer, nullable=False, default=0)
+
+    event = db.relationship('DinnerEvent', back_populates='slots')
+
+
+class DinnerOption(db.Model):
+    __tablename__ = 'dinner_options'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=False, index=True)
+    course = db.Column(db.String(12), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.String(255), nullable=True)
+    position = db.Column(db.Integer, nullable=False, default=0)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    event = db.relationship('DinnerEvent', back_populates='options')
+
+
+class DinnerReservation(db.Model):
+    __tablename__ = 'dinner_reservations'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=False, index=True)
+    slot_id = db.Column(db.Integer, db.ForeignKey('dinner_slots.id'), nullable=False, index=True)
+    code = db.Column(db.String(12), nullable=False, unique=True)
+    client_request_id = db.Column(db.String(64), nullable=True, unique=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    phone = db.Column(db.String(20), nullable=False)
+    guests_count = db.Column(db.Integer, nullable=False)
+    total = db.Column(db.Numeric(12, 2), nullable=False)
+    deposit = db.Column(db.Numeric(12, 2), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='pendiente', index=True)
+    hold_expires_at = db.Column(db.DateTime, nullable=False)
+    mp_preference_id = db.Column(db.String(120), nullable=True)
+    init_point = db.Column(db.Text, nullable=True)
+    mp_payment_id = db.Column(db.String(80), nullable=True, index=True)
+    mp_payment_status = db.Column(db.String(30), nullable=True)
+    paid_amount = db.Column(db.Numeric(12, 2), nullable=True)
+    paid_at = db.Column(db.DateTime, nullable=True)
+    email_sent_at = db.Column(db.DateTime, nullable=True)
+    email_error = db.Column(db.String(255), nullable=True)
+    applied_payment_id = db.Column(db.Integer, db.ForeignKey('pos_payments.id'), nullable=True, index=True)
+    cancelled_at = db.Column(db.DateTime, nullable=True)
+    cancelled_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    cancel_reason = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    event = db.relationship('DinnerEvent')
+    slot = db.relationship('DinnerSlot')
+    guests = db.relationship('DinnerGuest', order_by='DinnerGuest.position', back_populates='reservation',
+                             cascade='all, delete-orphan')
+    applied_payment = db.relationship('PosPayment')
+
+
+class DinnerGuest(db.Model):
+    __tablename__ = 'dinner_guests'
+
+    id = db.Column(db.Integer, primary_key=True)
+    reservation_id = db.Column(db.Integer, db.ForeignKey('dinner_reservations.id'), nullable=False, index=True)
+    position = db.Column(db.Integer, nullable=False)
+    starter_option_id = db.Column(db.Integer, db.ForeignKey('dinner_options.id'), nullable=False)
+    main_option_id = db.Column(db.Integer, db.ForeignKey('dinner_options.id'), nullable=False)
+    pairing = db.Column(db.Boolean, nullable=False, default=False)
+    gluten_free = db.Column(db.Boolean, nullable=False, default=False)
+    vegetarian = db.Column(db.Boolean, nullable=False, default=False)
+    allergies = db.Column(db.String(255), nullable=True)
+
+    reservation = db.relationship('DinnerReservation', back_populates='guests')
+    starter = db.relationship('DinnerOption', foreign_keys=[starter_option_id])
+    main = db.relationship('DinnerOption', foreign_keys=[main_option_id])
+
+
+class DinnerChangeLog(db.Model):
+    __tablename__ = 'dinner_change_log'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    action = db.Column(db.String(40), nullable=False)
+    detail = db.Column(db.JSON, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

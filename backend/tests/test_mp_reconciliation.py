@@ -141,3 +141,22 @@ def test_summary_and_permissions(ctx):
 def test_day_bounds_are_argentina():
     begin, end = rs.day_bounds(date(2026, 10, 15))
     assert begin == datetime(2026, 10, 15, 3, 0) and end == datetime(2026, 10, 16, 2, 59, 59)
+
+
+def test_dinner_deposit_movement_is_matched(ctx):
+    from app.models.dinner import DinnerReservation
+    from dinner_helpers import make_event, slot
+    user, _cat, _t1, _t2 = ctx
+    event = make_event()
+    db.session.add(DinnerReservation(event_id=event.id, slot_id=slot(event, '21:00').id, code='MAG-ABC234',
+                                     name='Ana', email='a@mail.com', phone='+541155551234', guests_count=1,
+                                     total=Decimal('55000'), deposit=Decimal('27500'), status='confirmada',
+                                     hold_expires_at=datetime.utcnow()))
+    db.session.commit()
+    FakeMercadoPago().add_payment_movement(_mp_payment(555, 27500.0, poi='CHECKOUT', ref='MAG-ABC234'))
+    rs.fetch(user, TODAY)
+    data = rs.day(TODAY)
+    assert data['only_mp'] == []
+    assert [row['reservation']['code'] for row in data['matched']] == ['MAG-ABC234']
+    assert data['matched'][0]['difference'] == '0.00'
+    assert data['status'] == 'conciliado'

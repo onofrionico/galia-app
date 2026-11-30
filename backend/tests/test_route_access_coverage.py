@@ -17,6 +17,11 @@ PUBLIC_ENDPOINTS = {
     # Mis cafecitos: el login con Google y la lista pública de premios (el resto exige token de cliente).
     'loyalty_public.google_login',
     'loyalty_public.rewards',
+    # Cena Magnolia: landing pública, consulta por código y aviso de pago de Mercado Pago.
+    'dinner_public.event_info',
+    'dinner_public.create_reservation',
+    'dinner_public.reservation_status',
+    'dinner_public.mp_notify',
 }
 
 

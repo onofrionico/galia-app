@@ -26,6 +26,22 @@ services:
       - key: MENU_PUBLIC_BASE_URL
         sync: false
       # Opcional: par propio para firmar QZ Tray. Sin estas, Galia genera y guarda uno solo (docs/pos/impresion-qz.md)
+      # Cena Magnolia: mail de confirmación por el Gmail de Galia (contraseña de aplicación)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Cena Magnolia: vuelta del checkout a la carta y aviso de pago de Mercado Pago al backend
+      - key: CARTA_SITE_URL
+        sync: false
+      - key: BACKEND_PUBLIC_URL
+        sync: false
       - key: QZ_CERTIFICATE
         sync: false
       - key: QZ_PRIVATE_KEY
@@ -62,6 +78,10 @@ services:
       - type: rewrite
         source: /cafecitos
         destination: /cafecitos.html
+      # Reservas de la cena pop-up con Magnolia Cocina
+      - type: rewrite
+        source: /magnolia
+        destination: /magnolia.html
     envVars:
       - key: VITE_MENU_URL
         sync: false

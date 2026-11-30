@@ -144,3 +144,16 @@ class MpClient:
         return self._request('GET', '/v1/payments/search', params={
             'range': 'date_created', 'begin_date': _iso(begin_utc), 'end_date': _iso(end_utc),
             'sort': 'date_created', 'criteria': 'asc', 'limit': 50, 'offset': offset})
+
+    # Checkout Pro (reservas de la cena Magnolia)
+
+    def create_preference(self, body, idempotency_key):
+        return self._request('POST', '/checkout/preferences', idempotency_key=idempotency_key, json=body)
+
+    def get_payment(self, payment_id):
+        return self._request('GET', f'/v1/payments/{payment_id}')
+
+    def search_payments_by_reference(self, reference):
+        data = self._request('GET', '/v1/payments/search', params={
+            'external_reference': reference, 'sort': 'date_created', 'criteria': 'desc', 'limit': 50})
+        return data.get('results') or []

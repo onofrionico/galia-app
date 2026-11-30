@@ -1,0 +1,53 @@
+"""Mail de confirmación de la reserva. Nunca cambia el estado de la reserva: si falla, queda el error para reenviar."""
+import logging
+from datetime import datetime
+
+from flask import render_template
+
+from app.extensions import db
+from app.services import mailer
+from app.services.dinner.format import long_date, money
+
+logger = logging.getLogger(__name__)
+
+
+def _guest_lines(reservation):
+    lines = []
+    for guest in reservation.guests:
+        extras = [label for flag, label in ((guest.pairing, 'con maridaje'), (guest.gluten_free, 'sin TACC'),
+                                            (guest.vegetarian, 'vegetariano')) if flag]
+        if guest.allergies:
+            extras.append(f'alergias: {guest.allergies}')
+        lines.append({'position': guest.position, 'starter': guest.starter.name, 'main': guest.main.name,
+                      'extras': ', '.join(extras)})
+    return lines
+
+
+def _context(reservation):
+    event = reservation.event
+    return {'event': event, 'reservation': reservation, 'first_name': reservation.name.split()[0],
+            'date': long_date(event.event_date), 'slot': reservation.slot.label, 'guests': _guest_lines(reservation),
+            'includes': event.includes or [], 'total': money(reservation.total),
+            'deposit': money(reservation.paid_amount or reservation.deposit),
+            'balance': money(reservation.total - reservation.deposit),
+            'address': event.address or 'Galia Café, Luján'}
+
+
+def send_confirmation(reservation, force=False):
+    """True si se mandó. Sin `force`, no reenvía una reserva que ya tiene el mail mandado."""
+    if reservation.email_sent_at is not None and not force:
+        return False
+    context = _context(reservation)
+    subject = f'Tu reserva para {reservation.event.name} está confirmada — {reservation.code}'
+    try:
+        mailer.send_mail(reservation.email, subject, render_template('dinner/confirmation.html', **context),
+                         render_template('dinner/confirmation.txt', **context))
+    except mailer.MailError as exc:
+        logger.warning('No se pudo mandar el mail de la reserva %s: %s', reservation.code, exc)
+        reservation.email_error = str(exc)[:255]
+        db.session.commit()
+        return False
+    reservation.email_sent_at = datetime.utcnow()
+    reservation.email_error = None
+    db.session.commit()
+    return True

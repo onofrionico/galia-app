@@ -90,3 +90,7 @@ def test_cash_backdated_follows_vouchers():
 
 def test_fudo_sales_in_cash_follows_backdated_open():
     assert _revisions()['c0a0_fudo_sales_in_cash'] == ['b9b0_cash_backdated_open']
+
+
+def test_dinner_reservations_follows_fudo_sales_in_cash():
+    assert _revisions()['c1a0_dinner_reservations'] == ['c0a0_fudo_sales_in_cash']

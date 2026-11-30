@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ban, CheckCircle2, Percent, Plus, Printer, SplitSquareHorizontal } from 'lucide-react'
+import { ArrowRightLeft, Ban, CalendarCheck, CheckCircle2, Percent, Plus, Printer, SplitSquareHorizontal } from 'lucide-react'
 import InvoiceTag from '../fiscal/InvoiceTag'
 import { btn } from '../ui/buttons'
 import { formatMoney } from '../utils/money'
@@ -7,6 +7,7 @@ import { footerChips } from '../utils/saleLayout'
 
 const CHIP_ICONS = {
   discount: Percent,
+  dinnerDeposit: CalendarCheck,
   printBill: Printer,
   move: ArrowRightLeft,
   split: SplitSquareHorizontal,
