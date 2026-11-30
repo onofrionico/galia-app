@@ -62,17 +62,31 @@ def test_note_is_required_with_a_difference(ctx):
     assert error.value.status == 400
 
 
-def test_omitted_methods_count_as_expected_and_cash_is_required(ctx):
+def test_cash_and_every_method_with_expected_must_be_counted(ctx):
     user, _admin, cat, (t1, _t2) = ctx
     session = cash_service.open_session(user, make_register().id, '100')
     _paid(user, cat, t1, cat.debito)
     with pytest.raises(PosError) as error:
         cash_service.close_session(user, session.id, [{'payment_method_id': cat.debito.id, 'counted': 900}], None)
-    assert error.value.status == 400
+    assert error.value.status == 400 and error.value.message == 'Cargá lo contado en efectivo'
+    # Lo contado lo carga quien cierra: un medio con algo esperado no se completa solo con el esperado.
+    with pytest.raises(PosError) as error:
+        cash_service.close_session(user, session.id, [{'payment_method_id': cat.efectivo.id, 'counted': 100}], None)
+    assert error.value.status == 400 and error.value.message == 'Cargá lo contado en Débito'
+    session = cash_service.close_session(user, session.id, [
+        {'payment_method_id': cat.efectivo.id, 'counted': 100},
+        {'payment_method_id': cat.debito.id, 'counted': 800},
+    ], 'Un cupón de débito no apareció')
+    rows = {c.method_name: (float(c.expected), float(c.counted), float(c.difference)) for c in session.counts}
+    assert rows == {'Efectivo': (100.0, 100.0, 0.0), 'Débito': (900.0, 800.0, -100.0)}
+
+
+def test_methods_without_expected_can_be_omitted(ctx):
+    user, _admin, cat, _tables = ctx
+    session = cash_service.open_session(user, make_register().id, '100')
     session = cash_service.close_session(user, session.id, [{'payment_method_id': cat.efectivo.id, 'counted': 100}],
                                          None)
-    rows = {c.method_name: float(c.counted) for c in session.counts}
-    assert rows == {'Efectivo': 100.0, 'Débito': 900.0}
+    assert [c.method_name for c in session.counts] == ['Efectivo']
 
 
 def test_inactive_unused_methods_get_no_count_row(ctx):

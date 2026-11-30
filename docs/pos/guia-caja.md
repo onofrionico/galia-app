@@ -45,8 +45,9 @@ Siempre con el motivo. Un movimiento mal cargado lo anula el encargado.
 
 1. Cobrá o anulá todas las mesas abiertas: con mesas abiertas no se puede cerrar.
 2. En **Caja**, tocá **Cerrar caja**.
-3. Contá el efectivo y anotalo en **Contado**. Para cada medio, Galia muestra lo **Esperado** y la **Diferencia**.
-4. Confirmá con **Cerrar caja**.
+3. Contá el efectivo y anotalo en **Contado**. Hacé lo mismo con cada medio que diga **Obligatorio** (débito, MercadoPago, etc.): sumá los cupones o mirá el total de la terminal. Para cada medio, Galia muestra lo que registró el **Sistema** y la **Diferencia**.
+4. Si hay diferencia, explicala en la **Nota**.
+5. Confirmá con **Confirmar cierre**. Galia muestra el resumen: sistema, contado y diferencia por medio, con el total. La diferencia queda registrada y se puede volver a ver en Finanzas → Cajas.
 
 ### Si el arqueo no cierra
 

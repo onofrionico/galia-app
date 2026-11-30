@@ -7,26 +7,58 @@ import { useCashMutation } from '../hooks/useCash'
 import NumericKeypad from '../modals/NumericKeypad'
 import Modal from '../ui/Modal'
 import { btn } from '../ui/buttons'
-import { closeValidation, countDifference, differenceTone } from '../utils/cashMath'
+import { closeTotals, closeValidation, countDifference, countRequired, differenceTone } from '../utils/cashMath'
 import { applyKey } from '../utils/keypad'
+import { syncLabel } from '../utils/fudoSummary'
 import { formatMoney } from '../utils/money'
 
 const TONES = { missing: 'text-red-700', over: 'text-amber-700', even: 'text-gray-500' }
 
+const signed = (value) => `${value > 0 ? '+' : ''}${formatMoney(value)}`
+
+// Resultado del cierre: lo que esperaba el sistema contra lo que cargó quien cerró, medio por medio.
 export function CloseSummaryModal({ result, onClose }) {
+  const totals = closeTotals(result.counts)
+  const differences = result.counts.filter((c) => c.difference !== 0)
   return (
-    <Modal title="Caja cerrada" onClose={onClose} size="sm"
+    <Modal title="Caja cerrada" onClose={onClose} size="md"
       footer={<button type="button" className={btn('primary', 'w-full')} onClick={onClose}>Listo</button>}>
-      <ul className="space-y-1 text-sm">
-        {result.counts.map((c) => (
-          <li key={c.payment_method_id} className="flex justify-between">
-            <span>{c.method_name}</span>
-            <span className={TONES[differenceTone(c.difference)]}>
-              {formatMoney(c.counted)}{c.difference !== 0 ? ` (${c.difference > 0 ? '+' : ''}${formatMoney(c.difference)})` : ''}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {/* text-left: la pantalla de caja cerrada centra el texto y el modal lo heredaría */}
+      <div className="text-left">
+        <p className={`mb-3 rounded-lg p-3 text-sm font-medium ${differences.length
+          ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`}>
+          {differences.length
+            ? `Hay diferencia en ${differences.map((c) => c.method_name).join(', ')}: quedó registrada con la nota.`
+            : 'Lo contado coincide con lo que registró el sistema.'}
+        </p>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-500">
+              <th className="py-1">Medio</th><th className="text-right">Sistema</th>
+              <th className="text-right">Contado</th><th className="text-right">Diferencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.counts.map((c) => (
+              <tr key={c.payment_method_id} className="border-t">
+                <td className="py-2 font-medium">{c.method_name}</td>
+                <td className="text-right">{formatMoney(c.expected)}</td>
+                <td className="text-right">{formatMoney(c.counted)}</td>
+                <td className={`text-right font-medium ${TONES[differenceTone(c.difference)]}`}>{signed(c.difference)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 font-semibold">
+              <td className="py-2">Total</td>
+              <td className="text-right">{formatMoney(totals.expected)}</td>
+              <td className="text-right">{formatMoney(totals.counted)}</td>
+              <td className={`text-right ${TONES[differenceTone(totals.difference)]}`}>{signed(totals.difference)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        {result.closing_note && <p className="mt-3 rounded-lg bg-gray-50 p-3 text-sm">Nota: {result.closing_note}</p>}
+      </div>
     </Modal>
   )
 }
@@ -40,15 +72,25 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
   const { run, busy } = useCashMutation()
   const queryClient = useQueryClient()
   const sessionId = session.id
-  // Al abrir, se relee la sesión: lo esperado y las ventas abiertas pueden haber cambiado en otra terminal.
-  // `reread` cubre el primer render, antes de que `refreshing` (isFetching) pase a true.
+  // Al abrir, se traen de Fudo las ventas del turno y se relee la sesión: lo esperado y las ventas abiertas pueden
+  // haber cambiado. `reread` cubre el primer render, antes de que `refreshing` (isFetching) pase a true.
+  // Si Fudo falla, el cierre sigue con un aviso.
   const [reread, setReread] = useState(false)
+  const [fudoWarning, setFudoWarning] = useState(null)
   useEffect(() => {
     let active = true
-    queryClient.invalidateQueries({ queryKey: posKeys.cashSession(sessionId) })
+    posCashApi.fudoSync(sessionId)
+      .then((result) => { if (active && !result.ok) setFudoWarning(result.error) })
+      .catch(() => { if (active) setFudoWarning('No se pudieron traer las ventas de Fudo') })
+      .then(() => queryClient.invalidateQueries({ queryKey: posKeys.cashSession(sessionId) }))
       .finally(() => { if (active) setReread(true) })
     return () => { active = false }
   }, [queryClient, sessionId])
+  const fudoLine = !reread
+    ? 'Trayendo ventas de Fudo…'
+    : fudoWarning
+      ? `${fudoWarning} (${session.summary.fudo_synced_at ? syncLabel(session.summary.fudo_synced_at).replace('Fudo actualizado a las', 'última actualización') : 'sin actualizar'})`
+      : syncLabel(session.summary.fudo_synced_at)
   const validation = closeValidation(methods, texts, note)
 
   if (session.summary.open_sales > 0) {
@@ -78,7 +120,7 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
         <div>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500"><th>Medio</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr>
+              <tr className="text-left text-gray-500"><th>Medio</th><th>Sistema</th><th>Contado</th><th>Diferencia</th></tr>
             </thead>
             <tbody>
               {methods.map((m) => {
@@ -89,7 +131,7 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
                     <td>{formatMoney(m.expected)}</td>
                     <td>
                       <input inputMode="decimal" value={texts[m.payment_method_id] ?? ''}
-                        placeholder={m.kind === 'cash' ? 'Obligatorio' : formatMoney(m.expected)}
+                        placeholder={countRequired(m) ? 'Obligatorio' : formatMoney(0)}
                         onFocus={() => { setFocused(m.payment_method_id); setFresh(true) }}
                         onChange={(e) => { setText(m.payment_method_id, e.target.value); setFresh(false) }}
                         className={`w-28 rounded-lg border px-2 py-1 ${focused === m.payment_method_id ? 'border-galia-plum' : 'border-gray-300'}`} />
@@ -107,6 +149,7 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
           </label>
           {!validation.ok && <p className="mt-2 text-sm text-amber-700">{validation.error}</p>}
+          <p className={`mt-2 text-xs ${fudoWarning ? 'text-amber-700' : 'text-gray-500'}`}>{fudoLine}</p>
         </div>
         <div>
           <NumericKeypad onKey={onKey} />

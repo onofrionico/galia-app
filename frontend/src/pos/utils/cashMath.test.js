@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argentinaDate, dateTimeLabel, cashStatusLabel, closeValidation, countDifference, differenceTone, argentinaLocalInput, localInputLabel, openedBeforeToday, toArgentinaIso } from './cashMath'
+import { argentinaDate, dateTimeLabel, cashStatusLabel, closeTotals, closeValidation, countDifference, countRequired, differenceTone, argentinaLocalInput, localInputLabel, openedBeforeToday, toArgentinaIso } from './cashMath'
 
 const methods = [
   { payment_method_id: 1, method_name: 'Efectivo', kind: 'cash', expected: 1900 },
@@ -31,21 +31,50 @@ describe('closeValidation', () => {
     expect(result.error).toBe('Cargá lo contado en efectivo')
   })
 
-  it('toma lo esperado en los medios vacíos (no los envía: el backend usa su esperado)', () => {
+  it('exige lo contado en cada medio con algo esperado: no se completa con el esperado', () => {
     const result = closeValidation(methods, { 1: '1900' }, '')
-    expect(result).toEqual({ ok: true, error: null, counts: [
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Cargá lo contado en Débito')
+    expect(closeValidation(methods, { 1: '1900', 2: '900' }, '')).toEqual({ ok: true, error: null, counts: [
       { payment_method_id: 1, counted: 1900 },
+      { payment_method_id: 2, counted: 900 },
     ] })
   })
 
+  it('un medio sin nada esperado puede quedar vacío', () => {
+    const withEmpty = [...methods, { payment_method_id: 3, method_name: 'Transferencia', kind: 'transfer', expected: 0 }]
+    expect(closeValidation(withEmpty, { 1: '1900', 2: '900' }, '').counts).toEqual([
+      { payment_method_id: 1, counted: 1900 },
+      { payment_method_id: 2, counted: 900 },
+    ])
+  })
+
   it('exige nota si hay diferencia', () => {
-    expect(closeValidation(methods, { 1: '1850' }, '  ').error).toBe('Explicá la diferencia en la nota')
-    expect(closeValidation(methods, { 1: '1850' }, 'Faltante').ok).toBe(true)
+    expect(closeValidation(methods, { 1: '1850', 2: '900' }, '  ').error).toBe('Explicá la diferencia en la nota')
+    expect(closeValidation(methods, { 1: '1850', 2: '900' }, 'Faltante').ok).toBe(true)
   })
 
   it('rechaza valores inválidos o negativos', () => {
     expect(closeValidation(methods, { 1: '1900', 2: 'x' }, '').error).toBe('Revisá lo contado en Débito')
-    expect(closeValidation(methods, { 1: '-5' }, 'n').error).toBe('Revisá lo contado en Efectivo')
+    expect(closeValidation(methods, { 1: '-5', 2: '900' }, 'n').error).toBe('Revisá lo contado en Efectivo')
+  })
+})
+
+describe('countRequired', () => {
+  it('el efectivo y los medios con algo esperado son obligatorios', () => {
+    expect(countRequired({ kind: 'cash', expected: 0 })).toBe(true)
+    expect(countRequired({ kind: 'card', expected: 900 })).toBe(true)
+    expect(countRequired({ kind: 'card', expected: -100 })).toBe(true)
+    expect(countRequired({ kind: 'card', expected: 0 })).toBe(false)
+  })
+})
+
+describe('closeTotals', () => {
+  it('suma esperado, contado y diferencia de los conteos guardados', () => {
+    expect(closeTotals([
+      { expected: 1900, counted: 1850, difference: -50 },
+      { expected: 900, counted: 1000, difference: 100 },
+    ])).toEqual({ expected: 2800, counted: 2850, difference: 50 })
   })
 })
 

@@ -40,6 +40,13 @@ class SocialSecurityDocument(db.Model):
         
         return errors
     
+    def _uploader_name(self):
+        # Un admin puede no tener ficha de empleado: en ese caso se muestra su email.
+        if not self.uploaded_by:
+            return None
+        employee = getattr(self.uploaded_by, 'employee', None)
+        return employee.full_name if employee else self.uploaded_by.email
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -54,6 +61,6 @@ class SocialSecurityDocument(db.Model):
             'mime_type': self.mime_type,
             'uploaded_at': self.uploaded_at.isoformat() if self.uploaded_at else None,
             'uploaded_by_id': self.uploaded_by_id,
-            'uploaded_by_name': f"{self.uploaded_by.employee.full_name}" if self.uploaded_by and hasattr(self.uploaded_by, 'employee') else None,
+            'uploaded_by_name': self._uploader_name(),
             'notes': self.notes
         }
