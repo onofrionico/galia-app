@@ -1,0 +1,98 @@
+import smtplib
+
+import pytest
+
+from app.services.dinner import emails, reservations
+from app.services.mercadopago.fake import FakeMercadoPago
+from dinner_helpers import fake_mp, make_event, pos_app  # noqa: F401
+from test_dinner_reservations import payload
+
+
+class FakeSMTP:
+    sent = []
+    fail = False
+
+    def __init__(self, host, port, timeout=None):
+        self.host, self.port = host, port
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def starttls(self):
+        pass
+
+    def login(self, user, password):
+        pass
+
+    def send_message(self, message):
+        if FakeSMTP.fail:
+            raise smtplib.SMTPException('caído')
+        FakeSMTP.sent.append(message)
+
+
+@pytest.fixture
+def smtp(monkeypatch):
+    FakeSMTP.sent, FakeSMTP.fail = [], False
+    monkeypatch.setattr(smtplib, 'SMTP', FakeSMTP)
+    for key, value in {'SMTP_HOST': 'smtp.gmail.com', 'SMTP_PORT': '587', 'SMTP_USER': 'galia@gmail.com',
+                       'SMTP_PASSWORD': 'app-pass'}.items():
+        monkeypatch.setenv(key, value)
+    return FakeSMTP
+
+
+def confirmed(event):
+    reservation = reservations.create('magnolia', payload(event))
+    reservations.apply_payment(FakeMercadoPago.pay_preference(reservation.mp_preference_id))
+    return reservation
+
+
+def _text(message):
+    return message.get_body(preferencelist=('plain',)).get_content()
+
+
+def test_apply_payment_sends_email(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    assert len(smtp.sent) == 1
+    assert smtp.sent[0]['To'] == 'sofia@mail.com'
+    assert reservation.email_sent_at is not None
+
+
+def test_confirmation_sent_once(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    assert emails.send_confirmation(reservation) is False
+    assert len(smtp.sent) == 1
+    assert emails.send_confirmation(reservation, force=True) is True
+    assert len(smtp.sent) == 2
+
+
+def test_confirmation_contents(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    message = smtp.sent[0]
+    assert reservation.code in message['Subject']
+    text = _text(message)
+    assert reservation.code in text
+    assert 'viernes 11 de diciembre' in text
+    assert '21:00' in text
+    assert 'Seña pagada: $62500' in text
+    assert 'Saldo a pagar en la cena: $62500' in text
+    assert 'El postre se elige en la cena' in text
+    assert message.get_body(preferencelist=('html',)) is not None
+
+
+def test_without_smtp_config_does_not_fail(fake_mp, monkeypatch):
+    monkeypatch.delenv('SMTP_HOST', raising=False)
+    reservation = confirmed(make_event())
+    assert reservation.status == 'confirmada'
+    assert reservation.email_sent_at is None
+    assert reservation.email_error == 'SMTP sin configurar'
+
+
+def test_smtp_error_keeps_reservation_confirmed(fake_mp, smtp):
+    smtp.fail = True
+    reservation = confirmed(make_event())
+    assert reservation.status == 'confirmada'
+    assert reservation.email_sent_at is None
+    assert 'caído' in reservation.email_error

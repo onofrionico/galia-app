@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<body style="margin:0;padding:0;background:#edece4;font-family:Poppins,Helvetica,Arial,sans-serif;color:#673b4c;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edece4;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+  <tr><td style="background:#673b4c;color:#edece4;border-radius:24px 24px 0 0;padding:28px 24px;text-align:center;">
+    <div style="font-size:12px;letter-spacing:2px;">GALIA × MAGNOLIA COCINA</div>
+    <div style="font-family:Anton,Impact,'Arial Narrow',sans-serif;font-size:34px;line-height:1.05;margin-top:10px;">¡Reserva confirmada!</div>
+    <div style="font-size:14px;margin-top:8px;">Gracias, {{ first_name }}. Te esperamos.</div>
+  </td></tr>
+  <tr><td style="background:#ffffff;padding:24px;">
+    <div style="text-align:center;">
+      <div style="font-size:11px;letter-spacing:0.4px;">CÓDIGO DE RESERVA</div>
+      <div style="font-family:Anton,Impact,'Arial Narrow',sans-serif;font-size:30px;letter-spacing:2px;">{{ reservation.code }}</div>
+    </div>
+    <table role="presentation" width="100%" style="margin-top:16px;font-size:14px;">
+      <tr><td>Día</td><td align="right"><strong>{{ date }}</strong></td></tr>
+      <tr><td>Horario</td><td align="right"><strong>{{ slot }}</strong></td></tr>
+      <tr><td>Lugar</td><td align="right">{{ address }}</td></tr>
+      <tr><td>Comensales</td><td align="right">{{ reservation.guests_count }}</td></tr>
+    </table>
+    <div style="border-top:2px dotted #dd8c76;margin:16px 0;"></div>
+    {% for guest in guests %}
+    <div style="font-size:14px;margin-bottom:10px;">
+      <strong>COMENSAL {{ guest.position }}</strong><br>
+      {{ guest.starter }} · {{ guest.main }}{% if guest.extras %}<br><span style="font-size:12px;">{{ guest.extras }}</span>{% endif %}
+    </div>
+    {% endfor %}
+    <div style="font-size:12px;">Incluye {{ includes | join(', ') }}. El postre se elige en la cena.</div>
+  </td></tr>
+  <tr><td style="background:#673b4c;color:#edece4;border-radius:0 0 24px 24px;padding:20px 24px;font-size:14px;">
+    <table role="presentation" width="100%" style="color:#edece4;font-size:14px;">
+      <tr><td>Total</td><td align="right">{{ total }}</td></tr>
+      <tr><td>Seña pagada</td><td align="right">{{ deposit }}</td></tr>
+      <tr><td><strong>Saldo a pagar en la cena</strong></td><td align="right"><strong>{{ balance }}</strong></td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:20px 12px;text-align:center;font-size:12px;">
+    Si necesitás cambiar algo, escribinos por WhatsApp con tu código.<br>
+    <span style="letter-spacing:3px;">HAY LUGAR PARA TODOS</span>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
