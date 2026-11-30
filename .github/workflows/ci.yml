@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (tests + migraciones)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: galia_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FLASK_SKIP_DOTENV: '1'
+      FLASK_APP: run.py
+      FLASK_ENV: production
+      SECRET_KEY: ci-secret
+      # Base aparte para las migraciones; los tests *_pg recrean el esquema en galia_test.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/galia_migrations
+      POS_PG_TEST_URL: postgresql://postgres:postgres@localhost:5432/galia_test
+      # Sin credenciales reales: ningún test tiene que salir a Fudo, AWS, Anthropic ni Gemini.
+      FUDO_API_KEY: ''
+      FUDO_API_SECRET: ''
+      AWS_ACCESS_KEY_ID: ''
+      AWS_SECRET_ACCESS_KEY: ''
+      AWS_S3_BUCKET_NAME: ''
+      ANTHROPIC_API_KEY: ''
+      GEMINI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Instalar dependencias
+        run: |
+          pip install -r requirements.txt
+          pip install pytest==9.0.3
+      - name: Migraciones (un solo head, upgrade / downgrade / upgrade)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE galia_migrations'
+          test "$(flask db heads | grep -c '(head)')" = 1 || { flask db heads; echo 'Hay más de un head'; exit 1; }
+          flask db upgrade
+          flask db downgrade -- -1
+          flask db upgrade
+      - name: Tests
+        run: python -m pytest -q -rfE
+
+  frontend:
+    name: Frontend (tests + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

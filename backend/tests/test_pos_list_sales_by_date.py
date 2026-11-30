@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from app.extensions import db
 from app.models.pos import PosSale
@@ -22,7 +22,7 @@ def test_filters_by_business_date_and_status(pos_app):
     cat = make_catalog()
     today_closed = _closed_counter_sale(cashier, cat)
     yesterday_closed = _closed_counter_sale(cashier, cat)
-    yesterday_closed.business_date = date.today() - timedelta(days=1)
+    yesterday_closed.business_date = today_closed.business_date - timedelta(days=1)
     db.session.commit()
     day = today_closed.business_date.isoformat()
 
