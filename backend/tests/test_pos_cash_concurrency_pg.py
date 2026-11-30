@@ -107,12 +107,14 @@ def test_payment_cancellation_while_closing_the_session(pg_app):
         assert sale.status == 'closed'
         payment_id = sale.payments[0].id
         cash_id = cat.efectivo.id
+        debit_id = cat.debito.id
 
     def run(index):
         user = db.session.get(User, user_id)
         if index == 0:
-            return cash_service.close_session(user, session_id, [{'payment_method_id': cash_id, 'counted': 0}],
-                                              None).id
+            # Desde el contado obligatorio (#72) hay que cargar también lo cobrado con débito.
+            counts = [{'payment_method_id': cash_id, 'counted': 0}, {'payment_method_id': debit_id, 'counted': 900}]
+            return cash_service.close_session(user, session_id, counts, None).id
         return payment_service.cancel_payment(user, payment_id, 'Error').id
 
     close_result, cancel_result = _parallel(pg_app, run)
