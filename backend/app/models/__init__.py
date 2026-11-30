@@ -112,3 +112,4 @@ __all__ = [
     'ProductionSettings',
     'ProductComponent',
 ]
+from app.models.dinner import DinnerChangeLog, DinnerEvent, DinnerGuest, DinnerOption, DinnerReservation, DinnerSlot
