@@ -42,7 +42,7 @@ de cada plato preparar.
 
 ## Reglas de negocio (decididas por el usuario)
 
-- **Fecha:** jueves 11/12/2026.
+- **Fecha:** viernes 11/12/2026.
 - **Menú por comensal (pasos):** entrada (se elige en el formulario), plato principal (se elige en el
   formulario), bebida, postre (se elige en la cena), café y agua libre. Bebida, postre, café y agua van
   incluidos y se muestran en la landing y el mail, pero no se eligen.
