@@ -99,6 +99,8 @@ def create_app(config_name='development'):
     app.register_blueprint(vouchers_routes.bp)
     from app.routes import dinner_public
     app.register_blueprint(dinner_public.bp)
+    from app.routes import dinner_admin
+    app.register_blueprint(dinner_admin.bp)
     
     @app.route('/health')
     def health():
