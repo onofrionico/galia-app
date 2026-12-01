@@ -68,15 +68,18 @@ function KidsMenuPrice({ event }) {
 }
 
 function EventTexts({ event }) {
-  const [fields, setFields] = useState({ description: '', drink_description: '', address: '' })
+  const [fields, setFields] = useState({ event_date: '', description: '', drink_description: '', address: '' })
   useEffect(() => {
-    setFields({ description: event.description ?? '', drink_description: event.drink_description ?? '', address: event.address ?? '' })
-  }, [event.description, event.drink_description, event.address])
+    setFields({ event_date: event.event_date ?? '', description: event.description ?? '', drink_description: event.drink_description ?? '', address: event.address ?? '' })
+  }, [event.event_date, event.description, event.drink_description, event.address])
   const save = useDinnerMutation(() => dinnerService.updateEvent(fields))
   const set = (key) => (e) => setFields({ ...fields, [key]: e.target.value })
   return (
     <div className="space-y-2 rounded-lg border p-3">
-      <h3 className="font-semibold">Textos de la landing y el mail</h3>
+      <h3 className="font-semibold">Datos de la landing y el mail</h3>
+      <label className="block text-sm">Fecha de la cena
+        <input type="date" required className={`${input} mt-1 block w-48`} value={fields.event_date} onChange={set('event_date')} />
+      </label>
       <label className="block text-sm">Bebida incluida
         <input className={`${input} mt-1 w-full`} value={fields.drink_description} onChange={set('drink_description')} placeholder="Ej.: una copa de vino o una gaseosa" />
       </label>
@@ -86,7 +89,7 @@ function EventTexts({ event }) {
       <label className="block text-sm">Presentación
         <textarea className={`${input} mt-1 w-full py-2`} rows={3} value={fields.description} onChange={set('description')} />
       </label>
-      <button type="button" className={button(true)} disabled={save.isPending} onClick={() => save.mutate()}>Guardar textos</button>
+      <button type="button" className={button(true)} disabled={save.isPending || !fields.event_date} onClick={() => save.mutate()}>Guardar datos</button>
       <ErrorText>{save.errorText}</ErrorText>
     </div>
   )

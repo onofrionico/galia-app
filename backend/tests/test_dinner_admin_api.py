@@ -198,3 +198,16 @@ def test_cancel_unpaid_needs_no_refund_decision(client, admin):
     response = _cancel(client, admin, pending)
     assert response.status_code == 200
     assert response.get_json()['deposit_refunded'] is None
+
+
+def test_event_date_is_editable(client, admin):
+    make_event(reservations_open=False)
+    response = client.put(f'{BASE}/events/magnolia', json={'event_date': '2026-12-18'}, headers=admin)
+    assert response.status_code == 200
+    assert response.get_json()['event_date'] == '2026-12-18'
+    log = DinnerChangeLog.query.filter_by(action='event_updated').one()
+    assert log.detail == {'event_date': '2026-12-18'}
+    for bad in ('', None, '18/12/2026', '2026-02-30'):
+        response = client.put(f'{BASE}/events/magnolia', json={'event_date': bad}, headers=admin)
+        assert response.status_code == 400, bad
+    assert client.get('/api/public/dinner/magnolia').get_json()['event_date'] == '2026-12-18'
