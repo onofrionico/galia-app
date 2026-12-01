@@ -36,7 +36,7 @@ function TopBar() {
 function Footer({ event }) {
   return (
     <footer className="flex flex-col items-center gap-2.5 px-5 pb-12 pt-10 text-center">
-      <img src="/magnolia/taza-flor-ciruela.png" alt="" aria-hidden="true" className="w-16" />
+      <img src="/magnolia/magnolia-rama-ciruela.png" alt="" aria-hidden="true" className="w-32" />
       <img src="/magnolia/galia-ciruela.png" alt="Galia Café" className="h-[30px] w-auto" />
       <span className="text-[11px] tracking-[3px]">HAY LUGAR PARA TODOS</span>
       <span className="text-xs font-light">{event?.address || 'Galia Café · Luján'}</span>
@@ -66,9 +66,9 @@ function Dotted() {
 
 function Hero({ event, free }) {
   return (
-    <section className="relative overflow-hidden bg-mg-plum px-6 pb-14 pt-10 text-mg-cream">
-      <img src="/magnolia/sticker-flor-terracota.png" alt="" aria-hidden="true" className="absolute -right-11 -top-8 w-44 rotate-[18deg]" />
-      <img src="/magnolia/sticker-flor-lima.png" alt="" aria-hidden="true" className="absolute -bottom-12 -left-11 w-36 -rotate-[14deg]" />
+    <section className="relative overflow-hidden bg-mg-plum px-6 pb-14 pt-44 text-mg-cream">
+      <img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-12 -top-4 w-[22rem] rotate-[4deg] opacity-90" />
+      <img src="/magnolia/magnolia-rama-terracota.png" alt="" aria-hidden="true" className="absolute -bottom-6 -left-32 w-72 -scale-x-100 rotate-[10deg] opacity-80" />
       <div className="relative flex flex-col gap-5">
         <span className="self-start rounded-full bg-mg-lime px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">
           CENA POP-UP · {longDate(event.event_date).toUpperCase()}
@@ -332,9 +332,10 @@ function ReservationForm({ event, onConflict }) {
   )
 }
 
-function StateCard({ dark = false, badge, title, children, flower }) {
+// flowerSpace deja lugar arriba o abajo para que la rama de magnolia no quede debajo del texto.
+function StateCard({ dark = false, badge, title, children, flower, flowerSpace }) {
   return (
-    <section className={`relative mx-5 my-8 flex min-h-[520px] flex-col justify-center gap-5 overflow-hidden rounded-3xl px-7 py-8 ${dark ? 'bg-mg-plum text-mg-cream' : 'bg-mg-cream'}`}>
+    <section className={`relative mx-5 my-8 flex min-h-[520px] flex-col justify-center gap-5 overflow-hidden rounded-3xl px-7 py-8 ${{ top: 'pt-36', bottom: 'pb-40' }[flowerSpace] ?? ''} ${dark ? 'bg-mg-plum text-mg-cream' : 'bg-mg-cream'}`}>
       {flower}
       <div className="relative flex flex-col gap-5">
         <div className="self-start"><Logos dark={dark} size="lg" /></div>
@@ -348,9 +349,9 @@ function StateCard({ dark = false, badge, title, children, flower }) {
 
 function Closed({ event }) {
   return (
-    <StateCard dark title="Dos cocinas, una misma mesa"
+    <StateCard dark flowerSpace="top" title="Dos cocinas, una misma mesa"
       badge={<span className="self-start rounded-full bg-mg-lime px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">PRÓXIMAMENTE</span>}
-      flower={<img src="/magnolia/sticker-flor-terracota.png" alt="" aria-hidden="true" className="absolute -right-10 -top-9 w-44 rotate-[18deg]" />}>
+      flower={<img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-10 -top-10 w-80 rotate-[6deg] opacity-80" />}>
       <p className="text-[15px] font-light leading-[23px]">Estamos terminando el menú con Magnolia Cocina. Muy pronto abrimos las reservas para el {longDate(event.event_date)}.</p>
       <p className="rounded-full border-[1.5px] border-mg-cream px-4 py-3 text-center text-[15px]">Seguinos en Instagram para enterarte</p>
     </StateCard>
@@ -359,9 +360,9 @@ function Closed({ event }) {
 
 function SoldOut({ event }) {
   return (
-    <StateCard title="¡Mesa completa!"
+    <StateCard flowerSpace="bottom" title="¡Mesa completa!"
       badge={<span className="self-start rounded-full bg-mg-plum px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-cream">AGOTADO</span>}
-      flower={<img src="/magnolia/flor-lima.png" alt="" aria-hidden="true" className="absolute -bottom-9 -left-9 w-44" />}>
+      flower={<img src="/magnolia/magnolia-rama-ciruela.png" alt="" aria-hidden="true" className="absolute -bottom-6 -right-16 w-80 -rotate-[4deg] opacity-70" />}>
       <p className="text-[15px] font-light leading-[23px]">Se ocuparon los lugares de la cena con Magnolia Cocina del {longDate(event.event_date)}. Gracias por las ganas: avisamos en Instagram si se libera alguno.</p>
       <p className="rounded-2xl bg-mg-sand px-4 py-3.5 text-[13px] font-light">¿Ya reservaste? Tu código te llegó por mail.</p>
     </StateCard>
