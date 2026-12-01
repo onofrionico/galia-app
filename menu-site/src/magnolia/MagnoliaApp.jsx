@@ -38,7 +38,7 @@ function Footer({ event }) {
     <footer className="flex flex-col items-center gap-2.5 px-5 pb-12 pt-10 text-center">
       <img src="/magnolia/magnolia-rama-ciruela.png" alt="" aria-hidden="true" className="w-32" />
       <img src="/magnolia/galia-ciruela.png" alt="Galia Café" className="h-[30px] w-auto" />
-      <span className="text-[11px] tracking-[3px]">HAY LUGAR PARA TODOS</span>
+      <span className="text-[11px] tracking-[3px]">UN LUGAR PARA TODOS</span>
       <span className="text-xs font-light">{event?.address || 'Galia Café · Luján'}</span>
       <span className="text-[10px] font-light text-mg-muted">¿Dudas con tu reserva? Escribinos por WhatsApp.</span>
     </footer>
