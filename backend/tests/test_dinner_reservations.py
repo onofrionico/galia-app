@@ -166,6 +166,19 @@ def test_preference_failure_releases_seats(fake_mp):
     assert DinnerReservation.query.one().status == 'vencida'
 
 
+def test_retry_after_preference_failure_creates_a_new_reservation(fake_mp):
+    # El 502 avisa que no se generó el pago: el reintento con el mismo identificador tiene que poder pagar.
+    event = make_event()
+    FakeMercadoPago.fail_next('preference')
+    with pytest.raises(DinnerError):
+        reservations.create('magnolia', payload(event, client_request_id='req-7'))
+    retry = reservations.create('magnolia', payload(event, client_request_id='req-7'))
+    assert retry.status == 'pendiente'
+    assert retry.init_point
+    failed = DinnerReservation.query.filter(DinnerReservation.id != retry.id).one()
+    assert failed.status == 'vencida'
+
+
 def test_retry_with_same_request_id_after_expiry_is_rejected(fake_mp):
     event = make_event()
     first = reservations.create('magnolia', payload(event, client_request_id='req-9'))
