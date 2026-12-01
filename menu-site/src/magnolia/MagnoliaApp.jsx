@@ -30,7 +30,7 @@ function Logos({ dark = false, size = 'sm' }) {
 }
 
 function TopBar() {
-  return <header className="bg-mg-plum px-5 py-3.5"><Logos dark /></header>
+  return <header className="bg-mg-nightbar px-5 py-3.5"><Logos dark /></header>
 }
 
 function Footer({ event }) {
@@ -66,18 +66,18 @@ function Dotted() {
 
 function Hero({ event, free }) {
   return (
-    <section className="relative overflow-hidden bg-mg-plum px-6 pb-14 pt-44 text-mg-cream">
+    <section className="relative overflow-hidden bg-mg-night px-6 pb-14 pt-44 text-mg-cream">
       <img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-12 -top-4 w-[22rem] rotate-[4deg] opacity-90" />
       <img src="/magnolia/magnolia-rama-terracota.png" alt="" aria-hidden="true" className="absolute -bottom-6 -left-32 w-72 -scale-x-100 rotate-[10deg] opacity-80" />
       <div className="relative flex flex-col gap-5">
-        <span className="self-start rounded-full bg-mg-mustard px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">
+        <span className="self-start rounded-full border border-mg-mustard px-3.5 py-1.5 text-[11px] tracking-[1.5px] text-mg-mustard">
           CENA POP-UP · {longDate(event.event_date).toUpperCase()}
         </span>
         <h1 className="font-headline text-[60px] leading-none">Dos cocinas, una misma mesa</h1>
         <p className="text-[15px] font-light leading-[23px]">
           {event.description || 'Galia y Magnolia Cocina se juntan una noche. Un menú de pasos para compartir, con maridaje opcional.'}
         </p>
-        <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-mustard text-base font-medium text-mg-plum">Reservá tu lugar</a>
+        <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-mustard text-base font-medium text-mg-night">Reservá tu lugar</a>
         <span className="text-center text-xs font-light">Cupos limitados · quedan {free} lugares</span>
       </div>
     </section>
@@ -309,7 +309,7 @@ function ReservationForm({ event, onConflict }) {
         ))}
       </div>
 
-      <div className="-mx-5 -mb-10 mt-2 flex flex-col gap-3.5 bg-mg-plum px-5 pb-10 pt-8 text-mg-cream">
+      <div className="-mx-5 -mb-10 mt-2 flex flex-col gap-3.5 bg-mg-night px-5 pb-10 pt-8 text-mg-cream">
         <span className="font-display text-[28px]">Tu reserva</span>
         <span className="text-[13px] font-light">
           {shortDate(event.event_date)}{form.slotId ? ` · ${event.availability.slots.find((s) => s.id === form.slotId)?.label}` : ''} · {form.guests.length} {form.guests.length === 1 ? 'comensal' : 'comensales'}
@@ -323,7 +323,7 @@ function ReservationForm({ event, onConflict }) {
         <div className="flex justify-between text-[13px] font-light"><span>Saldo a pagar en la cena</span><span>{money(total - deposit)}</span></div>
         {serverError && <p className="rounded-xl bg-mg-cream px-3 py-2 text-sm font-medium text-mg-plum" role="alert">{serverError}</p>}
         <button type="button" disabled={sending} onClick={submit}
-          className="mt-2 min-h-14 rounded-full bg-mg-mustard text-base font-medium text-mg-plum disabled:opacity-60">
+          className="mt-2 min-h-14 rounded-full bg-mg-mustard text-base font-medium text-mg-night disabled:opacity-60">
           {sending ? 'Te llevamos a Mercado Pago…' : 'Pagar seña con Mercado Pago'}
         </button>
         <p className="text-center text-xs font-light leading-[18px]">Te guardamos los lugares {event.hold_minutes} minutos mientras pagás.</p>
@@ -335,7 +335,7 @@ function ReservationForm({ event, onConflict }) {
 // flowerSpace deja lugar arriba o abajo para que la rama de magnolia no quede debajo del texto.
 function StateCard({ dark = false, badge, title, children, flower, flowerSpace }) {
   return (
-    <section className={`relative mx-5 my-8 flex min-h-[520px] flex-col justify-center gap-5 overflow-hidden rounded-3xl px-7 py-8 ${{ top: 'pt-36', bottom: 'pb-40' }[flowerSpace] ?? ''} ${dark ? 'bg-mg-plum text-mg-cream' : 'bg-mg-cream'}`}>
+    <section className={`relative mx-5 my-8 flex min-h-[520px] flex-col justify-center gap-5 overflow-hidden rounded-3xl px-7 py-8 ${{ top: 'pt-36', bottom: 'pb-40' }[flowerSpace] ?? ''} ${dark ? 'bg-mg-night text-mg-cream' : 'bg-mg-cream'}`}>
       {flower}
       <div className="relative flex flex-col gap-5">
         <div className="self-start"><Logos dark={dark} size="lg" /></div>
@@ -350,7 +350,7 @@ function StateCard({ dark = false, badge, title, children, flower, flowerSpace }
 function Closed({ event }) {
   return (
     <StateCard dark flowerSpace="top" title="Dos cocinas, una misma mesa"
-      badge={<span className="self-start rounded-full bg-mg-mustard px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">PRÓXIMAMENTE</span>}
+      badge={<span className="self-start rounded-full border border-mg-mustard px-3.5 py-1.5 text-[11px] tracking-[1.5px] text-mg-mustard">PRÓXIMAMENTE</span>}
       flower={<img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-10 -top-10 w-80 rotate-[6deg] opacity-80" />}>
       <p className="text-[15px] font-light leading-[23px]">Estamos terminando el menú con Magnolia Cocina. Muy pronto abrimos las reservas para el {longDate(event.event_date)}.</p>
       <p className="rounded-full border-[1.5px] border-mg-cream px-4 py-3 text-center text-[15px]">Seguinos en Instagram para enterarte</p>
@@ -405,7 +405,7 @@ function Confirmed({ reservation, event }) {
           <Dotted />
           <span className="text-xs font-light text-mg-muted">Incluye {(event?.includes ?? []).join(', ').toLowerCase()}.</span>
         </div>
-        <div className="flex flex-col gap-2.5 rounded-3xl bg-mg-plum p-5 text-mg-cream">
+        <div className="flex flex-col gap-2.5 rounded-3xl bg-mg-night p-5 text-mg-cream">
           <div className="flex justify-between text-sm font-light"><span>Total</span><span>{money(reservation.total)}</span></div>
           <div className="flex justify-between text-sm font-light"><span>Seña pagada</span><span>{money(reservation.deposit)}</span></div>
           <Dotted />
