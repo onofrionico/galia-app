@@ -147,6 +147,13 @@ function Prices({ event }) {
           <div><p className="text-[17px] font-medium">MARIDAJE</p><p className="text-xs font-light text-mg-muted">Opcional, por persona</p></div>
           <span className="rounded-full bg-mg-lime px-3.5 py-1.5 text-[15px] font-bold">+{money(event.pairing_price)}</span>
         </div>
+        {event.kids_menu_price != null && (<>
+          <Dotted />
+          <div className="flex items-center justify-between gap-3">
+            <div><p className="text-[17px] font-medium">MENÚ INFANTIL</p><p className="text-xs font-light text-mg-muted">Por niño, plato a elección</p></div>
+            <span className="rounded-full bg-mg-plum px-3.5 py-1.5 text-[15px] font-bold text-mg-cream">{money(event.kids_menu_price)}</span>
+          </div>
+        </>)}
       </div>
       <p className="text-center text-xs font-light leading-[18px]">
         Para confirmar tu reserva se abona el {event.deposit_percent}% de seña con Mercado Pago. El resto, la noche de la cena.
@@ -193,9 +200,20 @@ function Toggle({ label, hint, checked, onChange }) {
 
 function GuestCard({ index, guest, event, errors, onChange }) {
   const set = (key) => (value) => onChange({ ...guest, [key]: value })
+  // Al pasar de adulto a niño (o al revés) los platos elegidos ya no valen: se vuelven a elegir.
+  const setChild = (isChild) => onChange({ ...guest, is_child: isChild, starter_option_id: null, main_option_id: null, pairing: false })
+  const kidsMenu = event.kids_menu_price != null
   return (
     <div className="flex flex-col gap-4 rounded-3xl bg-white p-5">
       <span className="font-display text-[22px]">Comensal {index + 1}</span>
+      {kidsMenu && <Toggle label="Es menú infantil" hint={money(event.kids_menu_price)} checked={guest.is_child} onChange={setChild} />}
+      {guest.is_child ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] tracking-[0.4px]">MENÚ INFANTIL</span>
+          <Choice label={`Menú infantil del comensal ${index + 1}`} options={event.options.infantil} value={guest.main_option_id} onPick={set('main_option_id')} />
+          {errors[`guests.${index}.main`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.main`]}</span>}
+        </div>
+      ) : (<>
       <div className="flex flex-col gap-2">
         <span className="text-[11px] tracking-[0.4px]">ENTRADA</span>
         <Choice label={`Entrada del comensal ${index + 1}`} options={event.options.entrada} value={guest.starter_option_id} onPick={set('starter_option_id')} />
@@ -206,8 +224,9 @@ function GuestCard({ index, guest, event, errors, onChange }) {
         <Choice label={`Principal del comensal ${index + 1}`} options={event.options.principal} value={guest.main_option_id} onPick={set('main_option_id')} />
         {errors[`guests.${index}.main`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.main`]}</span>}
       </div>
+      </>)}
       <Dotted />
-      <Toggle label="Sumar maridaje" hint={`+${money(event.pairing_price)}`} checked={guest.pairing} onChange={set('pairing')} />
+      {!guest.is_child && <Toggle label="Sumar maridaje" hint={`+${money(event.pairing_price)}`} checked={guest.pairing} onChange={set('pairing')} />}
       <Toggle label="Menú sin TACC" checked={guest.gluten_free} onChange={set('gluten_free')} />
       <Toggle label="Menú vegetariano" checked={guest.vegetarian} onChange={set('vegetarian')} />
       <label className="flex flex-col gap-1.5 text-sm">Alergias o restricciones
@@ -228,7 +247,7 @@ function ReservationForm({ event, onConflict }) {
   const set = (key) => (value) => { setForm((f) => ({ ...f, [key]: value })); requestId.current = null }
   const free = form.slotId ? slotFree(event, form.slotId) : 0
   const maxGuests = Math.max(1, free || 15)
-  const { total, deposit, pairings } = estimate(event, form.guests)
+  const { total, deposit, pairings, adults, kids } = estimate(event, form.guests)
 
   const pickSlot = (slot) => {
     set('slotId')(slot.id)
@@ -318,7 +337,8 @@ function ReservationForm({ event, onConflict }) {
           {shortDate(event.event_date)}{form.slotId ? ` · ${event.availability.slots.find((s) => s.id === form.slotId)?.label}` : ''} · {form.guests.length} {form.guests.length === 1 ? 'comensal' : 'comensales'}
         </span>
         <Dotted />
-        <div className="flex justify-between text-sm font-light"><span>{form.guests.length} {form.guests.length === 1 ? 'menú completo' : 'menús completos'}</span><span>{money(form.guests.length * event.menu_price)}</span></div>
+        {adults > 0 && <div className="flex justify-between text-sm font-light"><span>{adults} {adults === 1 ? 'menú completo' : 'menús completos'}</span><span>{money(adults * event.menu_price)}</span></div>}
+        {kids > 0 && <div className="flex justify-between text-sm font-light"><span>{kids} {kids === 1 ? 'menú infantil' : 'menús infantiles'}</span><span>{money(kids * event.kids_menu_price)}</span></div>}
         {pairings > 0 && <div className="flex justify-between text-sm font-light"><span>{pairings} {pairings === 1 ? 'maridaje' : 'maridajes'}</span><span>{money(pairings * event.pairing_price)}</span></div>}
         <div className="flex justify-between text-[15px] font-medium"><span>Total</span><span>{money(total)}</span></div>
         <Dotted />

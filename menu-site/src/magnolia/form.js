@@ -1,7 +1,7 @@
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 export function emptyGuest() {
-  return { starter_option_id: null, main_option_id: null, pairing: false, gluten_free: false, vegetarian: false, allergies: '' }
+  return { is_child: false, starter_option_id: null, main_option_id: null, pairing: false, gluten_free: false, vegetarian: false, allergies: '' }
 }
 
 export function resizeGuests(guests, count) {
@@ -21,6 +21,10 @@ export function validate(state, event) {
   if (!state.slotId) errors.slot = 'Elegí un horario'
   else if (state.guests.length > slotFree(event, state.slotId)) errors.guests_count = 'No quedan tantos lugares en ese horario'
   state.guests.forEach((guest, index) => {
+    if (guest.is_child) {
+      if (!guest.main_option_id) errors[`guests.${index}.main`] = 'Elegí el menú infantil'
+      return
+    }
     if (!guest.starter_option_id) errors[`guests.${index}.starter`] = 'Elegí la entrada'
     if (!guest.main_option_id) errors[`guests.${index}.main`] = 'Elegí el plato principal'
   })
@@ -35,9 +39,10 @@ export function toPayload(state, clientRequestId) {
     slot_id: state.slotId,
     client_request_id: clientRequestId,
     guests: state.guests.map((g) => ({
-      starter_option_id: g.starter_option_id,
+      is_child: Boolean(g.is_child),
+      starter_option_id: g.is_child ? null : g.starter_option_id,
       main_option_id: g.main_option_id,
-      pairing: g.pairing,
+      pairing: g.is_child ? false : g.pairing,
       gluten_free: g.gluten_free,
       vegetarian: g.vegetarian,
       allergies: g.allergies.trim() || null,
