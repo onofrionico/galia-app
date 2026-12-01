@@ -68,7 +68,7 @@ function Reservation({ row }) {
           {cancelling && (
             <div className="flex flex-wrap items-center gap-2">
               <input className={`${input} flex-1`} placeholder="Motivo (obligatorio, no se le muestra al cliente)" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="button" className={button(true)} disabled={!reason.trim() || (paid && refund === null) || cancel.isPending} onClick={() => cancel.mutate()}>Confirmar</button>
+              <button type="button" className={button(true)} disabled={!reason.trim() || (paid && refund === null) || cancel.isPending} onClick={() => cancel.mutate(undefined, { onSuccess: () => setCancelling(false) })}>Confirmar</button>
               <button type="button" className={button()} onClick={() => setCancelling(false)}>Volver</button>
             </div>
           )}
