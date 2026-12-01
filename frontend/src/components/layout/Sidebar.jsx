@@ -222,7 +222,7 @@ const Sidebar = ({ isOpen, onClose }) => {
 
   return (
     <>
-      <aside className={`fixed md:static top-0 left-0 z-[60] w-64 bg-galia-plum-dark text-galia-cream border-r border-white/10 min-h-screen transition-transform duration-300 transform ${
+      <aside className={`fixed md:static top-0 left-0 z-[60] w-64 bg-galia-plum-dark text-galia-cream border-r border-white/10 min-h-screen max-md:h-screen max-md:overflow-y-auto transition-transform duration-300 transform ${
         isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       }`}>
         <nav className="p-4 pt-[calc(1rem+env(safe-area-inset-top))] pl-[calc(1rem+env(safe-area-inset-left))] space-y-1">
@@ -274,11 +274,13 @@ const Sidebar = ({ isOpen, onClose }) => {
                       />
                     </button>
 
+                    {/* Se despliega con su alto real (grid 0fr → 1fr): un tope fijo cortaba los últimos ítems de los grupos largos. */}
                     <div
-                      className={`overflow-hidden transition-all duration-200 ease-in-out ${
-                        isGroupOpen ? 'max-h-96' : 'max-h-0'
+                      className={`grid transition-[grid-template-rows] duration-200 ease-in-out ${
+                        isGroupOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                       }`}
                     >
+                      <div className="min-h-0 overflow-hidden">
                       <div className="pb-2 pt-1 px-2 space-y-0.5">
                         {group.items.map(item => {
                           const Icon = item.icon
@@ -312,6 +314,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                             </NavLink>
                           )
                         })}
+                      </div>
                       </div>
                     </div>
                   </div>
