@@ -29,6 +29,9 @@ function Logos({ dark = false, size = 'sm' }) {
   )
 }
 
+// Hora en que termina la cena (el último turno entra a las 22, la noche sigue hasta la medianoche).
+const DINNER_END = '00:00hs'
+
 function TopBar() {
   return <header className="bg-mg-nightbar px-5 py-3.5"><Logos dark /></header>
 }
@@ -75,7 +78,7 @@ function Hero({ event, free }) {
         </span>
         <h1 className="font-headline text-[60px] leading-none">Dos cocinas, una misma mesa</h1>
         <p className="text-[15px] font-light leading-[23px]">
-          {event.description || 'Galia y Magnolia Cocina se juntan una noche. Un menú de pasos para compartir, con maridaje opcional.'}
+          {event.description || 'Galia y Magnolia Cocina se juntan una noche. Un menú completo para disfrutar, con maridaje opcional.'}
         </p>
         <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-mustard text-base font-medium text-mg-night">Reservá tu lugar</a>
         <span className="text-center text-xs font-light">Cupos limitados · quedan {free} lugares</span>
@@ -88,7 +91,7 @@ function Facts({ event }) {
   const labels = event.availability.slots.map((s) => s.label)
   return (
     <section className="grid grid-cols-3 gap-2 bg-mg-sand px-5 py-6">
-      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIOS', `${labels[0]} a ${labels[labels.length - 1].replace(/:00$/, '')}`], ['DÓNDE', 'Galia, Luján']].map(([k, v]) => (
+      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIO', `${labels[0]} a ${DINNER_END}`], ['DÓNDE', 'Galia, Luján']].map(([k, v]) => (
         <div key={k} className="flex flex-col gap-0.5">
           <span className="text-[10px] tracking-[0.4px]">{k}</span>
           <span className="font-display text-xl">{v}</span>
