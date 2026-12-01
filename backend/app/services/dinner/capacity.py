@@ -45,6 +45,14 @@ def availability(event, now=None, exclude_id=None):
     return {'total_free': total_free, 'slots': slots}
 
 
+def pending_seats_by_ip(event, client_ip, now=None):
+    """Lugares que `client_ip` tiene apartados sin pagar (pendientes con el apartado vigente)."""
+    total = db.session.query(func.coalesce(func.sum(DinnerReservation.guests_count), 0)).filter(
+        DinnerReservation.event_id == event.id, DinnerReservation.client_ip == client_ip,
+        DinnerReservation.status == 'pendiente', DinnerReservation.hold_expires_at > _now(now)).scalar()
+    return int(total or 0)
+
+
 def slot_free(event, slot_id, now=None, exclude_id=None):
     return next((s['free'] for s in availability(event, now, exclude_id)['slots'] if s['id'] == slot_id), 0)
 

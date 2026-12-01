@@ -29,7 +29,7 @@ def get_sales_in_progress(current_user):
 def get_sales(current_user):
     """Get sales with optional filtering"""
     page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 50, type=int)
+    per_page = max(1, min(request.args.get('per_page', 50, type=int) or 50, 200))
     fecha_desde = request.args.get('fecha_desde')
     fecha_hasta = request.args.get('fecha_hasta')
     estado = request.args.get('estado')

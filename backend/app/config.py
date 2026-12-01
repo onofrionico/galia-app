@@ -22,6 +22,19 @@ class Config:
     LOGIN_MAX_FAILED_ATTEMPTS = int(os.environ.get('LOGIN_MAX_FAILED_ATTEMPTS', '10'))
     LOGIN_FAILED_WINDOW_SECONDS = int(os.environ.get('LOGIN_FAILED_WINDOW_SECONDS', '900'))
 
+    # Headers con la IP real del cliente, en orden (los pone Cloudflare delante de Render).
+    # Sin definir: CF-Connecting-IP y True-Client-IP. Vacío: solo X-Forwarded-For (último) o la conexión.
+    CLIENT_IP_HEADERS = os.environ.get('CLIENT_IP_HEADERS')
+
+    # Tamaño máximo de un pedido: frena cuerpos gigantes que llenen la memoria. Los públicos, mucho menos.
+    MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH_MB', '25')) * 1024 * 1024
+    PUBLIC_MAX_CONTENT_LENGTH = int(os.environ.get('PUBLIC_MAX_CONTENT_LENGTH_KB', '64')) * 1024
+
+    # Cena: lugares que una misma IP puede tener apartados sin pagar a la vez (0 lo desactiva),
+    # y reservas que puede crear por hora.
+    DINNER_MAX_PENDING_SEATS_PER_IP = int(os.environ.get('DINNER_MAX_PENDING_SEATS_PER_IP', '15'))
+    DINNER_RESERVATIONS_PER_IP_HOUR = int(os.environ.get('DINNER_RESERVATIONS_PER_IP_HOUR', '6'))
+
 class DevelopmentConfig(Config):
     DEBUG = True
     SQLALCHEMY_ECHO = True

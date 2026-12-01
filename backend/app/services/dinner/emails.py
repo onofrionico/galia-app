@@ -1,8 +1,9 @@
 """Mail de confirmación de la reserva. Nunca cambia el estado de la reserva: si falla, queda el error para reenviar."""
 import logging
+import threading
 from datetime import datetime
 
-from flask import render_template
+from flask import current_app, render_template
 
 from app.extensions import db
 from app.services import mailer
@@ -51,3 +52,30 @@ def send_confirmation(reservation, force=False):
     reservation.email_error = None
     db.session.commit()
     return True
+
+
+def send_confirmation_in_background(reservation):
+    """Manda la confirmación en otro hilo para no tener ocupado el pedido mientras responde el SMTP.
+
+    En tests (o con MAIL_IN_BACKGROUND=False) la manda en el momento. Devuelve el hilo, o None si fue directo.
+    """
+    app = current_app._get_current_object()
+    if not app.config.get('MAIL_IN_BACKGROUND', not app.config.get('TESTING')):
+        send_confirmation(reservation)
+        return None
+    reservation_id = reservation.id
+
+    def run():
+        from app.models.dinner import DinnerReservation
+        with app.app_context():
+            try:
+                fresh = db.session.get(DinnerReservation, reservation_id)
+                if fresh is not None:
+                    send_confirmation(fresh)
+            except Exception:
+                db.session.rollback()
+                logger.exception('Error mandando en segundo plano el mail de la reserva %s', reservation_id)
+
+    thread = threading.Thread(target=run, name=f'mail-reserva-{reservation_id}', daemon=True)
+    thread.start()
+    return thread

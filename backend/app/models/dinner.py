@@ -75,6 +75,8 @@ class DinnerReservation(db.Model):
     slot_id = db.Column(db.Integer, db.ForeignKey('dinner_slots.id'), nullable=False, index=True)
     code = db.Column(db.String(12), nullable=False, unique=True)
     client_request_id = db.Column(db.String(64), nullable=True, unique=True)
+    # IP desde la que se reservó: limita los lugares apartados sin pagar por IP.
+    client_ip = db.Column(db.String(64), nullable=True, index=True)
     name = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(255), nullable=False)
     phone = db.Column(db.String(20), nullable=False)

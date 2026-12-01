@@ -21,7 +21,7 @@ bp = Blueprint('expenses', __name__, url_prefix='/api/v1/expenses')
 def get_expenses(current_user):
     """Get expenses with optional filtering and pagination"""
     page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 50, type=int)
+    per_page = max(1, min(request.args.get('per_page', 50, type=int) or 50, 200))
     fecha_desde = request.args.get('fecha_desde')
     fecha_hasta = request.args.get('fecha_hasta')
     proveedor = request.args.get('proveedor')
@@ -500,7 +500,7 @@ def get_categories(current_user):
 def get_unclassified_expenses(current_user):
     """Get expenses for classification (unclassified or all)"""
     page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 100, type=int)
+    per_page = max(1, min(request.args.get('per_page', 100, type=int) or 100, 200))
     only_unclassified = request.args.get('only_unclassified', 'true').lower() == 'true'
     
     query = Expense.query.filter(Expense.cancelado == False)

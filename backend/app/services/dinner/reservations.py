@@ -107,7 +107,8 @@ def _by_request_id(request_id):
     return reservation
 
 
-def create(event_slug, payload):
+def create(event_slug, payload, client_ip=None, max_pending_seats=0):
+    """Crea la reserva con sus lugares apartados. `max_pending_seats` > 0 limita los lugares sin pagar por IP."""
     payload = payload if isinstance(payload, dict) else {}
     request_id = _text(payload.get('client_request_id'), 64)
     existing = _by_request_id(request_id)
@@ -129,13 +130,20 @@ def create(event_slug, payload):
     if not is_open(event, now):
         raise DinnerError('Las reservas están cerradas', 409)
     capacity.expire_holds(event, now)
+    client_ip = _text(client_ip, 64)
+    if max_pending_seats > 0 and client_ip:
+        held = capacity.pending_seats_by_ip(event, client_ip, now)
+        if held + len(guests) > max_pending_seats:
+            db.session.commit()
+            raise DinnerError('Ya hay lugares apartados esperando el pago desde esta conexión: pagalos o esperá '
+                              'a que venzan para reservar de nuevo', 429)
     if len(guests) > capacity.slot_free(event, slot.id, now):
         availability = capacity.availability(event, now)
         db.session.commit()
         raise DinnerError('No quedan lugares suficientes en ese horario', 409, availability=availability)
     total, deposit = pricing.totals(event, guests)
     reservation = DinnerReservation(event_id=event.id, slot_id=slot.id, code=codes.new_code(),
-                                    client_request_id=request_id, name=name, email=email, phone=phone,
+                                    client_request_id=request_id, client_ip=client_ip, name=name, email=email, phone=phone,
                                     guests_count=len(guests), total=total, deposit=deposit, status='pendiente',
                                     hold_expires_at=now + timedelta(minutes=event.hold_minutes))
     reservation.guests = [DinnerGuest(**guest) for guest in guests]
@@ -203,7 +211,8 @@ def apply_payment(payment):
         reservation.status = 'pagada_sin_lugar'
     db.session.commit()
     if reservation.status == 'confirmada':
-        emails.send_confirmation(reservation)
+        # En segundo plano: el SMTP puede tardar y este pedido viene del aviso público de Mercado Pago.
+        emails.send_confirmation_in_background(reservation)
     return reservation
 
 
