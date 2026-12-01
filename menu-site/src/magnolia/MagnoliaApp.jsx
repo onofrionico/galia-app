@@ -70,7 +70,7 @@ function Hero({ event, free }) {
       <img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-12 -top-4 w-[22rem] rotate-[4deg] opacity-90" />
       <img src="/magnolia/magnolia-rama-terracota.png" alt="" aria-hidden="true" className="absolute -bottom-6 -left-32 w-72 -scale-x-100 rotate-[10deg] opacity-80" />
       <div className="relative flex flex-col gap-5">
-        <span className="self-start rounded-full bg-mg-lime px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">
+        <span className="self-start rounded-full bg-mg-mustard px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">
           CENA POP-UP · {longDate(event.event_date).toUpperCase()}
         </span>
         <h1 className="font-headline text-[60px] leading-none">Dos cocinas, una misma mesa</h1>
@@ -350,7 +350,7 @@ function StateCard({ dark = false, badge, title, children, flower, flowerSpace }
 function Closed({ event }) {
   return (
     <StateCard dark flowerSpace="top" title="Dos cocinas, una misma mesa"
-      badge={<span className="self-start rounded-full bg-mg-lime px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">PRÓXIMAMENTE</span>}
+      badge={<span className="self-start rounded-full bg-mg-mustard px-3.5 py-1.5 text-[11px] font-medium tracking-[1px] text-mg-plum">PRÓXIMAMENTE</span>}
       flower={<img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-10 -top-10 w-80 rotate-[6deg] opacity-80" />}>
       <p className="text-[15px] font-light leading-[23px]">Estamos terminando el menú con Magnolia Cocina. Muy pronto abrimos las reservas para el {longDate(event.event_date)}.</p>
       <p className="rounded-full border-[1.5px] border-mg-cream px-4 py-3 text-center text-[15px]">Seguinos en Instagram para enterarte</p>
