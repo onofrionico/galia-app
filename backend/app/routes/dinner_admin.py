@@ -60,7 +60,9 @@ def list_reservations(current_user, slug):
 @bp.route('/reservations/<int:reservation_id>/cancel', methods=['POST'])
 @_guard
 def cancel_reservation(current_user, reservation_id):
-    return jsonify(admin.reservation_dict(admin.cancel(current_user, reservation_id, _body().get('reason'))))
+    body = _body()
+    return jsonify(admin.reservation_dict(admin.cancel(current_user, reservation_id, body.get('reason'),
+                                                       refund_deposit=body.get('refund_deposit'))))
 
 
 @bp.route('/reservations/<int:reservation_id>/resend-email', methods=['POST'])

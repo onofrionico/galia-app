@@ -95,6 +95,10 @@ class DinnerReservation(db.Model):
     cancelled_at = db.Column(db.DateTime, nullable=True)
     cancelled_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     cancel_reason = db.Column(db.String(255), nullable=True)
+    # Solo si había seña pagada: lo que se le avisó al cliente (la devolución se hace a mano en Mercado Pago).
+    deposit_refunded = db.Column(db.Boolean, nullable=True)
+    cancel_email_sent_at = db.Column(db.DateTime, nullable=True)
+    cancel_email_error = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     event = db.relationship('DinnerEvent')

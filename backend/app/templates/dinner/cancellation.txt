@@ -1,0 +1,11 @@
+Hola, {{ first_name }}. Tu reserva fue cancelada.
+
+{{ event.name }}
+Código de reserva: {{ reservation.code }}
+Día: {{ date }}
+Horario: {{ slot }}
+
+{% if refunded %}Te devolvemos la seña de {{ deposit }} en el mismo medio con el que pagaste. Según tu banco, puede tardar algunos días en verse.{% else %}La seña de {{ deposit }} no tiene devolución.{% endif %}
+
+Si tenés alguna duda, escribinos por WhatsApp con tu código.
+Galia Café · Un lugar para todos
