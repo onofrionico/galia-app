@@ -9,7 +9,9 @@ function Reservation({ row }) {
   const [open, setOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
-  const cancel = useDinnerMutation(() => dinnerService.cancelReservation(row.id, reason))
+  const [refund, setRefund] = useState(null)
+  const paid = row.paid_amount !== null
+  const cancel = useDinnerMutation(() => dinnerService.cancelReservation(row.id, reason, paid ? refund : undefined))
   const resend = useDinnerMutation(() => dinnerService.resendEmail(row.id))
   const alert = row.status === 'pagada_sin_lugar' || row.wrong_amount
   return (
@@ -42,6 +44,12 @@ function Reservation({ row }) {
             </p>
           )}
           {row.cancel_reason && <p className="text-gray-500">Cancelada: {row.cancel_reason}</p>}
+          {row.status === 'cancelada' && row.deposit_refunded !== null && (
+            <p className={row.cancel_email_error ? 'text-red-700' : 'text-gray-500'}>
+              {row.deposit_refunded ? 'Seña: se devuelve.' : 'Seña: sin devolución.'}{' '}
+              {row.cancel_email_sent_at ? 'Mail de cancelación enviado.' : `Mail de cancelación sin enviar${row.cancel_email_error ? `: ${row.cancel_email_error}` : ''}.`}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {row.status === 'confirmada' && (
               <button type="button" className={button()} disabled={resend.isPending} onClick={() => resend.mutate()}>Reenviar mail</button>
@@ -50,15 +58,22 @@ function Reservation({ row }) {
               <button type="button" className={button()} onClick={() => setCancelling(true)}>Cancelar reserva</button>
             )}
           </div>
+          {cancelling && paid && (
+            <fieldset className="flex flex-wrap items-center gap-3">
+              <legend className="mb-1">¿Se devuelve la seña de {formatMoney(row.paid_amount)}? Se le avisa al cliente por mail.</legend>
+              <label className="flex items-center gap-1"><input type="radio" name={`refund-${row.id}`} checked={refund === true} onChange={() => setRefund(true)} /> Sí, se devuelve</label>
+              <label className="flex items-center gap-1"><input type="radio" name={`refund-${row.id}`} checked={refund === false} onChange={() => setRefund(false)} /> No se devuelve</label>
+            </fieldset>
+          )}
           {cancelling && (
             <div className="flex flex-wrap items-center gap-2">
-              <input className={`${input} flex-1`} placeholder="Motivo (obligatorio)" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="button" className={button(true)} disabled={!reason.trim() || cancel.isPending} onClick={() => cancel.mutate()}>Confirmar</button>
+              <input className={`${input} flex-1`} placeholder="Motivo (obligatorio, no se le muestra al cliente)" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="button" className={button(true)} disabled={!reason.trim() || (paid && refund === null) || cancel.isPending} onClick={() => cancel.mutate()}>Confirmar</button>
               <button type="button" className={button()} onClick={() => setCancelling(false)}>Volver</button>
             </div>
           )}
-          {cancelling && row.paid_amount !== null && (
-            <p className="text-gray-500">La devolución de la seña se hace a mano en Mercado Pago.</p>
+          {cancelling && refund === true && (
+            <p className="text-gray-500">La devolución se hace a mano en Mercado Pago: Galia solo le avisa al cliente.</p>
           )}
           <ErrorText>{cancel.errorText || resend.errorText}</ErrorText>
         </div>
