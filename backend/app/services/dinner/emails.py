@@ -33,6 +33,28 @@ def _context(reservation):
             'address': event.address or 'Galia Café, Luján'}
 
 
+def send_cancellation(reservation):
+    """Avisa la cancelación y qué pasa con la seña. Si falla, la cancelación igual queda hecha."""
+    event = reservation.event
+    context = {'event': event, 'reservation': reservation, 'first_name': reservation.name.split()[0],
+               'date': long_date(event.event_date), 'slot': reservation.slot.label,
+               'deposit': money(reservation.paid_amount or reservation.deposit),
+               'refunded': reservation.deposit_refunded is True}
+    subject = f'Tu reserva para {event.name} fue cancelada — {reservation.code}'
+    try:
+        mailer.send_mail(reservation.email, subject, render_template('dinner/cancellation.html', **context),
+                         render_template('dinner/cancellation.txt', **context))
+    except mailer.MailError as exc:
+        logger.warning('No se pudo mandar el mail de cancelación de la reserva %s: %s', reservation.code, exc)
+        reservation.cancel_email_error = str(exc)[:255]
+        db.session.commit()
+        return False
+    reservation.cancel_email_sent_at = datetime.utcnow()
+    reservation.cancel_email_error = None
+    db.session.commit()
+    return True
+
+
 def send_confirmation(reservation, force=False):
     """True si se mandó. Sin `force`, no reenvía una reserva que ya tiene el mail mandado."""
     if reservation.email_sent_at is not None and not force:

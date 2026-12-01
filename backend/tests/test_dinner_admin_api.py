@@ -104,7 +104,7 @@ def test_cancel_requires_reason_and_frees_seats(client, admin):
     event = make_event()
     reservation = confirmed(event)
     assert client.post(f'{BASE}/reservations/{reservation.id}/cancel', json={}, headers=admin).status_code == 400
-    response = client.post(f'{BASE}/reservations/{reservation.id}/cancel', json={'reason': 'No pueden venir'},
+    response = client.post(f'{BASE}/reservations/{reservation.id}/cancel', json={'reason': 'No pueden venir', 'refund_deposit': False},
                            headers=admin)
     assert response.status_code == 200
     assert response.get_json()['status'] == 'cancelada'
@@ -173,3 +173,28 @@ def test_kitchen_counts_kids_menu(client, admin):
     assert data['starters'] == [{'name': 'Entrada 1', 'count': 1}]
     assert data['mains'] == [{'name': 'Principal 1', 'count': 1}]
     assert data['kids'] == [{'name': 'Milanesa con papas', 'count': 1}]
+
+
+def _cancel(client, admin, reservation, **body):
+    return client.post(f'{BASE}/reservations/{reservation.id}/cancel', json={'reason': 'No pueden venir', **body},
+                       headers=admin)
+
+
+def test_cancel_paid_requires_refund_decision(client, admin):
+    reservation = confirmed(make_event())
+    response = _cancel(client, admin, reservation)
+    assert response.status_code == 400
+    assert 'seña' in response.get_json()['error']
+    response = _cancel(client, admin, reservation, refund_deposit=True)
+    assert response.status_code == 200
+    assert response.get_json()['deposit_refunded'] is True
+    log = DinnerChangeLog.query.filter_by(action='reservation_cancelled').one()
+    assert log.detail['refund_deposit'] is True
+
+
+def test_cancel_unpaid_needs_no_refund_decision(client, admin):
+    event = make_event()
+    pending = reservations.create('magnolia', payload(event, label='22:00'))
+    response = _cancel(client, admin, pending)
+    assert response.status_code == 200
+    assert response.get_json()['deposit_refunded'] is None

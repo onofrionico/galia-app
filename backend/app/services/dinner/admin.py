@@ -108,7 +108,10 @@ def reservation_dict(reservation):
             'applied_payment_id': reservation.applied_payment_id,
             'applied_sale_number': payment.sale.number if payment is not None and payment.sale else None,
             'cancelled_at': reservation.cancelled_at.isoformat() + 'Z' if reservation.cancelled_at else None,
-            'cancel_reason': reservation.cancel_reason}
+            'cancel_reason': reservation.cancel_reason, 'deposit_refunded': reservation.deposit_refunded,
+            'cancel_email_sent_at': reservation.cancel_email_sent_at.isoformat() + 'Z'
+            if reservation.cancel_email_sent_at else None,
+            'cancel_email_error': reservation.cancel_email_error}
 
 
 def list_reservations(event, status=None, slot_id=None):
@@ -129,11 +132,15 @@ def _reservation(reservation_id):
     return reservation
 
 
-def cancel(user, reservation_id, reason):
+def cancel(user, reservation_id, reason, refund_deposit=None):
+    """Cancela con motivo. Con seña pagada hay que decir si se devuelve: se le avisa al cliente por mail."""
     reason = _text(reason, 255)
     if not reason:
         raise DinnerError('Contanos el motivo de la cancelación')
     reservation = _reservation(reservation_id)
+    paid = reservation.paid_amount is not None
+    if paid and not isinstance(refund_deposit, bool):
+        raise DinnerError('Indicá si se devuelve la seña')
     if reservation.status == 'cancelada':
         raise DinnerError('La reserva ya está cancelada', 409)
     if reservation.applied_payment_id is not None:
@@ -143,8 +150,12 @@ def cancel(user, reservation_id, reason):
     reservation.cancelled_at = datetime.utcnow()
     reservation.cancelled_by = user.id
     reservation.cancel_reason = reason
-    _log(reservation.event, user, 'reservation_cancelled', code=reservation.code, previous=previous, reason=reason)
+    reservation.deposit_refunded = refund_deposit if paid else None
+    _log(reservation.event, user, 'reservation_cancelled', code=reservation.code, previous=previous, reason=reason,
+         refund_deposit=reservation.deposit_refunded)
     db.session.commit()
+    if paid:
+        emails.send_cancellation(reservation)
     return reservation
 
 

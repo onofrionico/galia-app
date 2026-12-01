@@ -2,6 +2,8 @@ import smtplib
 
 import pytest
 
+from app.extensions import db
+
 from app.services.dinner import emails, reservations
 from app.services.mercadopago.fake import FakeMercadoPago
 from dinner_helpers import fake_mp, make_event, pos_app  # noqa: F401
@@ -106,3 +108,49 @@ def test_confirmation_shows_kids_menu(fake_mp, smtp):
     reservation = reservations.create('magnolia', body)
     reservations.apply_payment(FakeMercadoPago.pay_preference(reservation.mp_preference_id))
     assert 'Menú infantil · Milanesa con papas' in _text(smtp.sent[0])
+
+
+def _cancel(reservation, refund):
+    from app.models import User
+    from app.services.dinner import admin
+    user = User(email='caja@galia.test', role='admin', is_active=True)
+    user.set_password('x')
+    db.session.add(user)
+    db.session.commit()
+    return admin.cancel(user, reservation.id, 'Pidió cancelar', refund_deposit=refund)
+
+
+def test_cancellation_email_with_refund(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    _cancel(reservation, True)
+    assert len(smtp.sent) == 2
+    message = smtp.sent[1]
+    assert 'cancelada' in message['Subject'] and reservation.code in message['Subject']
+    text = _text(message)
+    assert 'Te devolvemos la seña de $62500' in text
+    assert 'Pidió cancelar' not in text
+    assert message.get_body(preferencelist=('html',)) is not None
+    assert reservation.cancel_email_sent_at is not None
+
+
+def test_cancellation_email_without_refund(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    _cancel(reservation, False)
+    text = _text(smtp.sent[1])
+    assert 'La seña de $62500 no tiene devolución' in text
+    assert 'Te devolvemos' not in text
+
+
+def test_cancellation_email_failure_keeps_cancellation(fake_mp, smtp):
+    reservation = confirmed(make_event())
+    smtp.fail = True
+    _cancel(reservation, True)
+    assert reservation.status == 'cancelada'
+    assert reservation.cancel_email_sent_at is None
+    assert 'caído' in reservation.cancel_email_error
+
+
+def test_unpaid_cancellation_sends_no_email(fake_mp, smtp):
+    reservation = reservations.create('magnolia', payload(make_event()))
+    _cancel(reservation, None)
+    assert smtp.sent == []
