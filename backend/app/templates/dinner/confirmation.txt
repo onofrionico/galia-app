@@ -17,4 +17,4 @@ Seña pagada: {{ deposit }}
 Saldo a pagar en la cena: {{ balance }}
 
 Si necesitás cambiar algo, escribinos por WhatsApp con tu código.
-Galia Café · Hay lugar para todos
+Galia Café · Un lugar para todos
