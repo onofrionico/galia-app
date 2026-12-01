@@ -139,6 +139,9 @@ def create(event_slug, payload):
     except (MpUnavailable, MpRejected, PosError):
         logger.exception('No se pudo crear la preferencia de la reserva %s', reservation.code)
         reservation.status = 'vencida'
+        # El intento queda registrado, pero libera el identificador: el 502 le dice al cliente que no hubo
+        # pago, así que el reintento con el mismo identificador tiene que crear una reserva nueva.
+        reservation.client_request_id = None
         db.session.commit()
         raise DinnerError('No pudimos generar el pago, probá de nuevo', 502)
     db.session.commit()
