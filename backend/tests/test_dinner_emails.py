@@ -96,3 +96,13 @@ def test_smtp_error_keeps_reservation_confirmed(fake_mp, smtp):
     assert reservation.status == 'confirmada'
     assert reservation.email_sent_at is None
     assert 'caído' in reservation.email_error
+
+
+def test_confirmation_shows_kids_menu(fake_mp, smtp):
+    from dinner_helpers import kid_payload
+    event = make_event(kids_menu_price='25000')
+    body = payload(event, n=1)
+    body['guests'].append(kid_payload(event))
+    reservation = reservations.create('magnolia', body)
+    reservations.apply_payment(FakeMercadoPago.pay_preference(reservation.mp_preference_id))
+    assert 'Menú infantil · Milanesa con papas' in _text(smtp.sent[0])

@@ -82,3 +82,14 @@ def test_unknown_code_404(fake_mp):
     make_event()
     assert pos_client().get(f'{BASE}/reservations/MAG-ZZZZZZ').status_code == 404
 
+
+
+def test_event_info_offers_kids_menu_only_when_priced(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    data = pos_client().get(f'{BASE}/magnolia').get_json()
+    assert data['kids_menu_price'] == 25000
+    assert [o['name'] for o in data['options']['infantil']] == ['Milanesa con papas', 'Fideos con manteca']
+    event.kids_menu_price = None
+    db.session.commit()
+    data = pos_client().get(f'{BASE}/magnolia').get_json()
+    assert data['kids_menu_price'] is None

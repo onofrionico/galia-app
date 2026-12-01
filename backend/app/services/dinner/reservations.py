@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models.dinner import COURSES, DinnerEvent, DinnerGuest, DinnerReservation
+from app.models.dinner import COURSES, KIDS_COURSE, DinnerEvent, DinnerGuest, DinnerReservation
 from app.services.dinner import capacity, checkout, codes, emails, pricing
 from app.services.dinner.errors import DinnerError
 from app.services.mercadopago import MpRejected, MpUnavailable
@@ -53,6 +53,10 @@ def has_menu(event):
     return all(course in active for course in COURSES)
 
 
+def offers_kids_menu(event):
+    return event.kids_menu_price is not None and any(o.is_active and o.course == KIDS_COURSE for o in event.options)
+
+
 def is_open(event, now=None):
     now = now or datetime.utcnow()
     closed_by_date = event.reservations_close_at is not None and now >= event.reservations_close_at
@@ -70,14 +74,24 @@ def _guests(event, raw):
     guests = []
     for position, item in enumerate(raw, start=1):
         item = item if isinstance(item, dict) else {}
-        starter = options.get(item.get('starter_option_id'))
+        is_child = _bool(item.get('is_child'))
         main = options.get(item.get('main_option_id'))
-        if starter is None or starter.course != 'entrada':
-            raise DinnerError(f'Elegí la entrada del comensal {position}')
-        if main is None or main.course != 'principal':
-            raise DinnerError(f'Elegí el plato principal del comensal {position}')
-        guests.append({'position': position, 'starter_option_id': starter.id, 'main_option_id': main.id,
-                       'pairing': _bool(item.get('pairing')), 'gluten_free': _bool(item.get('gluten_free')),
+        if is_child:
+            if not offers_kids_menu(event):
+                raise DinnerError('El menú infantil no está disponible')
+            if main is None or main.course != KIDS_COURSE:
+                raise DinnerError(f'Elegí el menú infantil del comensal {position}')
+            starter = None
+        else:
+            starter = options.get(item.get('starter_option_id'))
+            if starter is None or starter.course != 'entrada':
+                raise DinnerError(f'Elegí la entrada del comensal {position}')
+            if main is None or main.course != 'principal':
+                raise DinnerError(f'Elegí el plato principal del comensal {position}')
+        guests.append({'position': position, 'is_child': is_child,
+                       'starter_option_id': starter.id if starter else None, 'main_option_id': main.id,
+                       'pairing': _bool(item.get('pairing')) and not is_child,
+                       'gluten_free': _bool(item.get('gluten_free')),
                        'vegetarian': _bool(item.get('vegetarian')),
                        'allergies': _text(item.get('allergies'), MAX_ALLERGIES)})
     return guests
@@ -222,7 +236,8 @@ def balance(reservation):
 
 
 def guest_dict(guest):
-    return {'position': guest.position, 'starter': guest.starter.name, 'main': guest.main.name,
+    return {'position': guest.position, 'is_child': guest.is_child, 'starter': guest.starter_label,
+            'main': guest.main.name,
             'pairing': guest.pairing, 'gluten_free': guest.gluten_free, 'vegetarian': guest.vegetarian,
             'allergies': guest.allergies}
 
