@@ -18,6 +18,10 @@ class Config:
     
     CORS_ORIGINS = os.environ.get('CORS_ORIGINS', 'http://localhost:5173,http://localhost:5174,http://localhost:5175').split(',')
 
+    # Intentos fallidos de login por IP antes de bloquear, y la ventana en segundos. 0 lo desactiva.
+    LOGIN_MAX_FAILED_ATTEMPTS = int(os.environ.get('LOGIN_MAX_FAILED_ATTEMPTS', '10'))
+    LOGIN_FAILED_WINDOW_SECONDS = int(os.environ.get('LOGIN_FAILED_WINDOW_SECONDS', '900'))
+
 class DevelopmentConfig(Config):
     DEBUG = True
     SQLALCHEMY_ECHO = True
