@@ -77,7 +77,7 @@ function Hero({ event, free }) {
         <p className="text-[15px] font-light leading-[23px]">
           {event.description || 'Galia y Magnolia Cocina se juntan una noche. Un menú de pasos para compartir, con maridaje opcional.'}
         </p>
-        <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-lime text-base font-medium text-mg-plum">Reservá tu lugar</a>
+        <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-mustard text-base font-medium text-mg-plum">Reservá tu lugar</a>
         <span className="text-center text-xs font-light">Cupos limitados · quedan {free} lugares</span>
       </div>
     </section>
@@ -323,7 +323,7 @@ function ReservationForm({ event, onConflict }) {
         <div className="flex justify-between text-[13px] font-light"><span>Saldo a pagar en la cena</span><span>{money(total - deposit)}</span></div>
         {serverError && <p className="rounded-xl bg-mg-cream px-3 py-2 text-sm font-medium text-mg-plum" role="alert">{serverError}</p>}
         <button type="button" disabled={sending} onClick={submit}
-          className="mt-2 min-h-14 rounded-full bg-mg-lime text-base font-medium text-mg-plum disabled:opacity-60">
+          className="mt-2 min-h-14 rounded-full bg-mg-mustard text-base font-medium text-mg-plum disabled:opacity-60">
           {sending ? 'Te llevamos a Mercado Pago…' : 'Pagar seña con Mercado Pago'}
         </button>
         <p className="text-center text-xs font-light leading-[18px]">Te guardamos los lugares {event.hold_minutes} minutos mientras pagás.</p>
