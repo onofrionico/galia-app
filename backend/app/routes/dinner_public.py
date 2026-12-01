@@ -31,7 +31,7 @@ def _option(option):
 
 
 def event_dict(event):
-    options = {'entrada': [], 'principal': []}
+    options = {'entrada': [], 'principal': [], 'infantil': []}
     for option in event.options:
         if option.is_active and option.course in options:
             options[option.course].append(_option(option))
@@ -39,6 +39,7 @@ def event_dict(event):
             'event_date': event.event_date.isoformat(), 'address': event.address, 'includes': event.includes or [],
             'drink_description': event.drink_description, 'menu_price': float(event.menu_price),
             'pairing_price': float(event.pairing_price), 'deposit_percent': event.deposit_percent,
+            'kids_menu_price': float(event.kids_menu_price) if reservations.offers_kids_menu(event) else None,
             'hold_minutes': event.hold_minutes, 'reservations_open': reservations.is_open(event),
             'options': options, 'availability': capacity.availability(event)}
 

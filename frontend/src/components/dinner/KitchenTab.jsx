@@ -44,6 +44,7 @@ export default function KitchenTab({ event }) {
           <div className="grid gap-3 md:grid-cols-2">
             <Counts title="Entradas" rows={data.starters} />
             <Counts title="Principales" rows={data.mains} />
+            {data.kids?.length > 0 && <Counts title="Menú infantil" rows={data.kids} />}
           </div>
           <div className="rounded-lg border p-3">
             <h3 className="mb-2 font-semibold">Alergias</h3>

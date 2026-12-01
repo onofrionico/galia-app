@@ -16,6 +16,13 @@ describe('validate', () => {
   it('pide la entrada y el principal de cada comensal', () => {
     expect(validate({ ...state, guests: [{ ...guest, main_option_id: null }] }, event)).toHaveProperty(['guests.0.main'])
   })
+  it('al niño le pide solo el plato infantil', () => {
+    const kid = { ...emptyGuest(), is_child: true }
+    const errors = validate({ ...state, guests: [kid] }, event)
+    expect(errors).not.toHaveProperty(['guests.0.starter'])
+    expect(errors['guests.0.main']).toBe('Elegí el menú infantil')
+    expect(validate({ ...state, guests: [{ ...kid, main_option_id: 30 }] }, event)).toEqual({})
+  })
   it('no deja pedir más comensales que los lugares del horario', () => {
     expect(validate({ ...state, slotId: 1, guests: [guest, guest, guest] }, event)).toHaveProperty('guests_count')
   })
@@ -32,7 +39,12 @@ describe('toPayload', () => {
   it('arma el cuerpo de la reserva', () => {
     const body = toPayload(state, 'req-1')
     expect(body).toMatchObject({ name: 'Sofía', slot_id: 2, client_request_id: 'req-1' })
-    expect(body.guests[0]).toMatchObject({ starter_option_id: 10, main_option_id: 20, pairing: false })
+    expect(body.guests[0]).toMatchObject({ starter_option_id: 10, main_option_id: 20, pairing: false, is_child: false })
+  })
+  it('el niño va sin entrada ni maridaje', () => {
+    const kid = { ...guest, is_child: true, main_option_id: 30, pairing: true }
+    expect(toPayload({ ...state, guests: [kid] }, 'req-2').guests[0])
+      .toMatchObject({ is_child: true, starter_option_id: null, main_option_id: 30, pairing: false })
   })
 })
 

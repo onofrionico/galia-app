@@ -1,9 +1,9 @@
 """Pantalla interna de la cena: resumen, cocina, reservas, cancelaciones, menú y apertura. Todo cambio queda en el historial."""
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from app.extensions import db
-from app.models.dinner import COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
+from app.models.dinner import OPTION_COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
 from app.services.dinner import capacity, emails, reservations
 from app.services.dinner.errors import DinnerError
 
@@ -58,6 +58,7 @@ def event_detail(event):
             'event_date': event.event_date.isoformat(), 'address': event.address,
             'drink_description': event.drink_description, 'includes': event.includes or [],
             'menu_price': float(event.menu_price), 'pairing_price': float(event.pairing_price),
+            'kids_menu_price': float(event.kids_menu_price) if event.kids_menu_price is not None else None,
             'deposit_percent': event.deposit_percent, 'hold_minutes': event.hold_minutes,
             'reservations_open': event.reservations_open, 'is_open': reservations.is_open(event),
             'reservations_close_at': event.reservations_close_at.isoformat() + 'Z'
@@ -78,8 +79,10 @@ def kitchen(event, slot_id=None):
     if slot_id:
         query = query.filter(DinnerReservation.slot_id == slot_id)
     guests = query.order_by(DinnerReservation.id, DinnerGuest.position).all()
-    return {'guests': len(guests), 'starters': _count(g.starter.name for g in guests),
-            'mains': _count(g.main.name for g in guests), 'pairings': sum(1 for g in guests if g.pairing),
+    adults = [g for g in guests if not g.is_child]
+    return {'guests': len(guests), 'starters': _count(g.starter.name for g in adults),
+            'mains': _count(g.main.name for g in adults),
+            'kids': _count(g.main.name for g in guests if g.is_child), 'pairings': sum(1 for g in guests if g.pairing),
             'gluten_free': sum(1 for g in guests if g.gluten_free),
             'vegetarian': sum(1 for g in guests if g.vegetarian),
             'allergies': [{'code': g.reservation.code, 'slot': g.reservation.slot.label, 'guest_position': g.position,
@@ -165,6 +168,19 @@ def _close_at(value):
         raise DinnerError('La fecha de cierre es inválida')
 
 
+def _price(value):
+    """Precio opcional: vacío lo saca (no se ofrece), si no tiene que ser un número mayor a cero."""
+    if value in (None, ''):
+        return None
+    try:
+        price = Decimal(str(value)).quantize(Decimal('0.01'))
+    except (InvalidOperation, ValueError):
+        raise DinnerError('El precio es inválido')
+    if price <= 0:
+        raise DinnerError('El precio tiene que ser mayor a cero')
+    return price
+
+
 def update_event(user, event, body):
     event = capacity.lock_event(event.id)
     changes = {}
@@ -179,6 +195,11 @@ def update_event(user, event, body):
         if value != event.reservations_close_at:
             changes['reservations_close_at'] = value.isoformat() if value else None
             event.reservations_close_at = value
+    if 'kids_menu_price' in body:
+        value = _price(body.get('kids_menu_price'))
+        if value != event.kids_menu_price:
+            changes['kids_menu_price'] = float(value) if value is not None else None
+            event.kids_menu_price = value
     if 'reservations_open' in body:
         value = body.get('reservations_open') is True
         if value and not reservations.has_menu(event):
@@ -215,8 +236,8 @@ def _option_fields(body, partial):
 
 def create_option(user, event, body):
     course = body.get('course')
-    if course not in COURSES:
-        raise DinnerError('Elegí si es entrada o principal')
+    if course not in OPTION_COURSES:
+        raise DinnerError('Elegí si es entrada, principal o menú infantil')
     fields = _option_fields(body, partial=False)
     fields.setdefault('position', len([o for o in event.options if o.course == course]) + 1)
     option = DinnerOption(event_id=event.id, course=course, is_active=fields.pop('is_active', True), **fields)

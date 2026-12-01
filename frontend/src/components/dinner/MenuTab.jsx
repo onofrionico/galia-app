@@ -3,7 +3,7 @@ import dinnerService from '../../services/dinnerService'
 import { ErrorText, button, input } from '../loyalty/shared'
 import { useDinnerMutation } from './dinnerUtils'
 
-const COURSES = [['entrada', 'Entradas'], ['principal', 'Platos principales']]
+const COURSES = [['entrada', 'Entradas'], ['principal', 'Platos principales'], ['infantil', 'Menú infantil']]
 
 function OptionRow({ option }) {
   const [name, setName] = useState(option.name)
@@ -46,6 +46,27 @@ function NewOption({ course }) {
   )
 }
 
+// Sin precio no se ofrece menú infantil en la landing, aunque haya platos cargados.
+function KidsMenuPrice({ event }) {
+  const [price, setPrice] = useState('')
+  useEffect(() => { setPrice(event.kids_menu_price ?? '') }, [event.kids_menu_price])
+  const save = useDinnerMutation(() => dinnerService.updateEvent({ kids_menu_price: price === '' ? null : Number(price) }))
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block text-sm">Precio del menú infantil
+          <input type="number" min="1" step="1" className={`${input} mt-1 block w-40`} value={price} placeholder="Sin menú infantil"
+            onChange={(e) => setPrice(e.target.value)} />
+        </label>
+        <button type="button" className={button(true)} disabled={save.isPending || String(price) === String(event.kids_menu_price ?? '')}
+          onClick={() => save.mutate()}>Guardar precio</button>
+      </div>
+      <p className="text-xs text-gray-500">Vacío: la landing no ofrece menú infantil. También hace falta al menos un plato activo.</p>
+      <ErrorText>{save.errorText}</ErrorText>
+    </div>
+  )
+}
+
 function EventTexts({ event }) {
   const [fields, setFields] = useState({ description: '', drink_description: '', address: '' })
   useEffect(() => {
@@ -81,6 +102,7 @@ export default function MenuTab({ event }) {
             {event.options.filter((o) => o.course === course).map((option) => <OptionRow key={option.id} option={option} />)}
           </ul>
           <NewOption course={course} />
+          {course === 'infantil' && <div className="mt-3 border-t pt-3"><KidsMenuPrice event={event} /></div>}
         </div>
       ))}
       <EventTexts event={event} />

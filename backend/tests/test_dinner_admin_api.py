@@ -144,3 +144,32 @@ def test_wrong_amount_alert_survives_expiry(client, admin):
     rows = client.get(f'{BASE}/events/magnolia/reservations', headers=admin).get_json()
     assert rows[0]['status'] == 'vencida'
     assert rows[0]['wrong_amount'] is True
+
+
+def test_kids_menu_price_and_option(client, admin):
+    make_event(reservations_open=False)
+    response = client.put(f'{BASE}/events/magnolia', json={'kids_menu_price': 25000}, headers=admin)
+    assert response.status_code == 200
+    assert response.get_json()['kids_menu_price'] == 25000
+    assert DinnerChangeLog.query.filter_by(action='event_updated').count() == 1
+    assert client.put(f'{BASE}/events/magnolia', json={'kids_menu_price': -1}, headers=admin).status_code == 400
+    response = client.put(f'{BASE}/events/magnolia', json={'kids_menu_price': None}, headers=admin)
+    assert response.get_json()['kids_menu_price'] is None
+    response = client.post(f'{BASE}/events/magnolia/options', json={'course': 'infantil', 'name': 'Milanesa'},
+                           headers=admin)
+    assert response.status_code == 201
+    assert response.get_json()['course'] == 'infantil'
+
+
+def test_kitchen_counts_kids_menu(client, admin):
+    from dinner_helpers import kid_payload
+    event = make_event(kids_menu_price='25000')
+    body = payload(event, n=1)
+    body['guests'].append(kid_payload(event))
+    reservation = reservations.create('magnolia', body)
+    reservations.apply_payment(FakeMercadoPago.pay_preference(reservation.mp_preference_id))
+    data = client.get(f'{BASE}/events/magnolia/kitchen', headers=admin).get_json()
+    assert data['guests'] == 2
+    assert data['starters'] == [{'name': 'Entrada 1', 'count': 1}]
+    assert data['mains'] == [{'name': 'Principal 1', 'count': 1}]
+    assert data['kids'] == [{'name': 'Milanesa con papas', 'count': 1}]

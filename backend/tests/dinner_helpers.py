@@ -11,7 +11,7 @@ SLOT_LABELS = ('20:30', '21:00', '21:30', '22:00')
 
 
 def make_event(capacity=50, slot_capacity=15, menu_price='55000', pairing_price='15000', with_options=True,
-               reservations_open=True):
+               reservations_open=True, kids_menu_price=None):
     """La cena con sus 4 horarios y, si `with_options`, 2 entradas y 2 principales activas."""
     method = PaymentMethod(name='Seña online (Mercado Pago)', kind='other', is_active=False,
                            invoiced_externally=True, is_mercadopago=False, position=99)
@@ -20,6 +20,7 @@ def make_event(capacity=50, slot_capacity=15, menu_price='55000', pairing_price=
     event = DinnerEvent(slug='magnolia', name='Magnolia Cocina × Galia', event_date=date(2026, 12, 11),
                         includes=['Bebida', 'Postre (se elige en la cena)', 'Café', 'Agua libre'],
                         menu_price=Decimal(menu_price), pairing_price=Decimal(pairing_price), deposit_percent=50,
+                        kids_menu_price=Decimal(kids_menu_price) if kids_menu_price is not None else None,
                         total_capacity=capacity, hold_minutes=15, reservations_open=reservations_open,
                         deposit_payment_method_id=method.id)
     db.session.add(event)
@@ -31,6 +32,9 @@ def make_event(capacity=50, slot_capacity=15, menu_price='55000', pairing_price=
             for n in (1, 2):
                 db.session.add(DinnerOption(event_id=event.id, course=course, name=f'{course.title()} {n}',
                                             position=n, is_active=True))
+    if kids_menu_price is not None:
+        for n, name in enumerate(('Milanesa con papas', 'Fideos con manteca'), start=1):
+            db.session.add(DinnerOption(event_id=event.id, course='infantil', name=name, position=n, is_active=True))
     db.session.commit()
     return event
 
@@ -45,6 +49,12 @@ def guests_payload(event, n, pairing=0, **extra):
     main = option_ids(event, 'principal')[0]
     return [{'starter_option_id': starter, 'main_option_id': main, 'pairing': i < pairing,
              'gluten_free': False, 'vegetarian': False, 'allergies': None, **extra} for i in range(n)]
+
+
+def kid_payload(event, **extra):
+    """Un comensal de menú infantil con el primer plato infantil."""
+    return {'is_child': True, 'main_option_id': option_ids(event, 'infantil')[0], 'pairing': False,
+            'gluten_free': False, 'vegetarian': False, 'allergies': None, **extra}
 
 
 def slot(event, label):

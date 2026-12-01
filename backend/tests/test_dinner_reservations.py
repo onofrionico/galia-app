@@ -187,3 +187,60 @@ def test_retry_with_same_request_id_after_expiry_is_rejected(fake_mp):
     with pytest.raises(DinnerError) as exc:
         reservations.create('magnolia', payload(event, client_request_id='req-9'))
     assert exc.value.status == 409
+
+
+def kids_body(event, **kid_extra):
+    from dinner_helpers import kid_payload
+    body = payload(event, n=1, pairing=1)
+    body['guests'].append(kid_payload(event, **kid_extra))
+    return body
+
+
+def test_child_guest_pays_kids_menu(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    reservation = reservations.create('magnolia', kids_body(event))
+    assert reservation.total == Decimal('95000')
+    assert reservation.deposit == Decimal('47500')
+    assert reservation.guests_count == 2
+    kid = reservation.guests[1]
+    assert kid.is_child is True
+    assert kid.starter_option_id is None
+    assert kid.main.course == 'infantil'
+    assert reservation.guests[0].is_child is False
+
+
+def test_child_never_has_pairing(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    reservation = reservations.create('magnolia', kids_body(event, pairing=True, gluten_free=True))
+    kid = reservation.guests[1]
+    assert kid.pairing is False
+    assert kid.gluten_free is True
+    assert reservation.total == Decimal('95000')
+
+
+def test_child_must_pick_a_kids_option(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    body = kids_body(event)
+    body['guests'][1]['main_option_id'] = option_ids(event, 'principal')[0]
+    with pytest.raises(DinnerError) as exc:
+        reservations.create('magnolia', body)
+    assert exc.value.status == 400
+    assert 'menú infantil' in exc.value.message
+
+
+def test_child_rejected_when_kids_menu_not_offered(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    event.kids_menu_price = None
+    db.session.commit()
+    with pytest.raises(DinnerError) as exc:
+        reservations.create('magnolia', kids_body(event))
+    assert exc.value.status == 400
+
+
+def test_child_guest_dict_shows_kids_menu(fake_mp):
+    event = make_event(kids_menu_price='25000')
+    reservation = reservations.create('magnolia', kids_body(event))
+    kid = reservations.guest_dict(reservation.guests[1])
+    assert kid['is_child'] is True
+    assert kid['starter'] == 'Menú infantil'
+    assert kid['main'] == 'Milanesa con papas'
