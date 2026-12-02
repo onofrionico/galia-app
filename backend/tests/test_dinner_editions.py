@@ -95,3 +95,35 @@ def test_old_reservation_status_still_works(fake_mp):
     assert found.id == old.id
     assert reservations.public_dict(found)['event_date'] == '2026-12-11'
     assert found.total == Decimal('125000')
+
+
+def test_public_event_resolves_current_edition(fake_mp, monkeypatch):
+    from flask import current_app
+    make_event()
+    _second()
+    client = current_app.test_client()
+    _today(monkeypatch, date(2026, 12, 12))
+    data = client.get('/api/public/dinner/magnolia').get_json()
+    assert data['event_date'] == '2027-01-15' and data['upcoming'] is True
+    _today(monkeypatch, date(2027, 2, 1))
+    data = client.get('/api/public/dinner/magnolia').get_json()
+    assert data['upcoming'] is False and data['reservations_open'] is False
+
+
+def test_admin_editions_list_and_create(fake_mp):
+    from flask import current_app
+    from dinner_helpers import auth_headers
+    make_event()
+    client = current_app.test_client()
+    admin = auth_headers(client, make_user('admin@test.com', role='admin'))
+    url = '/api/v1/dinner/series/magnolia/editions'
+    response = client.post(url, json={'event_date': '2027-01-15'}, headers=admin)
+    assert response.status_code == 201
+    assert response.get_json()['slug'] == 'magnolia-2027-01-15'
+    assert response.get_json()['series'] == 'magnolia'
+    assert client.post(url, json={'event_date': '2027-01-15'}, headers=admin).status_code == 400
+    rows = client.get(url, headers=admin).get_json()
+    assert [(r['slug'], r['is_current']) for r in rows] == [('magnolia', True), ('magnolia-2027-01-15', False)]
+    employee = auth_headers(client, make_user('emp@test.com'))
+    assert client.get(url, headers=employee).status_code == 403
+    assert client.post(url, json={'event_date': '2027-02-15'}, headers=employee).status_code == 403

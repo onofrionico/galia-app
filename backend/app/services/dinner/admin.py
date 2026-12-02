@@ -54,7 +54,7 @@ def summary(event, now=None):
 def event_detail(event):
     capacity.expire_holds(event)
     db.session.commit()
-    return {'slug': event.slug, 'name': event.name, 'description': event.description,
+    return {'slug': event.slug, 'series': event.series, 'name': event.name, 'description': event.description,
             'event_date': event.event_date.isoformat(), 'address': event.address,
             'drink_description': event.drink_description, 'includes': event.includes or [],
             'menu_price': float(event.menu_price), 'pairing_price': float(event.pairing_price),

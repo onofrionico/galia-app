@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from flask import current_app
 
@@ -211,3 +213,7 @@ def test_event_date_is_editable(client, admin):
         response = client.put(f'{BASE}/events/magnolia', json={'event_date': bad}, headers=admin)
         assert response.status_code == 400, bad
     assert client.get('/api/public/dinner/magnolia').get_json()['event_date'] == '2026-12-18'
+    make_event(slug='magnolia-2027-01-15', event_date=date(2027, 1, 15))
+    response = client.put(f'{BASE}/events/magnolia', json={'event_date': '2027-01-15'}, headers=admin)
+    assert response.status_code == 400
+    assert response.get_json()['error'] == 'Ya hay una cena ese día'

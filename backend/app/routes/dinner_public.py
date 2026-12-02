@@ -4,7 +4,7 @@ import logging
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import capacity, checkout, reservations
+from app.services.dinner import capacity, checkout, editions, reservations
 from app.services.dinner.errors import DinnerError
 from app.services.mercadopago import MpRejected, MpUnavailable
 from app.services.pos.errors import PosError
@@ -41,22 +41,24 @@ def event_dict(event):
             'pairing_price': float(event.pairing_price), 'deposit_percent': event.deposit_percent,
             'kids_menu_price': float(event.kids_menu_price) if reservations.offers_kids_menu(event) else None,
             'hold_minutes': event.hold_minutes, 'reservations_open': reservations.is_open(event),
+            'upcoming': editions.is_upcoming(event),
             'options': options, 'availability': capacity.availability(event)}
 
 
-@bp.route('/<slug>', methods=['GET'])
+@bp.route('/<series>', methods=['GET'])
 @rate_limit(60)
-def event_info(slug):
-    event = reservations.get_event(slug)
+def event_info(series):
+    """La edición actual de la serie: la próxima cena, o la última si ya pasaron todas."""
+    event = editions.current_edition(series)
     capacity.expire_holds(event)
     db.session.commit()
     return jsonify(event_dict(event))
 
 
-@bp.route('/<slug>/reservations', methods=['POST'])
+@bp.route('/<series>/reservations', methods=['POST'])
 @rate_limit(10)
-def create_reservation(slug):
-    reservation = reservations.create(slug, _body())
+def create_reservation(series):
+    reservation = reservations.create(series, _body())
     return jsonify({'code': reservation.code, 'init_point': reservation.init_point,
                     'reservation': reservations.public_dict(reservation)}), 201
 
