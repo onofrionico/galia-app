@@ -1,10 +1,10 @@
 """Pantalla interna de la cena: resumen, cocina, reservas, cancelaciones, menú y apertura. Todo cambio queda en el historial."""
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from app.extensions import db
 from app.models.dinner import OPTION_COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
-from app.services.dinner import capacity, emails, reservations
+from app.services.dinner import capacity, editions, emails, reservations
 from app.services.dinner.errors import DinnerError
 
 EDITABLE_TEXT = {'description': None, 'drink_description': 255, 'address': 255}
@@ -179,14 +179,6 @@ def _close_at(value):
         raise DinnerError('La fecha de cierre es inválida')
 
 
-def _event_date(value):
-    """Día de la cena en formato AAAA-MM-DD: obligatorio, se muestra en la landing y en los mails."""
-    try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError):
-        raise DinnerError('La fecha de la cena es inválida')
-
-
 def _price(value):
     """Precio opcional: vacío lo saca (no se ofrece), si no tiene que ser un número mayor a cero."""
     if value in (None, ''):
@@ -210,7 +202,8 @@ def update_event(user, event, body):
                 changes[field] = value
                 setattr(event, field, value)
     if 'event_date' in body:
-        value = _event_date(body.get('event_date'))
+        value = editions.parse_event_date(body.get('event_date'))
+        editions.check_date_free(event.series, value, exclude_id=event.id)
         if value != event.event_date:
             changes['event_date'] = value.isoformat()
             event.event_date = value
