@@ -127,3 +127,58 @@ def test_admin_editions_list_and_create(fake_mp):
     employee = auth_headers(client, make_user('emp@test.com'))
     assert client.get(url, headers=employee).status_code == 403
     assert client.post(url, json={'event_date': '2027-02-15'}, headers=employee).status_code == 403
+
+
+def _admin_user():
+    return make_user('admin@galia.test', role='admin')
+
+
+def test_create_edition_must_be_after_last(pos_app):
+    make_event()
+    with pytest.raises(DinnerError) as exc:
+        editions.create_edition(_admin_user(), 'magnolia', {'event_date': '2026-12-05'})
+    assert exc.value.message == 'La nueva fecha tiene que ser posterior a la última cena'
+
+
+def test_move_date_cannot_cross_other_edition_or_go_past(pos_app):
+    from app.services.dinner import admin
+    user = _admin_user()
+    first = make_event()
+    second = _second()
+    with pytest.raises(DinnerError) as exc:
+        admin.update_event(user, second, {'event_date': '2026-12-05'})
+    assert exc.value.message == 'No se puede pasar la cena antes o después de otra fecha'
+    with pytest.raises(DinnerError) as exc:
+        admin.update_event(user, first, {'event_date': '2026-12-01'})
+    assert exc.value.message == 'La fecha no puede ser pasada'
+    assert admin.update_event(user, second, {'event_date': '2027-01-20'}).event_date == date(2027, 1, 20)
+    # Guardar los demás datos de una edición pasada reenvía su fecha sin cambios: no se rechaza.
+    assert admin.update_event(user, first, {'event_date': '2026-12-11', 'address': 'Galia'}).address == 'Galia'
+
+
+def test_slug_taken_gets_suffix(pos_app):
+    from app.services.dinner import admin
+    user = _admin_user()
+    make_event()
+    moved = editions.create_edition(user, 'magnolia', {'event_date': '2027-01-15'})
+    admin.update_event(user, moved, {'event_date': '2027-01-10'})
+    again = editions.create_edition(user, 'magnolia', {'event_date': '2027-01-15'})
+    assert again.slug == 'magnolia-2027-01-15-2'
+
+
+def test_duplicate_date_race_is_a_clean_error(pos_app, monkeypatch):
+    user = _admin_user()
+    make_event()
+    editions.create_edition(user, 'magnolia', {'event_date': '2027-01-15'})
+    monkeypatch.setattr(editions, 'check_date_free', lambda *a, **k: None)  # como si dos pedidos pasaran juntos
+    monkeypatch.setattr(editions, '_check_after_last', lambda *a, **k: None)
+    with pytest.raises(DinnerError) as exc:
+        editions.create_edition(user, 'magnolia', {'event_date': '2027-01-15'})
+    assert exc.value.message == 'Ya hay una cena ese día'
+
+
+def test_today_is_the_business_day():
+    # 02:30 UTC del 12/12 son las 23:30 del 11/12; a las 05:00 de Argentina sigue siendo la noche de la cena.
+    assert editions.business_today(datetime(2026, 12, 12, 2, 30)) == date(2026, 12, 11)
+    assert editions.business_today(datetime(2026, 12, 12, 8, 0)) == date(2026, 12, 11)
+    assert editions.business_today(datetime(2026, 12, 12, 10, 0)) == date(2026, 12, 12)

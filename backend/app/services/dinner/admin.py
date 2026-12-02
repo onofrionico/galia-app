@@ -2,6 +2,8 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+from sqlalchemy.exc import IntegrityError
+
 from app.extensions import db
 from app.models.dinner import OPTION_COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
 from app.services.dinner import capacity, editions, emails, reservations
@@ -203,7 +205,7 @@ def update_event(user, event, body):
                 setattr(event, field, value)
     if 'event_date' in body:
         value = editions.parse_event_date(body.get('event_date'))
-        editions.check_date_free(event.series, value, exclude_id=event.id)
+        editions.check_move(event, value)
         if value != event.event_date:
             changes['event_date'] = value.isoformat()
             event.event_date = value
@@ -228,7 +230,11 @@ def update_event(user, event, body):
         event.updated_at = datetime.utcnow()
         event.updated_by = user.id
         _log(event, user, 'event_updated', **changes)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:  # dos ediciones movidas al mismo día a la vez: lo frena el índice único
+        db.session.rollback()
+        raise DinnerError('Ya hay una cena ese día')
     return event
 
 
