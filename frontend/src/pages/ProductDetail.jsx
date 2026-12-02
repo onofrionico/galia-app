@@ -18,8 +18,10 @@ import {
   isFudoLocked,
   variantFudoStatus,
 } from '../utils/fudoLock'
+import { useCutover } from '@/pos/hooks/useCutover'
 
 const ProductDetail = () => {
+  const { catalog_in_galia: catalogInGalia } = useCutover()
   const { id } = useParams()
   const navigate = useNavigate()
   const { hasModuleAccess } = useAuth()
@@ -483,7 +485,7 @@ const ProductDetail = () => {
                           )}
                         </td>
                         <td className="px-4 py-2">
-                          {linked ? (
+                          {linked && !catalogInGalia ? (
                             <span title={FUDO_LOCK_HINT}>${variant.price}</span>
                           ) : (
                             <EditableNumberInput
