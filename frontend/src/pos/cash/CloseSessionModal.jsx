@@ -92,15 +92,9 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
       ? `${fudoWarning} (${session.summary.fudo_synced_at ? syncLabel(session.summary.fudo_synced_at).replace('Fudo actualizado a las', 'última actualización') : 'sin actualizar'})`
       : syncLabel(session.summary.fudo_synced_at)
   const validation = closeValidation(methods, texts, note)
-
-  if (session.summary.open_sales > 0) {
-    return (
-      <Modal title="Cerrar caja" onClose={onClose} size="sm"
-        footer={<Link to="/pos" className={btn('primary', 'w-full')}>Ir al plano</Link>}>
-        <p>Hay {session.summary.open_sales} ventas abiertas. Cobralas o anulalas antes de cerrar.</p>
-      </Modal>
-    )
-  }
+  // Con ventas abiertas se puede contar y ver la diferencia (control parcial en el cambio de turno),
+  // pero no confirmar el cierre: el backend también lo rechaza.
+  const openSales = session.summary.open_sales
 
   const setText = (id, value) => setTexts((current) => ({ ...current, [id]: value }))
   const onKey = (key) => {
@@ -153,10 +147,17 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
         </div>
         <div>
           <NumericKeypad onKey={onKey} />
-          <button type="button" className={btn('primary', 'mt-3 w-full text-lg')} disabled={busy || !reread || refreshing || !validation.ok}
+          <button type="button" className={btn('primary', 'mt-3 w-full text-lg')}
+            disabled={busy || !reread || refreshing || !validation.ok || openSales > 0}
             onClick={submit}>
             Confirmar cierre
           </button>
+          {openSales > 0 && (
+            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              Hay {openSales} {openSales === 1 ? 'venta abierta' : 'ventas abiertas'}: podés contar y ver la diferencia,
+              pero para cerrar la caja cobralas o anulalas. <Link to="/pos" className="underline">Ir al plano</Link>
+            </p>
+          )}
         </div>
       </div>
     </Modal>
