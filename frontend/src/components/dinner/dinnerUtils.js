@@ -30,9 +30,10 @@ export function guestNotes(guest) {
 
 export const dinnerKeys = {
   all: ['dinner'],
-  event: ['dinner', 'event'],
-  kitchen: (slotId) => ['dinner', 'kitchen', slotId ?? 'all'],
-  reservations: (filters) => ['dinner', 'reservations', filters],
+  editions: ['dinner', 'editions'],
+  event: (slug) => ['dinner', 'event', slug],
+  kitchen: (slug, slotId) => ['dinner', 'kitchen', slug, slotId ?? 'all'],
+  reservations: (slug, filters) => ['dinner', 'reservations', slug, filters],
 }
 
 // Mutación que invalida todo lo de la cena y devuelve el error como texto.
@@ -43,4 +44,13 @@ export function useDinnerMutation(fn) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dinnerKeys.all }),
   })
   return { ...mutation, errorText: mutation.error ? errorMessage(mutation.error) : '' }
+}
+
+const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+
+// "vie 11/12 · actual": la fecha viene como AAAA-MM-DD y se arma local para no correrla por la zona horaria.
+export function editionLabel(edition) {
+  const [y, m, d] = edition.event_date.split('-').map(Number)
+  const day = DAYS[new Date(y, m - 1, d).getDay()]
+  return `${day} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}${edition.is_current ? ' · actual' : ''}`
 }

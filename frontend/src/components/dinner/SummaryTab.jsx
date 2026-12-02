@@ -13,7 +13,7 @@ function Counter({ label, value }) {
 }
 
 export default function SummaryTab({ event }) {
-  const toggle = useDinnerMutation((open) => dinnerService.updateEvent({ reservations_open: open }))
+  const toggle = useDinnerMutation((open) => dinnerService.updateEvent(event.slug, { reservations_open: open }))
   const { summary } = event
   return (
     <div className="space-y-4">

@@ -29,10 +29,10 @@ function OptionRow({ option }) {
   )
 }
 
-function NewOption({ course }) {
+function NewOption({ course, event }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const create = useDinnerMutation(() => dinnerService.createOption({ course, name, description }))
+  const create = useDinnerMutation(() => dinnerService.createOption(event.slug, { course, name, description }))
   return (
     <div className="space-y-2 pt-3">
       <div className="flex flex-wrap gap-2">
@@ -50,7 +50,7 @@ function NewOption({ course }) {
 function KidsMenuPrice({ event }) {
   const [price, setPrice] = useState('')
   useEffect(() => { setPrice(event.kids_menu_price ?? '') }, [event.kids_menu_price])
-  const save = useDinnerMutation(() => dinnerService.updateEvent({ kids_menu_price: price === '' ? null : Number(price) }))
+  const save = useDinnerMutation(() => dinnerService.updateEvent(event.slug, { kids_menu_price: price === '' ? null : Number(price) }))
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-end gap-2">
@@ -72,7 +72,7 @@ function EventTexts({ event }) {
   useEffect(() => {
     setFields({ event_date: event.event_date ?? '', description: event.description ?? '', drink_description: event.drink_description ?? '', address: event.address ?? '' })
   }, [event.event_date, event.description, event.drink_description, event.address])
-  const save = useDinnerMutation(() => dinnerService.updateEvent(fields))
+  const save = useDinnerMutation(() => dinnerService.updateEvent(event.slug, fields))
   const set = (key) => (e) => setFields({ ...fields, [key]: e.target.value })
   return (
     <div className="space-y-2 rounded-lg border p-3">
@@ -104,7 +104,7 @@ export default function MenuTab({ event }) {
           <ul className="divide-y">
             {event.options.filter((o) => o.course === course).map((option) => <OptionRow key={option.id} option={option} />)}
           </ul>
-          <NewOption course={course} />
+          <NewOption course={course} event={event} />
           {course === 'infantil' && <div className="mt-3 border-t pt-3"><KidsMenuPrice event={event} /></div>}
         </div>
       ))}

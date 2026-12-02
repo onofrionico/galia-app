@@ -20,7 +20,7 @@ function Counts({ title, rows }) {
 
 export default function KitchenTab({ event }) {
   const [slotId, setSlotId] = useState('')
-  const { data } = useQuery({ queryKey: dinnerKeys.kitchen(slotId), queryFn: () => dinnerService.kitchen(slotId) })
+  const { data } = useQuery({ queryKey: dinnerKeys.kitchen(event.slug, slotId), queryFn: () => dinnerService.kitchen(event.slug, slotId) })
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-sm">Horario
