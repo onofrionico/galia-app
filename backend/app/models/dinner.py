@@ -14,9 +14,12 @@ OPTION_COURSES = COURSES + (KIDS_COURSE,)
 
 class DinnerEvent(db.Model):
     __tablename__ = 'dinner_events'
+    __table_args__ = (db.UniqueConstraint('series', 'event_date', name='uq_dinner_events_series_date'),)
 
     id = db.Column(db.Integer, primary_key=True)
     slug = db.Column(db.String(40), nullable=False, unique=True)
+    # Cada fecha es una edición; las de una misma serie comparten la landing (/magnolia muestra la próxima).
+    series = db.Column(db.String(40), nullable=False, index=True)
     name = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text, nullable=True)
     event_date = db.Column(db.Date, nullable=False)

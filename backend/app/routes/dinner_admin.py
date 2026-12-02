@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import admin, reservations
+from app.services.dinner import admin, editions, reservations
 from app.services.pos.errors import PosError
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -29,6 +29,18 @@ def _guard(f):
 def _slot_arg():
     value = request.args.get('slot_id')
     return int(value) if value and value.isdigit() else None
+
+
+@bp.route('/series/<series>/editions', methods=['GET'])
+@_guard
+def list_editions(current_user, series):
+    return jsonify(editions.list_editions(series))
+
+
+@bp.route('/series/<series>/editions', methods=['POST'])
+@_guard
+def create_edition(current_user, series):
+    return jsonify(admin.event_detail(editions.create_edition(current_user, series, _body()))), 201
 
 
 @bp.route('/events/<slug>', methods=['GET'])

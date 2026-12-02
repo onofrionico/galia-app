@@ -11,13 +11,16 @@ SLOT_LABELS = ('20:30', '21:00', '21:30', '22:00')
 
 
 def make_event(capacity=50, slot_capacity=15, menu_price='55000', pairing_price='15000', with_options=True,
-               reservations_open=True, kids_menu_price=None):
+               reservations_open=True, kids_menu_price=None, slug='magnolia', event_date=date(2026, 12, 11),
+               series='magnolia'):
     """La cena con sus 4 horarios y, si `with_options`, 2 entradas y 2 principales activas."""
-    method = PaymentMethod(name='Seña online (Mercado Pago)', kind='other', is_active=False,
-                           invoiced_externally=True, is_mercadopago=False, position=99)
-    db.session.add(method)
-    db.session.flush()
-    event = DinnerEvent(slug='magnolia', name='Magnolia Cocina × Galia', event_date=date(2026, 12, 11),
+    method = PaymentMethod.query.filter_by(name='Seña online (Mercado Pago)').first()
+    if method is None:  # una sola vez aunque se creen varias ediciones
+        method = PaymentMethod(name='Seña online (Mercado Pago)', kind='other', is_active=False,
+                               invoiced_externally=True, is_mercadopago=False, position=99)
+        db.session.add(method)
+        db.session.flush()
+    event = DinnerEvent(slug=slug, series=series, name='Magnolia Cocina × Galia', event_date=event_date,
                         includes=['Bebida', 'Postre (se elige en la cena)', 'Café', 'Agua libre'],
                         menu_price=Decimal(menu_price), pairing_price=Decimal(pairing_price), deposit_percent=50,
                         kids_menu_price=Decimal(kids_menu_price) if kids_menu_price is not None else None,

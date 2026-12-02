@@ -45,3 +45,11 @@ def admin_headers(menu_client):
 @pytest.fixture
 def employee_headers(menu_client):
     return _login_headers(menu_client, 'menu-employee@test.com', 'employee')
+
+
+@pytest.fixture(autouse=True)
+def _dinner_today(monkeypatch):
+    """La cena cierra cuando pasa su fecha: en los tests "hoy" es el 2/12/2026 para no depender del reloj."""
+    from datetime import date
+    from app.services.dinner import editions
+    monkeypatch.setattr(editions, 'today', lambda: date(2026, 12, 2))

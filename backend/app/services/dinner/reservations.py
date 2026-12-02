@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models.dinner import COURSES, KIDS_COURSE, DinnerEvent, DinnerGuest, DinnerReservation
-from app.services.dinner import capacity, checkout, codes, emails, pricing
+from app.services.dinner import capacity, checkout, codes, editions, emails, pricing
 from app.services.dinner.errors import DinnerError
 from app.services.mercadopago import MpRejected, MpUnavailable
 from app.services.pos.errors import PosError
@@ -60,7 +60,8 @@ def offers_kids_menu(event):
 def is_open(event, now=None):
     now = now or datetime.utcnow()
     closed_by_date = event.reservations_close_at is not None and now >= event.reservations_close_at
-    return bool(event.reservations_open) and not closed_by_date and has_menu(event)
+    return (bool(event.reservations_open) and not closed_by_date and editions.is_upcoming(event)
+            and has_menu(event))
 
 
 def _bool(value):
@@ -107,13 +108,14 @@ def _by_request_id(request_id):
     return reservation
 
 
-def create(event_slug, payload):
+def create(series, payload):
+    """Reserva en la edición actual de la serie (la landing nunca reserva en una fecha pasada)."""
     payload = payload if isinstance(payload, dict) else {}
     request_id = _text(payload.get('client_request_id'), 64)
     existing = _by_request_id(request_id)
     if existing is not None:
         return existing
-    event = get_event(event_slug)
+    event = editions.current_edition(series)
     name = _text(payload.get('name'), 120)
     if not name:
         raise DinnerError('Contanos tu nombre')

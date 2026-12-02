@@ -381,6 +381,18 @@ function Closed({ event }) {
   )
 }
 
+// La última cena ya pasó y todavía no hay otra fecha cargada en Galia.
+function NoNextDate() {
+  return (
+    <StateCard dark flowerSpace="top" title="Dos cocinas, una misma mesa"
+      badge={<span className="self-start rounded-full border border-mg-mustard px-3.5 py-1.5 text-[11px] tracking-[1.5px] text-mg-mustard">PRÓXIMAMENTE</span>}
+      flower={<img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-10 -top-10 w-80 rotate-[6deg] opacity-80" />}>
+      <p className="text-[15px] font-light leading-[23px]">Pronto anunciamos la próxima fecha.</p>
+      <p className="rounded-full border-[1.5px] border-mg-cream px-4 py-3 text-center text-[15px]">Seguinos en Instagram para enterarte</p>
+    </StateCard>
+  )
+}
+
 function SoldOut({ event }) {
   return (
     <StateCard flowerSpace="bottom" title="¡Mesa completa!"
@@ -541,6 +553,7 @@ export default function MagnoliaApp() {
   }
   if (loadError) return <Shell><p className="m-5 rounded-2xl bg-white p-4 text-sm" role="alert">{loadError}</p></Shell>
   if (!event) return <Shell><p className="p-10 text-center text-sm text-mg-muted">Cargando…</p></Shell>
+  if (event.upcoming === false) return <Shell event={event}><NoNextDate /></Shell>
   if (!event.reservations_open) return <Shell event={event}><Closed event={event} /></Shell>
   if (event.availability.total_free === 0) return <Shell event={event}><SoldOut event={event} /></Shell>
   return (

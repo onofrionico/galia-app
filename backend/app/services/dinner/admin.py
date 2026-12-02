@@ -2,9 +2,11 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+from sqlalchemy.exc import IntegrityError
+
 from app.extensions import db
 from app.models.dinner import OPTION_COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
-from app.services.dinner import capacity, emails, reservations
+from app.services.dinner import capacity, editions, emails, reservations
 from app.services.dinner.errors import DinnerError
 
 EDITABLE_TEXT = {'description': None, 'drink_description': 255, 'address': 255}
@@ -54,7 +56,7 @@ def summary(event, now=None):
 def event_detail(event):
     capacity.expire_holds(event)
     db.session.commit()
-    return {'slug': event.slug, 'name': event.name, 'description': event.description,
+    return {'slug': event.slug, 'series': event.series, 'name': event.name, 'description': event.description,
             'event_date': event.event_date.isoformat(), 'address': event.address,
             'drink_description': event.drink_description, 'includes': event.includes or [],
             'menu_price': float(event.menu_price), 'pairing_price': float(event.pairing_price),
@@ -201,6 +203,12 @@ def update_event(user, event, body):
             if value != getattr(event, field):
                 changes[field] = value
                 setattr(event, field, value)
+    if 'event_date' in body:
+        value = editions.parse_event_date(body.get('event_date'))
+        editions.check_move(event, value)
+        if value != event.event_date:
+            changes['event_date'] = value.isoformat()
+            event.event_date = value
     if 'reservations_close_at' in body:
         value = _close_at(body.get('reservations_close_at'))
         if value != event.reservations_close_at:
@@ -222,7 +230,11 @@ def update_event(user, event, body):
         event.updated_at = datetime.utcnow()
         event.updated_by = user.id
         _log(event, user, 'event_updated', **changes)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:  # dos ediciones movidas al mismo día a la vez: lo frena el índice único
+        db.session.rollback()
+        raise DinnerError('Ya hay una cena ese día')
     return event
 
 

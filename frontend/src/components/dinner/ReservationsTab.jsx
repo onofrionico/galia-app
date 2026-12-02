@@ -86,7 +86,7 @@ export default function ReservationsTab({ event }) {
   const [status, setStatus] = useState('')
   const [slotId, setSlotId] = useState('')
   const filters = { ...(status ? { status } : {}), ...(slotId ? { slot_id: slotId } : {}) }
-  const { data: rows = [], isLoading } = useQuery({ queryKey: dinnerKeys.reservations(filters), queryFn: () => dinnerService.listReservations(filters) })
+  const { data: rows = [], isLoading } = useQuery({ queryKey: dinnerKeys.reservations(event.slug, filters), queryFn: () => dinnerService.listReservations(event.slug, filters) })
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
