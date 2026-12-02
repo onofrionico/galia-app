@@ -6,7 +6,9 @@ services:
     region: oregon
     plan: starter
     buildCommand: "./build.sh"
-    startCommand: "gunicorn --chdir backend --bind 0.0.0.0:$PORT --timeout 120 --worker-class gthread --threads 4 run:app"
+    # Un solo proceso (el rate limit en memoria cuenta uno solo) con 12 hilos: los pedidos que esperan a
+    # Mercado Pago, Google o el SMTP no traban al POS. El pool de SQLAlchemy (5 + 10) alcanza para 12.
+    startCommand: "gunicorn --chdir backend --bind 0.0.0.0:$PORT --timeout 120 --worker-class gthread --workers 1 --threads 12 run:app"
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0

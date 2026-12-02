@@ -1,18 +1,23 @@
 """API pública de la cena Magnolia (landing /magnolia de la carta). Sin login: nunca expone contactos."""
 import logging
+import re
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import db
 from app.services.dinner import capacity, checkout, reservations
 from app.services.dinner.errors import DinnerError
 from app.services.mercadopago import MpRejected, MpUnavailable
 from app.services.pos.errors import PosError
+from app.utils import rate_limit as limiter
 from app.utils.rate_limit import rate_limit
 
 logger = logging.getLogger(__name__)
 
 bp = Blueprint('dinner_public', __name__, url_prefix='/api/public/dinner')
+
+HOURLY_SCOPE = 'dinner_reservation_hour'
+PAYMENT_ID = re.compile(r'[0-9]{1,20}')
 
 
 def _body():
@@ -56,7 +61,17 @@ def event_info(slug):
 @bp.route('/<slug>/reservations', methods=['POST'])
 @rate_limit(10)
 def create_reservation(slug):
-    reservation = reservations.create(slug, _body())
+    limited = limiter.enabled()
+    per_hour = current_app.config.get('DINNER_RESERVATIONS_PER_IP_HOUR') or 0
+    if limited and per_hour > 0:
+        retry = limiter.retry_after(HOURLY_SCOPE, per_hour, 3600)
+        if retry:
+            return limiter.too_many_requests(retry, 'Hiciste muchas reservas seguidas, probá de nuevo más tarde')
+    max_seats = (current_app.config.get('DINNER_MAX_PENDING_SEATS_PER_IP') or 0) if limited else 0
+    reservation = reservations.create(slug, _body(), client_ip=limiter.client_ip(), max_pending_seats=max_seats)
+    if limited and per_hour > 0:
+        # Cuenta solo las creadas: un formulario con errores no gasta intentos.
+        limiter.register_hit(HOURLY_SCOPE, 3600)
     return jsonify({'code': reservation.code, 'init_point': reservation.init_point,
                     'reservation': reservations.public_dict(reservation)}), 201
 
@@ -76,7 +91,9 @@ def mp_notify():
     topic = str(payload.get('type') or payload.get('topic') or request.args.get('type')
                 or request.args.get('topic') or '')
     payment_id = request.args.get('data.id') or request.args.get('id') or (payload.get('data') or {}).get('id')
-    if topic != 'payment' or not payment_id:
+    payment_id = str(payment_id or '').strip()
+    # Los ids de pago de Mercado Pago son numéricos: cualquier otra cosa no se consulta (ni arma otra URL).
+    if topic != 'payment' or not PAYMENT_ID.fullmatch(payment_id):
         return jsonify({'ok': True}), 200
     try:
         reservations.apply_payment(checkout.client().get_payment(payment_id))

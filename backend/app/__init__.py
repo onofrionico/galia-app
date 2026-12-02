@@ -1,4 +1,4 @@
-from flask import Flask, request
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from app.config import config
 from app.extensions import db, login_manager, bcrypt, migrate, compress
@@ -36,6 +36,16 @@ def create_app(config_name='development'):
         if request.method == 'OPTIONS':
             response = app.make_default_options_response()
             return response
+
+        # Los endpoints públicos (carta, cafecitos, cena) solo reciben JSON chico: cortar antes de leer el cuerpo.
+        if request.path.startswith('/api/public/'):
+            limit = app.config.get('PUBLIC_MAX_CONTENT_LENGTH')
+            if limit and request.content_length is not None and request.content_length > limit:
+                return jsonify({'error': 'El pedido es demasiado grande'}), 413
+
+    @app.errorhandler(413)
+    def too_large(_exc):
+        return jsonify({'error': 'El pedido es demasiado grande'}), 413
 
     @app.after_request
     def log_response_info(response):
