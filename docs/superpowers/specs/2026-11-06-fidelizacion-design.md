@@ -34,6 +34,8 @@ Hoy la fidelización es una tarjeta de sellos de papel (8 cafés = 1 gratis). No
 
 ## 3. Cliente
 
+> **Actualización 2026-12-03:** además de Google, el cliente puede registrarse y entrar con su mail: le mandamos un código de 6 números (vence en 15 minutos, 5 intentos, se guarda solo su hash). En el registro se piden también cumpleaños (opcional) y "¿cómo nos conociste?", que el cliente puede completar después en "Mis datos". Si un cliente entra con Google y ya existía una cuenta con ese mail sin Google, se vinculan. Reportes nuevos: cumpleaños del mes y registros por vía y por canal. Lo de abajo sobre "solo Google" queda reemplazado por esto.
+
 - Se registra **solo**, desde la carta digital (`menu-site`), con **"Entrar con Google"**. De Google se toman nombre, apellido y mail. El teléfono es opcional y lo puede cargar el cliente después.
 - Al registrarse acepta términos y, aparte y opcional, el consentimiento para recibir promociones por mail (casilla sin tildar por defecto). Se guarda fecha de aceptación de cada uno.
 - **Sellos de papel al registrarse:** los pasa un admin del módulo con un ajuste manual (`adjustment`, motivo "sellos de tarjeta de papel"). El barista no carga saldo.

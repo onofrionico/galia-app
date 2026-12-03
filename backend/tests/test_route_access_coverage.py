@@ -16,6 +16,8 @@ PUBLIC_ENDPOINTS = {
     'mercadopago.webhook',
     # Mis cafecitos: el login con Google y la lista pública de premios (el resto exige token de cliente).
     'loyalty_public.google_login',
+    'loyalty_public.email_code',
+    'loyalty_public.email_verify',
     'loyalty_public.rewards',
     # Cena Magnolia: landing pública, consulta por código y aviso de pago de Mercado Pago.
     'dinner_public.event_info',

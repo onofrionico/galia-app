@@ -85,3 +85,26 @@ def registered_vs_unregistered(desde, hasta):
         *in_period, Sale.id.in_(registered_ids)).one()
     return {'registered': _group(reg_total, reg_count),
             'unregistered': _group(float(all_total or 0) - float(reg_total or 0), all_count - reg_count)}
+
+
+def birthdays(month):
+    """Clientes que cumplen años en ese mes (1-12), ordenados por día."""
+    rows = Customer.query.filter(Customer.birth_date.isnot(None)).all()
+    result = [{'id': c.id, 'full_name': c.full_name, 'day': c.birth_date.day, 'email': c.email, 'phone': c.phone,
+               'promo_opt_in': c.promo_opt_in_at is not None}
+              for c in rows if c.birth_date.month == month]
+    return sorted(result, key=lambda r: (r['day'], r['full_name'], r['id']))
+
+
+def signups(desde, hasta):
+    """Registros del período: cuántos, por qué vía (Google o mail) y cómo nos conocieron."""
+    start, end = _utc_range(desde, hasta)
+    rows = (db.session.query(Customer.signup_method, Customer.referral_source, func.count(Customer.id))
+            .filter(Customer.created_at >= start, Customer.created_at < end)
+            .group_by(Customer.signup_method, Customer.referral_source).all())
+    by_method, by_source = {}, {}
+    for method, source, count in rows:
+        by_method[method] = by_method.get(method, 0) + count
+        key = source or 'sin_dato'
+        by_source[key] = by_source.get(key, 0) + count
+    return {'total': sum(by_method.values()), 'by_method': by_method, 'by_source': by_source}

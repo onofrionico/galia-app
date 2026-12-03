@@ -41,6 +41,8 @@ const loyaltyService = {
   inactiveReport: () => report('inactive'),
   redemptionsReport: (range) => report('redemptions', range),
   salesComparisonReport: (range) => report('sales-comparison', range),
+  signupsReport: (range) => report('signups', range),
+  birthdaysReport: (month) => data(api.get(`${ADMIN}/reports/birthdays`, { params: { month } })),
 }
 
 export default loyaltyService

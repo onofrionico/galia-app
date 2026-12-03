@@ -24,7 +24,8 @@ class Customer(db.Model):
     __tablename__ = 'customers'
 
     id = db.Column(db.Integer, primary_key=True)
-    google_sub = db.Column(db.String(255), unique=True, nullable=False)
+    # Nulo para quien se registró con su mail (código por correo) en vez de Google.
+    google_sub = db.Column(db.String(255), unique=True, nullable=True)
     email = db.Column(db.String(255), nullable=True, index=True)
     first_name = db.Column(db.String(100), nullable=True)
     last_name = db.Column(db.String(100), nullable=True)
@@ -33,6 +34,9 @@ class Customer(db.Model):
     qr_token = db.Column(db.String(64), unique=True, nullable=False, default=new_qr_token)
     terms_accepted_at = db.Column(db.DateTime, nullable=False)
     promo_opt_in_at = db.Column(db.DateTime, nullable=True)
+    birth_date = db.Column(db.Date, nullable=True)
+    referral_source = db.Column(db.String(30), nullable=True)
+    signup_method = db.Column(db.String(10), nullable=False, default='google')
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -51,6 +55,23 @@ def _customer_search_text(_mapper, _connection, target):
     target.refresh_search_text()
     if not target.qr_token:
         target.qr_token = new_qr_token()
+
+
+REFERRAL_SOURCES = ('instagram', 'recomendacion', 'paso_por_la_puerta', 'google', 'otro')
+SIGNUP_METHODS = ('google', 'email')
+
+
+class CustomerLoginCode(db.Model):
+    """Código de 6 dígitos que mandamos por mail para entrar sin Google. Se guarda solo su hash."""
+    __tablename__ = 'customer_login_codes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), nullable=False, index=True)
+    code_hash = db.Column(db.String(64), nullable=False)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
 
 class Reward(db.Model):

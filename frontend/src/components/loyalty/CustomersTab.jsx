@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import loyaltyService from '../../services/loyaltyService'
-import { ErrorText, button, dateTime, input, kindLabel, loyaltyKeys, useLoyaltyMutation } from './shared'
+import { ErrorText, REFERRAL_LABELS, button, dateTime, input, kindLabel, loyaltyKeys, useLoyaltyMutation } from './shared'
 
 function CustomerDetail({ id, onBack }) {
   const { data: customer } = useQuery({ queryKey: loyaltyKeys.customer(id), queryFn: () => loyaltyService.getCustomer(id) })
@@ -19,6 +19,11 @@ function CustomerDetail({ id, onBack }) {
         <p className="text-sm text-gray-600">{[customer.email, customer.phone].filter(Boolean).join(' · ')}</p>
         <p className="mt-1 text-2xl font-bold text-galia-plum">{customer.balance} ☕</p>
         <p className="text-xs text-gray-500">Promociones por mail: {customer.promo_opt_in ? 'sí' : 'no'}</p>
+        <p className="text-xs text-gray-500">
+          Cumpleaños: {customer.birth_date ? customer.birth_date.split('-').reverse().join('/') : '—'}
+          {' · '}Nos conoció por: {REFERRAL_LABELS[customer.referral_source] ?? '—'}
+          {' · '}Se registró con {customer.signup_method === 'email' ? 'mail' : 'Google'}
+        </p>
       </div>
       <form className="rounded-lg border p-3" onSubmit={(e) => { e.preventDefault(); adjust.mutate() }}>
         <p className="mb-2 font-medium">Ajustar cafecitos</p>

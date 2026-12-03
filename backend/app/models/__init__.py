@@ -39,7 +39,7 @@ from app.models.pos import (Salon, PosTable, ModifierGroup, ModifierOption, Prod
 from app.models.fiscal import ArcaToken, FiscalCustomer, FiscalSettings, Invoice, InvoicePayment
 from app.models.mercadopago import MpFetchDay, MpMovement, MpPointOrder, MpReconciliation, MpSettings
 from app.models.operation_settings import FudoImportMonth, OperationSettings
-from app.models.loyalty import Customer, LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings, Reward
+from app.models.loyalty import Customer, CustomerLoginCode, LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings, Reward
 from app.models.vouchers import Voucher, VoucherBatch, VoucherChangeLog
 
 __all__ = [

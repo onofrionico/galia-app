@@ -37,3 +37,9 @@ export const kindLabel = {
 }
 
 export const dateTime = (iso) => (iso ? new Date(`${iso}Z`).toLocaleString('es-AR') : '—')
+
+// "¿Cómo nos conociste?" del registro en Mis cafecitos.
+export const REFERRAL_LABELS = {
+  instagram: 'Instagram', recomendacion: 'Recomendación', paso_por_la_puerta: 'Pasó por la puerta',
+  google: 'Google / Maps', otro: 'Otro', sin_dato: 'Sin dato',
+}
