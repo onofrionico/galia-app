@@ -98,5 +98,6 @@ def test_sale_dict_carries_invoice_summary(ctx):
     assert sale_to_dict(sale)['invoice'] is None
     invoice = invoice_service.issue(user, sale.id, None)
     summary = sale_to_dict(sale)['invoice']
-    assert summary == {'id': invoice.id, 'label': invoice.label, 'status': 'authorized', 'is_active': True}
+    assert summary == {'id': invoice.id, 'label': invoice.label, 'status': 'authorized', 'is_active': True,
+                       'emitter_name': 'Galia Café'}
     assert 'invoice' not in sale_to_dict(sale, include_items=False)

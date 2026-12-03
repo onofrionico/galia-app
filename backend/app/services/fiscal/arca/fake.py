@@ -8,9 +8,12 @@ from app.services.fiscal.arca.wsfe import CaeResult
 
 
 class FakeArca:
-    issued = {}  # (pos, type) -> {number: {'cae', 'cae_due', 'total', 'doc_type', 'doc_number'}}
+    issued = {}  # (cuit, pos, type) -> {number: {'cae', 'cae_due', 'total', 'doc_type', 'doc_number'}}
     mode = 'approve'  # approve | reject | timeout | timeout_after_issue
     _lock = threading.Lock()
+
+    def __init__(self, cuit=None):
+        self.cuit = cuit  # cada razón social numera por su lado
 
     @classmethod
     def reset(cls, mode='approve'):
@@ -23,7 +26,7 @@ class FakeArca:
 
     def last_authorized(self, pos, voucher_type):
         with self._lock:
-            return max(self.issued.get((pos, voucher_type), {}) or [0])
+            return max(self.issued.get((self.cuit, pos, voucher_type), {}) or [0])
 
     def request_cae(self, pos, voucher_type, detail):
         mode = type(self).mode
@@ -33,7 +36,7 @@ class FakeArca:
             return CaeResult('R', None, None, [{'code': 10015, 'msg': 'Documento del receptor inválido'}], [])
         number = detail['CbteDesde']
         with self._lock:
-            book = type(self).issued.setdefault((pos, voucher_type), {})
+            book = type(self).issued.setdefault((self.cuit, pos, voucher_type), {})
             if number != max(book or [0]) + 1:
                 return CaeResult('R', None, None, [{'code': 10016, 'msg': 'Número no correlativo'}], [])
             cae = f'7{pos:04d}{voucher_type:02d}{number:07d}'
@@ -46,5 +49,5 @@ class FakeArca:
 
     def query(self, voucher_type, pos, number):
         with self._lock:
-            found = self.issued.get((pos, voucher_type), {}).get(number)
+            found = self.issued.get((self.cuit, pos, voucher_type), {}).get(number)
             return dict(found) if found else None

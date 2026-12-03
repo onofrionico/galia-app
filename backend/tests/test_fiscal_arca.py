@@ -54,8 +54,8 @@ def test_credentials_are_cached_until_near_expiry(pos_app):
 
 def test_already_authenticated_reuses_the_stored_ticket(pos_app):
     settings = configure_fiscal()
-    db_token = ArcaToken(service='wsfe', environment='homologacion', token='VIGENTE', sign='S',
-                         expires_at=datetime.utcnow() + timedelta(minutes=5))
+    db_token = ArcaToken(emitter_id=settings.id, service='wsfe', environment='homologacion', token='VIGENTE',
+                         sign='S', expires_at=datetime.utcnow() + timedelta(minutes=5))
     from app.extensions import db
     db.session.add(db_token)
     db.session.commit()

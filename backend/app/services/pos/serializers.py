@@ -97,5 +97,7 @@ def sale_to_dict(sale, include_items=True):
         data['discounts'] = [discount_to_dict(d) for d in sale.discounts]
         data['payments'] = [payment_to_dict(p) for p in sale.payments]
         data['invoice'] = guard.sale_invoice_summary(sale.id)
+        data['invoices'] = guard.sale_invoices_summary(sale.id)
+        data['invoice_remaining'] = guard.has_uninvoiced_payments(sale)
         data['point_order'] = mp_summary.active_point_order(sale.id)
     return data

@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.extensions import db
-from app.services.fiscal import invoice_service
+from app.services.fiscal import billing, invoice_service
 from app.services.fiscal import settings as fiscal_settings
 from app.services.pos.errors import PosError, bad_request
 from app.utils.decorators import admin_required, module_required
@@ -78,7 +78,8 @@ def preview(current_user, sale_id):
 @token_required
 @module_required('POS')
 def issue(current_user, sale_id):
-    return _issued(lambda: invoice_service.issue(current_user, sale_id, _body().get('customer')))
+    body = _body()
+    return _issued(lambda: invoice_service.issue(current_user, sale_id, body.get('customer'), body.get('emitter_id')))
 
 
 @bp.route('/sales/<int:sale_id>/invoices', methods=['GET'])
@@ -118,7 +119,8 @@ def list_invoices(current_user):
         if not page.isdigit() or int(page) < 1:
             raise bad_request('La página es inválida')
         return invoice_service.list_invoices(_date_arg('from'), _date_arg('to'), request.args.get('kind'),
-                                             request.args.get('status'), int(page))
+                                             request.args.get('status'), int(page),
+                                             request.args.get('emitter_id') or None)
     return _run(action)
 
 
@@ -186,3 +188,127 @@ def save_certificate(current_user, environment):
 @admin_required
 def test_connection(current_user):
     return _run(invoice_service.test_connection)
+
+
+# Razones sociales (varias). Las rutas /settings de arriba trabajan sobre la predeterminada.
+
+def _emitter_dict(emitter):
+    return fiscal_settings.settings_to_dict(emitter)
+
+
+@bp.route('/emitters', methods=['GET'])
+@token_required
+@admin_required
+def list_emitters(current_user):
+    return _run(lambda: {'emitters': [_emitter_dict(e) for e in fiscal_settings.list_emitters()]})
+
+
+@bp.route('/emitters', methods=['POST'])
+@token_required
+@admin_required
+def create_emitter(current_user):
+    def action():
+        emitter = fiscal_settings.create_emitter(_body())
+        db.session.commit()
+        return _emitter_dict(emitter), 201
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>', methods=['GET'])
+@token_required
+@admin_required
+def get_emitter(current_user, emitter_id):
+    return _run(lambda: _emitter_dict(fiscal_settings.get_emitter(emitter_id)))
+
+
+@bp.route('/emitters/<int:emitter_id>', methods=['PUT'])
+@token_required
+@admin_required
+def update_emitter(current_user, emitter_id):
+    def action():
+        emitter = fiscal_settings.update_settings(_body(), fiscal_settings.get_emitter(emitter_id))
+        db.session.commit()
+        return _emitter_dict(emitter)
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>', methods=['DELETE'])
+@token_required
+@admin_required
+def delete_emitter(current_user, emitter_id):
+    def action():
+        fiscal_settings.delete_emitter(fiscal_settings.get_emitter(emitter_id))
+        db.session.commit()
+        return {'ok': True}
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>/default', methods=['POST'])
+@token_required
+@admin_required
+def set_default_emitter(current_user, emitter_id):
+    def action():
+        emitter = fiscal_settings.set_default(fiscal_settings.get_emitter(emitter_id))
+        db.session.commit()
+        return _emitter_dict(emitter)
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>/<environment>/csr', methods=['POST'])
+@token_required
+@admin_required
+def emitter_csr(current_user, emitter_id, environment):
+    def action():
+        csr = fiscal_settings.generate_csr(fiscal_settings.get_emitter(emitter_id), environment)
+        db.session.commit()
+        return {'csr': csr}
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>/<environment>/certificate', methods=['PUT'])
+@token_required
+@admin_required
+def emitter_certificate(current_user, emitter_id, environment):
+    def action():
+        emitter = fiscal_settings.get_emitter(emitter_id)
+        fiscal_settings.save_certificate(emitter, environment, _body().get('certificate'))
+        db.session.commit()
+        return _emitter_dict(emitter)
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>/test', methods=['POST'])
+@token_required
+@admin_required
+def emitter_test(current_user, emitter_id):
+    return _run(lambda: invoice_service.test_connection(emitter_id))
+
+
+@bp.route('/routing', methods=['GET'])
+@token_required
+@admin_required
+def get_routing(current_user):
+    return _run(fiscal_settings.routing)
+
+
+@bp.route('/routing', methods=['PUT'])
+@token_required
+@admin_required
+def put_routing(current_user):
+    def action():
+        data = fiscal_settings.update_routing(_body())
+        db.session.commit()
+        return data
+    return _run(action)
+
+
+@bp.route('/billing', methods=['GET'])
+@token_required
+@admin_required
+def billing_overview(current_user):
+    def action():
+        year = request.args.get('year')
+        if year is not None and (not year.isdigit() or not 2000 <= int(year) <= 2100):
+            raise bad_request('El año es inválido')
+        return billing.overview(int(year) if year else None)
+    return _run(action)

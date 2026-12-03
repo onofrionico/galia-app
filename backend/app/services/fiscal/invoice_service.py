@@ -1,6 +1,9 @@
 """Comprobantes ARCA: vista previa, emisión en dos fases, resolución de pendientes, nota de crédito, listado.
 
-Fase 1 (transacción con la fila de fiscal_settings bloqueada): valida, resuelve pendientes viejos, toma el
+Cada pago se factura con la razón social de su medio de pago (o la predeterminada): si una venta tiene pagos
+que van a distintas razones sociales, lleva una factura por cada una.
+
+Fase 1 (transacción con la fila de la razón social bloqueada): valida, resuelve pendientes viejos, toma el
 próximo número de ARCA y guarda el comprobante 'pending'. Fase 2 (sin transacción abierta): pide el CAE.
 Si la respuesta no llega, el comprobante queda 'pending' y se resuelve consultando a ARCA (nunca a ciegas).
 """
@@ -10,16 +13,17 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 from app.extensions import db
-from app.models import FiscalCustomer, Invoice, InvoicePayment, PaymentMethod
+from app.models import FiscalCustomer, FiscalSettings, Invoice, InvoicePayment, PaymentMethod
 from app.models.fiscal import VOUCHER_TYPES
 from app.models.pos import PosSale
-from app.services.fiscal import amounts, arca, receivers
+from app.services.fiscal import amounts, arca, billing, receivers
 from app.services.fiscal import settings as fiscal_settings
 from app.services.fiscal.arca import ArcaRejected, ArcaUnavailable, wsfe
 from app.services.fiscal.invoice_documents import invoice_document
 from app.services.pos import print_documents, print_service
 from app.services.pos.common import load_sale, now, parse_id, require_module
 from app.services.pos.errors import PosError, not_found
+from app.services.pos.pricing import ZERO, money
 from app.utils.timezone_utils import get_current_date_argentina
 
 logger = logging.getLogger(__name__)
@@ -38,40 +42,90 @@ def _authorized_credit_note(invoice):
     return Invoice.query.filter_by(related_invoice_id=invoice.id, status='authorized').first()
 
 
+def active_invoices(sale_id):
+    """Facturas autorizadas de la venta sin nota de crédito autorizada (como máximo una por razón social)."""
+    return [invoice for invoice in Invoice.query.filter_by(sale_id=sale_id, kind='invoice', status='authorized')
+            .order_by(Invoice.id) if _authorized_credit_note(invoice) is None]
+
+
 def active_invoice(sale_id):
-    """Factura autorizada de la venta sin nota de crédito autorizada (como máximo una)."""
-    for invoice in Invoice.query.filter_by(sale_id=sale_id, kind='invoice', status='authorized') \
-            .order_by(Invoice.id.desc()):
-        if _authorized_credit_note(invoice) is None:
-            return invoice
-    return None
+    found = active_invoices(sale_id)
+    return found[0] if found else None
 
 
 def pending_invoice(sale_id):
     return Invoice.query.filter_by(sale_id=sale_id, status='pending').order_by(Invoice.id.desc()).first()
 
 
-def preview(sale_id):
-    sale = load_sale(parse_id(sale_id, 'La venta'))
-    settings = fiscal_settings.get_settings()
-    amount = amounts.invoiceable_amount(sale, _external_ids())
-    mode, lines = amounts.build_lines(sale, amount, print_documents.item_description) if amount else (None, [])
-    condition = settings.iva_condition if settings else 'monotributo'
+def _covered_payment_ids(sale_id):
+    """Pagos de la venta que ya están en una factura vigente o sin confirmar."""
+    covered = set()
+    for invoice in Invoice.query.filter(Invoice.sale_id == sale_id, Invoice.kind == 'invoice',
+                                        Invoice.status.in_(('authorized', 'pending'))):
+        if invoice.status == 'authorized' and _authorized_credit_note(invoice) is not None:
+            continue
+        covered.update(p.payment_id for p in invoice.payments)
+    return covered
+
+
+def invoice_groups(sale):
+    """Pagos por facturar agrupados por razón social, la predeterminada primero: [(razón social | None, pagos)].
+
+    None: no hay ninguna razón social configurada."""
+    external = _external_ids()
+    covered = _covered_payment_ids(sale.id)
+    emitters = {e.id: e for e in FiscalSettings.query.all()}
+    default = next((e for e in emitters.values() if e.is_default), None)
+    methods = {m.id: m for m in PaymentMethod.query.all()}
+    groups = {}
+    for payment in amounts.invoiceable_payments(sale, external):
+        if payment.id in covered:
+            continue
+        emitter = fiscal_settings.resolve_emitter(methods.get(payment.payment_method_id), emitters, default)
+        groups.setdefault(emitter.id if emitter else None, (emitter, []))[1].append(payment)
+    return sorted(groups.values(), key=lambda g: (not (g[0] and g[0].is_default), g[0].id if g[0] else 0))
+
+
+def _group_preview(sale, emitter, payments):
+    amount = money(sum((p.amount for p in payments), ZERO))
+    mode, lines = amounts.build_lines(sale, amount, print_documents.item_description)
+    condition = emitter.iva_condition if emitter else 'monotributo'
     voucher_type = receivers.voucher_type_for(condition, 'consumidor_final')
-    active = active_invoice(sale.id)
+    missing = fiscal_settings.missing(emitter)
+    return {
+        'emitter_id': emitter.id if emitter else None,
+        'emitter_name': emitter.display_name if emitter else None,
+        'amount': f'{amount:.2f}', 'detail_mode': mode, 'lines': lines, 'voucher_type': voucher_type,
+        'letter': VOUCHER_TYPES[voucher_type][1],
+        'payments': [{'id': p.id, 'method_name': p.method_name, 'amount': f'{p.amount:.2f}'} for p in payments],
+        'requires_id_from': (f'{emitter.cf_id_threshold:.2f}'
+                             if emitter and emitter.cf_id_threshold is not None else None),
+        'ready': not missing, 'missing': missing,
+        'environment': emitter.environment if emitter else 'homologacion',
+        'limit_alert': billing.limit_alert(emitter),
+    }
+
+
+def preview(sale_id):
+    """Lo que falta facturar de la venta, una entrada por razón social en 'groups'. Los campos sueltos
+    (letter, ready, lines...) son los del primer grupo."""
+    sale = load_sale(parse_id(sale_id, 'La venta'))
+    groups = [_group_preview(sale, emitter, payments) for emitter, payments in invoice_groups(sale)]
+    active = active_invoices(sale.id)
     pending = pending_invoice(sale.id)
-    missing = fiscal_settings.missing(settings)
+    first = groups[0] if groups else _group_preview(sale, fiscal_settings.get_settings(), [])
+    amount = sum((Decimal(g['amount']) for g in groups), Decimal('0'))
     data = {
         'sale_id': sale.id, 'sale_status': sale.status, 'total': f'{sale.total:.2f}', 'amount': f'{amount:.2f}',
-        'detail_mode': mode, 'lines': lines, 'voucher_type': voucher_type,
-        'letter': VOUCHER_TYPES[voucher_type][1],
-        'requires_id_from': (f'{settings.cf_id_threshold:.2f}'
-                             if settings and settings.cf_id_threshold is not None else None),
-        'ready': not missing, 'missing': missing,
-        'environment': settings.environment if settings else 'homologacion',
-        'active_invoice': invoice_to_dict(active) if active else None,
+        'groups': groups,
+        **{key: first[key] for key in ('detail_mode', 'lines', 'voucher_type', 'letter', 'requires_id_from',
+                                       'ready', 'missing', 'environment')},
+        'active_invoice': invoice_to_dict(active[0]) if active else None,
+        'active_invoices': [invoice_to_dict(i) for i in active],
         'pending_invoice': invoice_to_dict(pending) if pending else None,
     }
+    if not groups:
+        data['detail_mode'], data['lines'] = None, []
     db.session.commit()  # libera el lock de la venta
     return data
 
@@ -98,7 +152,7 @@ def _discriminates_iva(voucher_type):
     return VOUCHER_TYPES[voucher_type][1] != 'C'
 
 
-def _detail_fields(invoice, settings, associated=None):
+def _detail_fields(invoice, associated=None):
     return {'number': invoice.number, 'voucher_date': invoice.voucher_date,
             'doc_type_code': invoice.receiver_doc_type, 'doc_number': invoice.receiver_doc_number,
             'total': invoice.total, 'net': invoice.net, 'iva': invoice.iva, 'iva_rate': invoice.iva_rate,
@@ -138,8 +192,9 @@ def resolve(invoice, gateway):
 def print_invoice(invoice, user, settings=None):
     """Encola la impresión en la impresora de caja. Sin impresora, deja el aviso en `invoice.print_warning`
     (atributo de la instancia, no columna: solo vive en este pedido) y lo devuelve. No hace commit.
-    `user` None (pendiente resuelto durante otra emisión): el trabajo queda a nombre de quien emitió."""
-    settings = settings or fiscal_settings.get_settings()
+    `user` None (pendiente resuelto durante otra emisión): el trabajo queda a nombre de quien emitió.
+    El encabezado es el de la razón social que emitió el comprobante."""
+    settings = settings or invoice.emitter
     printer = print_service.cashier_printer()
     if printer is None:
         invoice.print_warning = 'No hay impresora de caja configurada'
@@ -157,8 +212,9 @@ def print_invoice(invoice, user, settings=None):
 
 
 def _resolve_stale(settings, voucher_type, gateway):
-    pending = Invoice.query.filter_by(environment=settings.environment, point_of_sale=settings.point_of_sale,
-                                      voucher_type=voucher_type, status='pending').all()
+    pending = Invoice.query.filter_by(emitter_id=settings.id, environment=settings.environment,
+                                      point_of_sale=settings.point_of_sale, voucher_type=voucher_type,
+                                      status='pending').all()
     for invoice in pending:
         if invoice.created_at > now() - PENDING_GRACE:
             raise PosError('Hay una factura emitiéndose, probá en unos segundos')
@@ -180,7 +236,8 @@ def _reserve(user, settings, gateway, sale, kind, voucher_type, receiver, mode, 
         discriminated = _discriminates_iva(voucher_type)
         rate = Decimal(settings.default_iva_rate) if discriminated else Decimal('0')
         net, iva = amounts.split_iva(total, rate, discriminated)
-    invoice = Invoice(kind=kind, voucher_type=voucher_type, environment=settings.environment,
+    invoice = Invoice(kind=kind, emitter_id=settings.id, voucher_type=voucher_type,
+                      environment=settings.environment,
                       point_of_sale=settings.point_of_sale, number=number, sale_id=sale.id if sale else None,
                       related_invoice_id=related.id if related else None,
                       customer_id=customer.id if customer else None,
@@ -193,7 +250,7 @@ def _reserve(user, settings, gateway, sale, kind, voucher_type, receiver, mode, 
     if related is not None:
         associated = {'type': related.voucher_type, 'pos': related.point_of_sale, 'number': related.number,
                       'cuit': settings.cuit, 'date': related.voucher_date}
-    invoice.request = wsfe.build_detail(_detail_fields(invoice, settings, associated))
+    invoice.request = wsfe.build_detail(_detail_fields(invoice, associated))
     db.session.add(invoice)
     for payment_id, amount in payments:
         invoice.payments.append(InvoicePayment(payment_id=payment_id, amount=amount))
@@ -226,6 +283,8 @@ def _request_cae(invoice, settings, gateway, user):
         invoice.error = None
         db.session.commit()  # la autorización queda guardada antes de imprimir
         print_invoice(invoice, user, settings)
+        db.session.commit()
+        billing.notify_limits(settings)
     else:
         invoice.status = 'rejected'
         messages = [o['msg'] for o in result.observations] or [e['msg'] for e in result.errors]
@@ -244,28 +303,45 @@ def _gateway_or_error(settings):
         raise PosError(f'ARCA rechazó el acceso: {exc.errors[0]["msg"]}')
 
 
-def issue(user, sale_id, customer_data):
+def _target_emitter(sale, emitter_id):
+    """Razón social a facturar: la pedida o la del primer grupo pendiente (sin lock, para pedir el token)."""
+    if emitter_id is not None:
+        return fiscal_settings.get_emitter(emitter_id)
+    groups = invoice_groups(sale) if sale is not None else []
+    return groups[0][0] if groups else fiscal_settings.get_settings()
+
+
+def _nothing_left(sale, emitter):
+    active = active_invoices(sale.id)
+    if active and not invoice_groups(sale):
+        return PosError(f'La venta ya tiene la {active[0].label}' if len(active) == 1 else
+                        f'La venta ya tiene {len(active)} facturas: {", ".join(i.label for i in active)}')
+    if active or invoice_groups(sale):
+        return PosError(f'No queda nada para facturar con {emitter.display_name}')
+    return PosError('Todo lo cobrado en esta venta lo factura otro sistema')
+
+
+def issue(user, sale_id, customer_data, emitter_id=None):
+    """Factura los pagos de la venta que le tocan a una razón social (sin `emitter_id`, la del primer grupo
+    de invoice_groups). Si la venta tiene pagos para otras razones sociales, se factura cada una aparte."""
     target = db.session.get(PosSale, parse_id(sale_id, 'La venta'))
     if target is not None and target.is_practice:
         raise PosError('En modo práctica no se factura')
-    settings = fiscal_settings.get_settings()
+    settings = _target_emitter(target, emitter_id)
     fiscal_settings.require_ready(settings)
     gateway = _gateway_or_error(settings)  # WSAA antes del lock: el token se guarda con su propio commit
     try:
-        settings = fiscal_settings.get_settings(lock=True)
+        settings = fiscal_settings.get_emitter(settings.id, lock=True)
         sale = load_sale(parse_id(sale_id, 'La venta'))
         if sale.status != 'closed':
             raise PosError('Solo se factura una venta cerrada')
-        active = active_invoice(sale.id)
-        if active is not None:
-            raise PosError(f'La venta ya tiene la {active.label}')
         if pending_invoice(sale.id) is not None:
             raise PosError('Hay una factura sin confirmar en esta venta: verificala antes')
-        external = _external_ids()
-        payments = amounts.invoiceable_payments(sale, external)
-        total = amounts.invoiceable_amount(sale, external)
-        if not total:
-            raise PosError('Todo lo cobrado en esta venta lo factura otro sistema')
+        payments = next((group for emitter, group in invoice_groups(sale)
+                         if emitter is not None and emitter.id == settings.id), None)
+        if not payments:
+            raise _nothing_left(sale, settings)
+        total = money(sum((p.amount for p in payments), ZERO))
         receiver = receivers.normalize_receiver(customer_data, total, settings.cf_id_threshold,
                                                 settings.iva_condition)
         voucher_type = receivers.voucher_type_for(settings.iva_condition, receiver['iva_condition'])
@@ -284,20 +360,21 @@ def issue(user, sale_id, customer_data):
 
 
 def cancel(user, invoice_id):
-    """'Anular factura': nota de crédito por el total de una factura vigente."""
+    """'Anular factura': nota de crédito por el total de una factura vigente, de la misma razón social."""
     require_module(user, 'Anular', 'No tenés permiso para anular facturas')
-    settings = fiscal_settings.get_settings()
+    settings = _load_invoice(invoice_id).emitter
     fiscal_settings.require_ready(settings)
     gateway = _gateway_or_error(settings)
     try:
-        settings = fiscal_settings.get_settings(lock=True)
+        settings = fiscal_settings.get_emitter(settings.id, lock=True)
         invoice = _load_invoice(invoice_id)
         if invoice.kind != 'invoice' or invoice.status != 'authorized' or _authorized_credit_note(invoice):
             raise PosError('Solo se anula una factura vigente')
         if Invoice.query.filter_by(related_invoice_id=invoice.id, status='pending').first():
             raise PosError('Hay una nota de crédito sin confirmar para esta factura: verificala antes')
         if invoice.environment != settings.environment:
-            raise PosError('La factura es de otro entorno: cambiá el entorno en Ajustes → Facturación')
+            raise PosError(f'La factura es de otro entorno: cambiá el entorno de {settings.display_name} en '
+                           'Ajustes → Facturación')
         voucher_type = receivers.credit_note_type_for(invoice.voucher_type)
         receiver = {'doc_type_code': invoice.receiver_doc_type, 'doc_number': invoice.receiver_doc_number,
                     'name': invoice.receiver_name, 'iva_condition': invoice.receiver_iva_condition,
@@ -328,10 +405,11 @@ def verify(user, invoice_id):
     invoice = _load_invoice(invoice_id)
     if invoice.status != 'pending':
         return invoice
-    settings = fiscal_settings.get_settings()
+    settings = invoice.emitter
     if invoice.environment != settings.environment:
         # Consultar en otro entorno daría "no existe" y rechazaría un comprobante que sí está autorizado.
-        raise PosError('El comprobante es de otro entorno: cambiá el entorno en Ajustes → Facturación')
+        raise PosError(f'El comprobante es de otro entorno: cambiá el entorno de {settings.display_name} en '
+                       'Ajustes → Facturación')
     gateway = _gateway_or_error(settings)
     try:
         resolve(invoice, gateway)
@@ -343,6 +421,7 @@ def verify(user, invoice_id):
     if invoice.status == 'authorized':
         print_invoice(invoice, user, settings)
         db.session.commit()
+        billing.notify_limits(settings)
     return invoice
 
 
@@ -370,6 +449,8 @@ def invoice_to_dict(invoice):
     credit_note = _authorized_credit_note(invoice) if invoice.kind == 'invoice' else None
     return {
         'sale_link': _sale_link(invoice.sale),
+        'emitter_id': invoice.emitter_id, 'emitter_name': invoice.emitter.display_name,
+        'emitter_cuit': invoice.emitter.cuit,
         'id': invoice.id, 'kind': invoice.kind, 'voucher_type': invoice.voucher_type, 'letter': invoice.letter,
         'label': invoice.label, 'environment': invoice.environment, 'point_of_sale': invoice.point_of_sale,
         'number': invoice.number, 'sale_id': invoice.sale_id,
@@ -395,19 +476,23 @@ def invoice_to_dict(invoice):
 LIST_PAGE_SIZE = 50
 
 
-def list_invoices(date_from=None, date_to=None, kind=None, status=None, page=1):
-    """Comprobantes del entorno activo, más nuevos primero. Fechas por día de comprobante (Argentina)."""
-    settings = fiscal_settings.get_settings()
+def list_invoices(date_from=None, date_to=None, kind=None, status=None, page=1, emitter_id=None):
+    """Comprobantes del entorno activo de cada razón social, más nuevos primero. Fechas por día de comprobante
+    (Argentina). Con `emitter_id`, solo los de esa razón social."""
+    settings = fiscal_settings.get_emitter(emitter_id) if emitter_id else fiscal_settings.get_settings()
     environment = settings.environment if settings else 'homologacion'
-    query = Invoice.query.filter_by(environment=environment)
+    query = Invoice.query.join(FiscalSettings, Invoice.emitter_id == FiscalSettings.id) \
+        .filter(Invoice.environment == FiscalSettings.environment)
+    if emitter_id:
+        query = query.filter(Invoice.emitter_id == settings.id)
     if date_from:
         query = query.filter(Invoice.voucher_date >= date_from)
     if date_to:
         query = query.filter(Invoice.voucher_date <= date_to)
     if kind in ('invoice', 'credit_note'):
-        query = query.filter_by(kind=kind)
+        query = query.filter(Invoice.kind == kind)
     if status in ('pending', 'authorized', 'rejected'):
-        query = query.filter_by(status=status)
+        query = query.filter(Invoice.status == status)
     total = query.count()
     rows = query.order_by(Invoice.id.desc()).offset((page - 1) * LIST_PAGE_SIZE).limit(LIST_PAGE_SIZE).all()
     return {'invoices': [invoice_to_dict(i) for i in rows], 'page': page,
@@ -437,9 +522,9 @@ def search_customers(q):
     return [c.to_dict() for c in query.order_by(FiscalCustomer.name).limit(10)]
 
 
-def test_connection():
+def test_connection(emitter_id=None):
     """Para Ajustes → Facturación: estado del servicio y último comprobante del punto de venta."""
-    settings = fiscal_settings.get_settings()
+    settings = fiscal_settings.get_emitter(emitter_id) if emitter_id else fiscal_settings.get_settings()
     fiscal_settings.require_ready(settings)
     gateway = _gateway_or_error(settings)
     voucher_type = receivers.voucher_type_for(settings.iva_condition, 'consumidor_final')

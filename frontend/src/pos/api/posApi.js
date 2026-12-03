@@ -113,7 +113,7 @@ export const posPrintApi = {
 
 export const posFiscalApi = {
   preview: (saleId) => data(api.get(`/fiscal/sales/${saleId}/preview`)),
-  issue: (saleId, customer) => data(api.post(`/fiscal/sales/${saleId}/invoice`, { customer })),
+  issue: (saleId, customer, emitterId) => data(api.post(`/fiscal/sales/${saleId}/invoice`, { customer, emitter_id: emitterId ?? undefined })),
   saleInvoices: (saleId) => data(api.get(`/fiscal/sales/${saleId}/invoices`)).then((d) => d.invoices),
   verify: (id) => data(api.post(`/fiscal/invoices/${id}/verify`)),
   cancel: (id) => data(api.post(`/fiscal/invoices/${id}/cancel`)),
@@ -126,6 +126,18 @@ export const posFiscalApi = {
   generateCsr: (env) => data(api.post(`/fiscal/settings/${env}/csr`)).then((d) => d.csr),
   saveCertificate: (env, certificate) => data(api.put(`/fiscal/settings/${env}/certificate`, { certificate })),
   testConnection: () => data(api.post('/fiscal/settings/test')),
+  // Varias razones sociales
+  emitters: () => data(api.get('/fiscal/emitters')).then((d) => d.emitters),
+  createEmitter: (body) => data(api.post('/fiscal/emitters', body)),
+  saveEmitter: (id, body) => data(api.put(`/fiscal/emitters/${id}`, body)),
+  deleteEmitter: (id) => data(api.delete(`/fiscal/emitters/${id}`)),
+  setDefaultEmitter: (id) => data(api.post(`/fiscal/emitters/${id}/default`)),
+  emitterCsr: (id, env) => data(api.post(`/fiscal/emitters/${id}/${env}/csr`)).then((d) => d.csr),
+  emitterCertificate: (id, env, certificate) => data(api.put(`/fiscal/emitters/${id}/${env}/certificate`, { certificate })),
+  emitterTest: (id) => data(api.post(`/fiscal/emitters/${id}/test`)),
+  routing: () => data(api.get('/fiscal/routing')),
+  saveRouting: (methods) => data(api.put('/fiscal/routing', { methods })),
+  billing: (year) => data(api.get('/fiscal/billing', { params: { year } })),
 }
 
 export const posMpApi = {

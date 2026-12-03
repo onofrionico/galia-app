@@ -4,6 +4,7 @@ from app.extensions import db
 from app.models import Invoice, PaymentMethod
 from app.models.pos import PRINT_JOB_KINDS
 from app.services.pos.common import now
+from fiscal_helpers import configure_fiscal
 from pos_helpers import auth_headers, make_catalog, make_user, pos_app  # noqa: F401
 
 
@@ -30,7 +31,8 @@ def test_payment_method_flag_via_config_api(pos_app):
 
 def test_invoice_label_and_letter(pos_app):
     user = make_user('caja@test.com', modules=('POS',))
-    invoice = Invoice(kind='invoice', voucher_type=11, environment='homologacion', point_of_sale=5, number=123,
+    emitter = configure_fiscal()
+    invoice = Invoice(kind='invoice', emitter_id=emitter.id, voucher_type=11, environment='homologacion', point_of_sale=5, number=123,
                       receiver_doc_type=99, receiver_doc_number='0', receiver_name='Consumidor final',
                       receiver_iva_condition='consumidor_final', detail_mode='generic', lines=[],
                       total=Decimal('10'), net=Decimal('10'), iva=Decimal('0'), iva_rate=Decimal('0'),
