@@ -1,0 +1,7 @@
+Tu código para entrar a Mis cafecitos es:
+
+{{ code }}
+
+Vence en {{ minutes }} minutos. Si no lo pediste vos, ignorá este mail.
+
+Galia Café · Un lugar para todos

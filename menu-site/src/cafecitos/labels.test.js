@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reachable } from './labels'
+import { profileBody, reachable } from './labels'
 
 const cafe = { name: 'Café', cost: 8 }
 const focaccia = { name: 'Focaccia', cost: 10 }
@@ -14,5 +14,15 @@ describe('reachable', () => {
   })
   it('sin saldo nada alcanza', () => {
     expect(reachable(0, [cafe]).available).toEqual([])
+  })
+})
+
+describe('profileBody', () => {
+  it('manda solo lo que se completó', () => {
+    expect(profileBody({ phone: ' 2323 ', birthDate: '', referral: 'instagram' }))
+      .toEqual({ phone: '2323', referral_source: 'instagram' })
+  })
+  it('vacío no manda nada', () => {
+    expect(profileBody({})).toEqual({})
   })
 })

@@ -47,6 +47,8 @@ def _reward(r):
 def _customer(c):
     return {'id': c.id, 'full_name': c.full_name, 'email': c.email, 'phone': c.phone,
             'balance': wallet.balance(c.id), 'promo_opt_in': c.promo_opt_in_at is not None,
+            'birth_date': c.birth_date.isoformat() if c.birth_date else None,
+            'referral_source': c.referral_source, 'signup_method': c.signup_method,
             'created_at': c.created_at.isoformat()}
 
 
@@ -181,3 +183,18 @@ def report_redemptions(current_user):
 @_guard
 def report_sales_comparison(current_user):
     return jsonify(reports.registered_vs_unregistered(_date_arg('from'), _date_arg('to')))
+
+
+@bp.route('/reports/birthdays', methods=['GET'])
+@_guard
+def report_birthdays(current_user):
+    month = request.args.get('month', type=int) or get_current_date_argentina().month
+    if not 1 <= month <= 12:
+        raise LoyaltyError('Mes inválido (1 a 12)')
+    return jsonify(reports.birthdays(month))
+
+
+@bp.route('/reports/signups', methods=['GET'])
+@_guard
+def report_signups(current_user):
+    return jsonify(reports.signups(_date_arg('from'), _date_arg('to')))

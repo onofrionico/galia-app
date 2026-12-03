@@ -32,6 +32,9 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
 export const cafecitosApi = {
   loginWithGoogle: (credential, extra = {}) =>
     request('/auth/google', { method: 'POST', body: { credential, ...extra }, auth: false }),
+  sendEmailCode: (email) => request('/auth/email/code', { method: 'POST', body: { email }, auth: false }),
+  verifyEmailCode: (email, code, extra = {}) =>
+    request('/auth/email/verify', { method: 'POST', body: { email, code, ...extra }, auth: false }),
   me: () => request('/me'),
   updateMe: (body) => request('/me', { method: 'PATCH', body }),
   movements: () => request('/me/movements'),

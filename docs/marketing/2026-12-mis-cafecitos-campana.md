@@ -23,7 +23,7 @@ Los números son un punto de partida: hay que ajustarlos al volumen real de vent
 
 Una sola idea, repetida en todos lados:
 
-> **Cada compra en Galia suma cafecitos. Juntalos y canjealos por premios. Entrás con Google, sin descargar nada.**
+> **Cada compra en Galia suma cafecitos. Juntalos y canjealos por premios. Entrás con Google o con tu mail, sin descargar nada.**
 
 Tres argumentos de apoyo:
 
@@ -43,7 +43,7 @@ Todo lleva a una sola dirección: **la página `/cafecitos` de la carta** (hoy `
 |---|---|---|
 | Botón "☕ Mis cafecitos" en la carta digital | pie de la carta (`menu-site/src/components/Footer.jsx`) | lo ve cualquiera que escanea el QR de la mesa para mirar la carta |
 | Botón "Mis cafecitos" en la página de links | `/links` (la que reemplaza al Linktree, va en la bio de Instagram) | lo ve quien entra desde Instagram |
-| La página `/cafecitos` directa | `menu-site/cafecitos.html` | entrar con Google, saldo, QR, premios, movimientos |
+| La página `/cafecitos` directa | `menu-site/cafecitos.html` | entrar con Google o con un código por mail, saldo, QR, premios, movimientos, "Mis datos" |
 
 ### Hay que producirlo (piezas físicas, sin código)
 
@@ -70,14 +70,29 @@ El QR de las piezas físicas apunta a `/cafecitos?src=mostrador`, `?src=mesa`, `
 ## 4. Cómo se registra el cliente (el recorrido)
 
 1. Escanea el QR (mostrador, mesa, vidriera) o toca "Mis cafecitos" en la carta o en `/links`.
-2. Toca **"Entrar con Google"**.
-3. La primera vez, acepta los términos y, si quiere, tilda recibir promociones por mail.
-4. Ve su saldo y **su QR personal**.
+2. Elige cómo entrar:
+   - **"Entrar con Google"**, o
+   - **con su mail:** lo escribe, le llega un código de 6 números y lo pone. Sin contraseñas.
+3. La primera vez completa un formulario corto: nombre y apellido (si entró con mail), **cumpleaños** (opcional), **¿cómo nos conociste?**, teléfono (opcional), acepta los términos y, si quiere, tilda recibir promociones por mail.
+4. Ve su saldo y **su QR personal**. Si no cargó el cumpleaños o cómo nos conoció, la sección "Completá tus datos" se lo recuerda.
 5. En la caja muestra el QR (o dice su nombre) y la compra suma sola cuando se cierra la venta.
 
-Tarda menos de un minuto. Lo ideal es que pase **mientras espera su pedido**, no frenando la fila.
+Tarda alrededor de un minuto. Lo ideal es que pase **mientras espera su pedido**, no frenando la fila.
 
-**Quien no tiene Google o smartphone** sigue con la tarjeta de papel, como hasta ahora (así lo define la spec). No se lo empuja.
+Si alguien entra con Google y otro día con un código al mismo mail, es la misma cuenta.
+
+**Quien no tiene smartphone** sigue con la tarjeta de papel, como hasta ahora. No se lo empuja.
+
+### Qué datos juntamos y para qué
+
+| Dato | Para qué sirve | Dónde se ve |
+|---|---|---|
+| Cumpleaños | saludar (y, si se decide, regalar algo) en el mes del cumpleaños | Fidelización → Reportes → "Cumpleaños de <mes>" |
+| ¿Cómo nos conociste? | saber qué canal trae clientes (Instagram, recomendación, la puerta, Google) y dónde invertir | Fidelización → Reportes → "Registros" |
+| Google o mail | ver cuánta gente usa cada forma de entrar | Fidelización → Reportes → "Registros" |
+| Teléfono, consentimiento de promociones | contactar a quien aceptó | ficha del cliente |
+
+Usar los datos solo para lo que el cliente aceptó: las promociones por mail van únicamente a quien tildó esa casilla.
 
 ## 5. Qué hace el equipo en la caja
 
@@ -121,6 +136,8 @@ El barista **no** puede cargar saldo; lo hace un admin del módulo Fidelización
 
 ### Ideas opcionales para el lanzamiento
 
+- **Saludo de cumpleaños:** con el reporte "Cumpleaños de <mes>", a principio de mes mandar un saludo (por WhatsApp o mail, a quien aceptó promociones) y, si se decide, un café de regalo con un ajuste manual de 8 cafecitos.
+
 - **Bonus de bienvenida** (por ejemplo, +2 cafecitos al registrarse): ayuda mucho a que la primera visita ya "valga". Hoy no es automático; habría que hacerlo con ajustes manuales (pesado) o agregarlo al código (§8). Decidirlo antes de imprimir las piezas.
 - **Semana doble:** que durante la semana 2 algún producto dé el doble de cafecitos. Se hace cambiando la configuración del producto y volviéndola atrás; queda en el historial de cambios.
 
@@ -128,7 +145,8 @@ El barista **no** puede cargar saldo; lo hace un admin del módulo Fidelización
 
 Pendientes que la spec ya marcaba como tarea del dueño (§11 de la spec), más los de la campaña:
 
-- [ ] OAuth Client ID de Google creado y cargado como variable de entorno (`VITE_GOOGLE_CLIENT_ID` en la carta y la del backend). Sin esto, la página muestra "El ingreso con Google todavía no está configurado".
+- [ ] Mail de Galia (SMTP) configurado en el backend: es el mismo que usa la cena Magnolia y lo necesita el ingreso con código por mail. Probar que el código llega y no cae en spam.
+- [ ] OAuth Client ID de Google creado y cargado como variable de entorno (`VITE_GOOGLE_CLIENT_ID` en la carta y la del backend). Sin esto, la página ofrece solo el ingreso con mail.
 - [ ] Texto de términos del programa y del consentimiento de promociones redactado y publicado.
 - [ ] Cafecitos cargados en los productos (al menos todas las bebidas y lo más vendido).
 - [ ] Premios iniciales cargados y activos (café = 8, focaccia = 10).
@@ -157,4 +175,4 @@ Ninguna es necesaria para lanzar, pero cada una suma:
 | El equipo deja de preguntar después de la primera semana | Mirar el reporte 5.4 cada semana con el equipo; celebrar cuando sube. |
 | Clientes de papel sienten que pierden sus sellos | Mensaje claro "tus sellos no se pierden" y migración en 24 h. |
 | Errores de saldo generan desconfianza | Todo movimiento tiene origen y se ve en "Movimientos" en el celular del cliente; ante un reclamo, el admin revisa el historial y corrige con un ajuste con motivo. |
-| Google Sign-In no anda en algún navegador interno (por ejemplo, el navegador de Instagram) | Probarlo antes del lanzamiento público; si falla, en las stories indicar "abrilo en Chrome/Safari". |
+| Google Sign-In no anda en algún navegador interno (por ejemplo, el navegador de Instagram) | Está la opción de entrar con mail, que funciona en cualquier navegador. Igual probarlo antes del lanzamiento público. |

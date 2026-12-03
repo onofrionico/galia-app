@@ -28,7 +28,7 @@ def _bearer(token):
 def test_new_customer_needs_terms_then_registers(pos_app, fake_google):
     client = pos_app.test_client()
     first = client.post('/api/public/loyalty/auth/google', json={'credential': 'good'})
-    assert first.status_code == 409 and first.get_json() == {'needs_terms': True, 'first_name': 'Lucía'}
+    assert first.status_code == 409 and first.get_json() == {'needs_terms': True, 'first_name': 'Lucía', 'last_name': 'Pérez'}
     assert Customer.query.count() == 0
     created = client.post('/api/public/loyalty/auth/google', json={'credential': 'good', 'accept_terms': True})
     body = created.get_json()

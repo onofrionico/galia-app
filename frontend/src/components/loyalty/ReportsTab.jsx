@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import loyaltyService, { monthRange } from '../../services/loyaltyService'
-import { input, loyaltyKeys } from './shared'
+import { REFERRAL_LABELS, input, loyaltyKeys } from './shared'
 
 const money = (n) => (n ?? 0).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 const thisMonth = () => new Date().toISOString().slice(0, 7)
@@ -9,6 +9,9 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 function Block({ title, children }) {
   return <section className="rounded-lg border p-4"><h3 className="mb-2 font-semibold">{title}</h3>{children}</section>
 }
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+  'noviembre', 'diciembre']
 
 function CustomerList({ rows, empty }) {
   if (!rows.length) return <p className="text-sm text-gray-500">{empty}</p>
@@ -39,6 +42,13 @@ export default function ReportsTab() {
   })
   const { data: comparison } = useQuery({
     queryKey: loyaltyKeys.report('sales', range), queryFn: () => loyaltyService.salesComparisonReport(range),
+  })
+  const { data: signups } = useQuery({
+    queryKey: loyaltyKeys.report('signups', range), queryFn: () => loyaltyService.signupsReport(range),
+  })
+  const [birthdayMonth, setBirthdayMonth] = useState(new Date().getMonth() + 1)
+  const { data: birthdays = [] } = useQuery({
+    queryKey: loyaltyKeys.report('birthdays', birthdayMonth), queryFn: () => loyaltyService.birthdaysReport(birthdayMonth),
   })
   const days = settings?.active_days ?? 30
 
@@ -83,6 +93,40 @@ export default function ReportsTab() {
                 </tbody>
               </table>
             </>
+          )}
+        </Block>
+        <Block title={`Registros (${signups?.total ?? 0})`}>
+          {signups && (
+            <>
+              <p className="text-sm">
+                Con Google: {signups.by_method.google ?? 0} · Con mail: {signups.by_method.email ?? 0}
+              </p>
+              <p className="mt-2 text-sm font-medium">¿Cómo nos conocieron?</p>
+              <table className="mt-1 w-full text-sm">
+                <tbody>
+                  {Object.entries(signups.by_source).sort((a, b) => b[1] - a[1]).map(([source, count]) => (
+                    <tr key={source} className="border-t">
+                      <td className="py-1">{REFERRAL_LABELS[source] ?? source}</td><td className="text-right">{count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </Block>
+        <Block title={`Cumpleaños de ${MONTHS[birthdayMonth - 1]} (${birthdays.length})`}>
+          <select className={`${input} mb-2`} value={birthdayMonth} onChange={(e) => setBirthdayMonth(Number(e.target.value))}>
+            {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+          </select>
+          {birthdays.length === 0 ? <p className="text-sm text-gray-500">Nadie cumple este mes (o no lo cargaron).</p> : (
+            <ul className="max-h-60 divide-y overflow-y-auto text-sm">
+              {birthdays.map((b) => (
+                <li key={b.id} className="flex justify-between py-1">
+                  <span><strong>{b.day}</strong> · {b.full_name}</span>
+                  <span className="text-gray-500">{[b.phone, b.email].filter(Boolean).join(' · ')}{b.promo_opt_in ? ' · acepta promos' : ''}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </Block>
         <Block title="Ventas: registrados vs. no registrados">
