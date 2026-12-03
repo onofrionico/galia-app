@@ -137,38 +137,69 @@ def _authorized(emitter, user, total, day, kind='invoice'):
     return invoice
 
 
-def test_billing_summary_against_the_annual_limit(ctx):
+def test_recategorization_periods():
+    # De enero a junio se controla el corte de junio (julio–junio); de julio a diciembre, el de diciembre.
+    december = billing.Period.containing(date(2026, 12, 3))
+    assert (december.start, december.end, december.key) == (date(2026, 1, 1), date(2026, 12, 31), '2026-12')
+    june = billing.Period.containing(date(2027, 2, 1))
+    assert (june.start, june.end, june.key) == (date(2026, 7, 1), date(2027, 6, 30), '2027-06')
+    assert june.months()[0] == (2026, 7) and june.months()[-1] == (2027, 6)
+    assert december.previous.key == '2026-06' and june.previous.key == '2026-12'
+    assert billing.Period.containing(date(2026, 6, 30)).key == '2026-06'
+    assert billing.Period.containing(date(2026, 7, 1)).key == '2026-12'
+    assert billing.Period.parse('2026-06').label == 'jul 2025 – jun 2026 (corte jun 2026)'
+    with pytest.raises(PosError):
+        billing.Period.parse('2026-03')
+    assert [p['key'] for p in billing.period_choices(date(2026, 12, 3))] == [
+        '2026-12', '2026-06', '2025-12', '2025-06', '2024-12', '2024-06']
+
+
+def test_billing_summary_against_the_limit_until_the_next_cut(ctx):
     user, _cat, _t1, _t2, main, other = ctx
-    main.annual_limit = Decimal('1200000')
-    main.limit_warning_pct = 80
+    main.annual_limit = Decimal('880000')
+    main.limit_warning_pct = 90
     db.session.commit()
-    _authorized(main, user, '300000', date(2026, 1, 15))
+    _authorized(main, user, '999999', date(2025, 6, 30))  # período anterior (corte jun 2025)
+    _authorized(main, user, '300000', date(2025, 7, 15))
     _authorized(main, user, '400000', date(2026, 3, 10))
     _authorized(main, user, '50000', date(2026, 3, 11), kind='credit_note')
     _authorized(main, user, '100000', date(2026, 4, 2))
-    _authorized(main, user, '999999', date(2025, 12, 31))  # otro año
+    _authorized(main, user, '1', date(2026, 7, 1))  # período siguiente (corte dic 2026)
     _authorized(other, user, '5000', date(2026, 4, 2))  # otra razón social
+    # El 30/4/2026 se controla el corte de junio 2026: julio 2025 a junio 2026.
     data = billing.summary(main, today=date(2026, 4, 30))
-    assert data['total'] == '750000.00' and data['used_pct'] == 62.5
-    assert data['remaining'] == '450000.00' and data['months_left'] == 9
-    # Para no pasarse: lo que queda + lo ya facturado este mes, repartido en abril..diciembre.
-    assert data['monthly_budget'] == '61111.11'
-    assert data['months'][2] == {'month': 3, 'invoiced': '400000.00', 'credited': '50000.00', 'net': '350000.00'}
+    assert data['period']['key'] == '2026-06' and data['in_progress'] is True
+    assert data['total'] == '750000.00' and data['used_pct'] == 85.2
+    assert data['remaining'] == '130000.00' and data['months_left'] == 3  # abril, mayo y junio
+    # Para no pasarse: lo que queda + lo ya facturado este mes, repartido en abril..junio.
+    assert data['monthly_budget'] == '76666.67'
+    assert data['months'][0] == {'year': 2025, 'month': 7, 'invoiced': '300000.00', 'credited': '0.00',
+                                 'net': '300000.00'}
+    assert data['months'][8] == {'year': 2026, 'month': 3, 'invoiced': '400000.00', 'credited': '50000.00',
+                                 'net': '350000.00'}
     assert data['current_month'] == '100000.00'
-    # 750.000 en 120 días: al ritmo actual cierra el año arriba del límite.
-    assert data['status'] == 'projected_over' and Decimal(data['projection']) > Decimal('1200000')
-    assert any('Al ritmo actual' in a['message'] for a in data['alerts'])
+    # 750.000 en 304 días: al ritmo actual llega al corte arriba del tope.
+    assert data['status'] == 'projected_over' and data['projection'] == '900493.00'
+    assert any('llegaría al corte de jun 2026' in a['message'] for a in data['alerts'])
     assert any('Este mes' in a['message'] for a in data['alerts'])
+    # Corte anterior (dic 2025, enero–diciembre 2025): los períodos se superponen seis meses.
+    assert data['previous']['key'] == '2025-12' and data['previous']['total'] == '1299999.00'
+    assert data['previous']['exceeded'] is True
 
-    _authorized(main, user, '250000', date(2026, 4, 20))
+    _authorized(main, user, '50000', date(2026, 4, 20))
     assert billing.summary(main, today=date(2026, 4, 30))['status'] == 'warning'
-    _authorized(main, user, '300000', date(2026, 4, 25))
+    _authorized(main, user, '100000', date(2026, 4, 25))
     exceeded = billing.summary(main, today=date(2026, 4, 30))
     assert exceeded['status'] == 'exceeded' and exceeded['alerts'][0]['level'] == 'danger'
+    assert 'corte de jun 2026' in exceeded['alerts'][0]['message']
+    # Un período cerrado: sin meses por delante ni presupuesto mensual.
+    closed = billing.summary(main, billing.Period.parse('2025-06'), today=date(2026, 4, 30))
+    assert closed['total'] == '999999.00' and closed['months_left'] == 0 and closed['monthly_budget'] is None
+    assert closed['status'] == 'exceeded'
     assert billing.summary(other, today=date(2026, 4, 30))['status'] == 'no_limit'
 
 
-def test_admins_are_notified_once_per_level_and_year(ctx):
+def test_admins_are_notified_once_per_level_and_period(ctx):
     user, _cat, _t1, _t2, main, _other = ctx
     admin = make_user('admin@test.com', role='admin')
     main.environment = 'produccion'
@@ -181,7 +212,9 @@ def test_admins_are_notified_once_per_level_and_year(ctx):
     _authorized(main, user, '200', today)
     assert billing.notify_limits(main) == 'exceeded'
     notes = Notification.query.filter_by(user_id=admin.id, type='fiscal_limit').order_by(Notification.id).all()
-    assert [n.title for n in notes] == ['Galia Café: cerca del límite anual', 'Galia Café: límite anual superado']
+    cut = billing.Period.containing(today).cut
+    assert [n.title for n in notes] == [f'Galia Café: cerca del tope (corte {cut})',
+                                        f'Galia Café: superó el tope (corte {cut})']
     assert 'por mes' in notes[0].message
 
 
@@ -213,9 +246,10 @@ def test_emitters_routing_and_billing_api(ctx, pos_app):
     assert client.post(f'{BASE}/emitters/{other.id}/default', headers=admin).get_json()['is_default'] is True
     assert client.delete(f'{BASE}/emitters/{other.id}', headers=admin).status_code == 400
     assert client.delete(f'{BASE}/emitters/{third}', headers=admin).status_code == 200
-    overview = client.get(f'{BASE}/billing?year=2026', headers=admin).get_json()
-    assert overview['year'] == 2026 and {e['emitter_id'] for e in overview['emitters']} == {main.id, other.id}
-    assert client.get(f'{BASE}/billing?year=abc', headers=admin).status_code == 400
+    overview = client.get(f'{BASE}/billing?period=2026-06', headers=admin).get_json()
+    assert overview['period']['key'] == '2026-06' and len(overview['periods']) == 6
+    assert {e['emitter_id'] for e in overview['emitters']} == {main.id, other.id}
+    assert client.get(f'{BASE}/billing?period=2026-05', headers=admin).status_code == 400
     cashier = auth_headers(client, make_user('caja2@test.com', modules=('POS',)))
     assert client.get(f'{BASE}/billing', headers=cashier).status_code == 403
     assert client.get(f'{BASE}/emitters', headers=cashier).status_code == 403

@@ -21,12 +21,14 @@ class FiscalSettings(db.Model):
     alias = db.Column(db.String(60), nullable=True)
     is_default = db.Column(db.Boolean, nullable=False, default=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
-    # Límite de facturación por año calendario (ej. tope de la categoría de monotributo) y aviso al llegar al %.
+    # Tope de facturación de 12 meses (el de la categoría de monotributo), controlado en cada período de
+    # recategorización (julio–junio y enero–diciembre), y aviso al llegar al %.
     annual_limit = db.Column(db.Numeric(14, 2), nullable=True)
     limit_warning_pct = db.Column(db.Integer, nullable=False, default=80)
-    # Último aviso enviado ('warning' | 'exceeded') y de qué año: no se repite el mismo aviso.
+    # Último aviso enviado ('warning' | 'exceeded') y de qué período ('AAAA-06' o 'AAAA-12', el mes del corte):
+    # no se repite el mismo aviso en el mismo período.
     limit_alert_level = db.Column(db.String(10), nullable=True)
-    limit_alert_year = db.Column(db.Integer, nullable=True)
+    limit_alert_period = db.Column(db.String(7), nullable=True)
     cuit = db.Column(db.String(11), nullable=True)
     business_name = db.Column(db.String(120), nullable=True)
     address = db.Column(db.String(200), nullable=True)

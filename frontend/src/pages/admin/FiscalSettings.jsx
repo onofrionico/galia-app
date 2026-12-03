@@ -174,9 +174,9 @@ function EmitterEditor({ emitter, act, onDeleted }) {
         </div>
         <p className="text-xs text-gray-500">El punto de venta se da de alta en ARCA como "RECE para aplicativo y web services".</p>
 
-        <h3 className="pt-2 font-semibold">Límite de facturación anual</h3>
+        <h3 className="pt-2 font-semibold">Tope de facturación (recategorización del monotributo)</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-sm">Límite por año calendario $ (vacío: sin límite)
+          <label className="text-sm">Tope de 12 meses $ (vacío: sin tope)
             <input type="number" min="0" className={input} value={form.annual_limit} onChange={set('annual_limit')}
               placeholder="Ej.: tope de tu categoría de monotributo" />
           </label>
@@ -185,7 +185,8 @@ function EmitterEditor({ emitter, act, onDeleted }) {
           </label>
         </div>
         <p className="text-xs text-gray-500">
-          Con límite, en "Facturación por razón social" ves cuánto llevás, cuánto podés facturar por mes para no pasarte y la proyección.
+          Se controla en cada corte de recategorización: en junio se miran los 12 meses de julio a junio y en diciembre, de enero a diciembre.
+          En "Facturación por razón social" ves cuánto llevás hacia el próximo corte, cuánto podés facturar por mes para no pasarte y la proyección.
           Los administradores reciben una notificación al llegar al aviso y al pasarse (solo en producción).
         </p>
         <button type="button" className="rounded bg-galia-plum px-4 py-2 text-galia-cream" onClick={save}>Guardar</button>

@@ -26,7 +26,7 @@ def upgrade():
         batch.add_column(sa.Column('annual_limit', sa.Numeric(14, 2), nullable=True))
         batch.add_column(sa.Column('limit_warning_pct', sa.Integer(), nullable=False, server_default='80'))
         batch.add_column(sa.Column('limit_alert_level', sa.String(10), nullable=True))
-        batch.add_column(sa.Column('limit_alert_year', sa.Integer(), nullable=True))
+        batch.add_column(sa.Column('limit_alert_period', sa.String(7), nullable=True))
     op.execute('UPDATE fiscal_settings SET is_default = true WHERE id = (SELECT MIN(id) FROM fiscal_settings)')
 
     bind = op.get_bind()
@@ -86,6 +86,6 @@ def downgrade():
                     postgresql_where=sa.text("status = 'authorized'"),
                     sqlite_where=sa.text("status = 'authorized'"))
     with op.batch_alter_table('fiscal_settings') as batch:
-        for column in ('limit_alert_year', 'limit_alert_level', 'limit_warning_pct', 'annual_limit', 'is_active',
+        for column in ('limit_alert_period', 'limit_alert_level', 'limit_warning_pct', 'annual_limit', 'is_active',
                        'is_default', 'alias'):
             batch.drop_column(column)

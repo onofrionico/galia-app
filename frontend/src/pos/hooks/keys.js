@@ -35,7 +35,7 @@ export const posKeys = {
   fiscalSettings: ['pos', 'fiscal', 'settings'],
   fiscalEmitters: ['pos', 'fiscal', 'emitters'],
   fiscalRouting: ['pos', 'fiscal', 'routing'],
-  fiscalBilling: (year) => ['pos', 'fiscal', 'billing', year],
+  fiscalBilling: (period) => ['pos', 'fiscal', 'billing', period],
   mp: ['pos', 'mp'],
   mpPointConfig: ['pos', 'mp', 'point-config'],
   mpPointOrder: (id) => ['pos', 'mp', 'point-order', id],

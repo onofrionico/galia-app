@@ -8,11 +8,11 @@ import { formatMoney } from '@/pos/utils/money'
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 // Estado contra el límite: color + ícono + texto (nunca solo color).
 const STATUS = {
-  ok: { label: 'Dentro del límite', icon: '✓', badge: 'bg-green-100 text-green-800', bar: 'bg-green-600' },
-  projected_over: { label: 'Al ritmo actual se pasa', icon: '!', badge: 'bg-amber-100 text-amber-900', bar: 'bg-amber-500' },
-  warning: { label: 'Cerca del límite', icon: '!', badge: 'bg-amber-100 text-amber-900', bar: 'bg-amber-500' },
-  exceeded: { label: 'Límite superado', icon: '✕', badge: 'bg-red-100 text-red-800', bar: 'bg-red-600' },
-  no_limit: { label: 'Sin límite cargado', icon: '–', badge: 'bg-gray-100 text-gray-700', bar: 'bg-gray-400' },
+  ok: { label: 'Dentro del tope', icon: '✓', badge: 'bg-green-100 text-green-800', bar: 'bg-green-600' },
+  projected_over: { label: 'Al ritmo actual se pasa al corte', icon: '!', badge: 'bg-amber-100 text-amber-900', bar: 'bg-amber-500' },
+  warning: { label: 'Cerca del tope', icon: '!', badge: 'bg-amber-100 text-amber-900', bar: 'bg-amber-500' },
+  exceeded: { label: 'Tope superado', icon: '✕', badge: 'bg-red-100 text-red-800', bar: 'bg-red-600' },
+  no_limit: { label: 'Sin tope cargado', icon: '–', badge: 'bg-gray-100 text-gray-700', bar: 'bg-gray-400' },
 }
 const ALERT = { danger: 'bg-red-50 text-red-800', warning: 'bg-amber-50 text-amber-900', info: 'bg-blue-50 text-blue-900' }
 
@@ -26,8 +26,10 @@ function Stat({ label, value, hint }) {
   )
 }
 
+const isCurrent = (m, current) => Boolean(current) && m.year === current.year && m.month === current.month
+
 // Barras por mes (una sola serie: sin leyenda; el título la nombra). Tooltip nativo por barra.
-function MonthlyBars({ months, budget, year, currentMonth }) {
+function MonthlyBars({ months, budget, label, current }) {
   const values = months.map((m) => Number(m.net))
   const top = Math.max(1, ...values)
   // La línea del máximo por mes se dibuja solo si entra en la escala de lo facturado (no la aplasta).
@@ -37,32 +39,36 @@ function MonthlyBars({ months, budget, year, currentMonth }) {
     <div>
       <p className="mb-1 text-sm font-medium">Facturado por mes (neto de notas de crédito)</p>
       <div className="relative flex h-32 items-end gap-1 border-b border-gray-300" role="img"
-        aria-label={`Facturado por mes en ${year}`}>
+        aria-label={`Facturado por mes, ${label}`}>
         {showBudget && (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-gray-500"
             style={{ bottom: `${(Number(budget) / max) * 100}%` }}>
             <span className="absolute -top-4 right-0 bg-white px-1 text-[10px] text-gray-600">máx. por mes {formatMoney(budget)}</span>
           </div>
         )}
-        {months.map((m) => (
-          <div key={m.month} className="group flex h-full flex-1 items-end" title={`${MONTHS[m.month - 1]}: ${formatMoney(m.net)}`}>
-            <div className={`w-full rounded-t ${m.month === currentMonth ? 'bg-galia-plum' : 'bg-galia-plum/60'} group-hover:bg-galia-plum`}
-              style={{ height: `${Math.max(0, values[m.month - 1]) / max * 100}%`, minHeight: values[m.month - 1] > 0 ? 2 : 0 }} />
+        {months.map((m, i) => (
+          <div key={`${m.year}-${m.month}`} className="group flex h-full flex-1 items-end"
+            title={`${MONTHS[m.month - 1]} ${m.year}: ${formatMoney(m.net)}`}>
+            <div className={`w-full rounded-t ${isCurrent(m, current) ? 'bg-galia-plum' : 'bg-galia-plum/60'} group-hover:bg-galia-plum`}
+              style={{ height: `${Math.max(0, values[i]) / max * 100}%`, minHeight: values[i] > 0 ? 2 : 0 }} />
           </div>
         ))}
       </div>
       <div className="mt-1 flex gap-1 text-center text-[10px] text-gray-500">
-        {MONTHS.map((name) => <span key={name} className="flex-1">{name}</span>)}
+        {months.map((m, i) => (
+          <span key={`${m.year}-${m.month}`} className="flex-1">{MONTHS[m.month - 1]}{i === 0 || m.month === 1 ? ` ${String(m.year).slice(2)}` : ''}</span>
+        ))}
       </div>
     </div>
   )
 }
 
-function EmitterCard({ item, currentYear }) {
+function EmitterCard({ item }) {
   const [showTable, setShowTable] = useState(false)
   const status = STATUS[item.status] ?? STATUS.no_limit
   const pct = item.used_pct ?? 0
-  const isCurrent = item.year === currentYear
+  const live = item.in_progress
+  const today = new Date()
   return (
     <section className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +88,7 @@ function EmitterCard({ item, currentYear }) {
             <span className="tabular-nums">{pct.toLocaleString('es-AR')}%</span>
           </div>
           <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-gray-100" role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
-            aria-label="Usado del límite anual">
+            aria-label="Usado del tope">
             <div className={`h-full rounded-full ${status.bar}`} style={{ width: `${Math.min(100, pct)}%` }} />
             <div className="absolute inset-y-0 w-0.5 bg-gray-700" style={{ left: `${item.limit_warning_pct}%` }} title={`Aviso al ${item.limit_warning_pct}%`} />
           </div>
@@ -90,20 +96,22 @@ function EmitterCard({ item, currentYear }) {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label={`Facturado ${item.year}`} value={formatMoney(item.total)} />
+        <Stat label="Facturado en el período" value={formatMoney(item.total)} hint={item.period.label} />
         {item.annual_limit != null ? (
-          <Stat label="Queda hasta el límite" value={formatMoney(item.remaining)} />
+          <Stat label="Queda hasta el tope" value={formatMoney(item.remaining)} />
         ) : (
-          <Stat label="Límite anual" value="Sin cargar" hint={<Link to="/admin/fiscal" className="underline">Cargarlo</Link>} />
+          <Stat label="Tope" value="Sin cargar" hint={<Link to="/admin/fiscal" className="underline">Cargarlo</Link>} />
         )}
-        {isCurrent && item.monthly_budget != null && (
-          <Stat label="Para no pasarte, por mes" value={formatMoney(item.monthly_budget)}
+        {live && item.monthly_budget != null && (
+          <Stat label={`Para no pasarte, por mes hasta ${item.period.cut}`} value={formatMoney(item.monthly_budget)}
             hint={`${item.months_left} ${item.months_left === 1 ? 'mes' : 'meses'} (incluye este) · este mes: ${formatMoney(item.current_month)}`} />
         )}
-        {isCurrent && (
-          <Stat label="Proyección a fin de año" value={formatMoney(item.projection ?? 0)} hint={`Promedio ${formatMoney(item.monthly_average)} / mes`} />
+        {live && (
+          <Stat label={`Proyección al corte de ${item.period.cut}`} value={formatMoney(item.projection ?? 0)}
+            hint={`Promedio ${formatMoney(item.monthly_average)} / mes`} />
         )}
-        <Stat label="Últimos 12 meses" value={formatMoney(item.last_12_months)} hint="Hasta hoy" />
+        <Stat label={`Corte anterior (${item.previous.cut})`} value={formatMoney(item.previous.total)}
+          hint={item.previous.exceeded ? 'Por encima del tope actual' : item.previous.label.replace(/ \(corte.*$/, '')} />
       </div>
 
       {item.alerts.length > 0 && (
@@ -112,8 +120,8 @@ function EmitterCard({ item, currentYear }) {
         </ul>
       )}
 
-      <MonthlyBars months={item.months} budget={isCurrent ? item.monthly_budget : null} year={item.year}
-        currentMonth={isCurrent ? new Date().getMonth() + 1 : null} />
+      <MonthlyBars months={item.months} budget={live ? item.monthly_budget : null} label={item.period.label}
+        current={live ? { year: today.getFullYear(), month: today.getMonth() + 1 } : null} />
       <button type="button" className="text-sm underline" onClick={() => setShowTable(!showTable)}>
         {showTable ? 'Ocultar tabla' : 'Ver tabla por mes'}
       </button>
@@ -124,8 +132,8 @@ function EmitterCard({ item, currentYear }) {
           </thead>
           <tbody className="divide-y tabular-nums">
             {item.months.map((m) => (
-              <tr key={m.month}>
-                <td className="py-1">{MONTHS[m.month - 1]}</td>
+              <tr key={`${m.year}-${m.month}`}>
+                <td className="py-1">{MONTHS[m.month - 1]} {m.year}</td>
                 <td className="py-1 text-right">{formatMoney(m.invoiced)}</td>
                 <td className="py-1 text-right">{Number(m.credited) ? `−${formatMoney(m.credited)}` : '-'}</td>
                 <td className="py-1 text-right font-medium">{formatMoney(m.net)}</td>
@@ -138,33 +146,37 @@ function EmitterCard({ item, currentYear }) {
   )
 }
 
-// Finanzas → Facturación por razón social (admin): cuánto factura cada una contra su límite anual.
+// Finanzas → Facturación por razón social (admin): cuánto factura cada una contra su tope, por período de
+// recategorización del monotributo (julio–junio y enero–diciembre).
 export default function FiscalBilling() {
-  const currentYear = new Date().getFullYear()
-  const [year, setYear] = useState(currentYear)
-  const { data, isLoading, isError } = useQuery({ queryKey: posKeys.fiscalBilling(year), queryFn: () => posFiscalApi.billing(year) })
+  const [period, setPeriod] = useState('')  // vacío: el que termina en el próximo corte
+  const { data, isLoading, isError } = useQuery({
+    queryKey: posKeys.fiscalBilling(period), queryFn: () => posFiscalApi.billing(period || undefined), placeholderData: (prev) => prev,
+  })
 
   return (
     <div className="max-w-4xl space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <h1 className="mr-auto text-3xl">Facturación por razón social</h1>
-        <label className="text-sm">Año
-          <select className="ml-2 rounded border px-2 py-1" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {[0, 1, 2, 3].map((d) => <option key={d} value={currentYear - d}>{currentYear - d}</option>)}
+        <label className="text-sm">Período
+          <select className="ml-2 rounded border px-2 py-1" value={period || data?.period.key || ''} onChange={(e) => setPeriod(e.target.value)}>
+            {(data?.periods ?? []).map((p, i) => <option key={p.key} value={p.key}>{p.label}{i === 0 ? ' · actual' : ''}</option>)}
           </select>
         </label>
         <Link to="/admin/fiscal" className="text-sm underline">Razones sociales y límites</Link>
       </div>
       <p className="text-sm text-gray-600">
-        Comprobantes autorizados del entorno activo de cada razón social, por fecha de comprobante. Las notas de crédito restan.
+        El tope se controla como en la recategorización del monotributo: en el corte de junio se miran los 12 meses de julio a junio,
+        y en el de diciembre, de enero a diciembre. Se cuentan los comprobantes autorizados del entorno activo de cada razón social
+        (las notas de crédito restan).
       </p>
       {isLoading && <p>Cargando…</p>}
       {isError && <p className="text-red-700">No se pudo cargar la facturación.</p>}
       {data && data.emitters.length === 0 && <p className="text-gray-600">Todavía no hay razones sociales configuradas.</p>}
       {data && data.emitters.length > 1 && (
-        <p className="font-medium">Total facturado en producción {data.year}: {formatMoney(data.total_produccion)}</p>
+        <p className="font-medium">Total facturado en producción hacia el corte de {data.period.cut}: {formatMoney(data.total_produccion)}</p>
       )}
-      {data?.emitters.map((item) => <EmitterCard key={item.emitter_id} item={item} currentYear={currentYear} />)}
+      {data?.emitters.map((item) => <EmitterCard key={item.emitter_id} item={item} />)}
     </div>
   )
 }

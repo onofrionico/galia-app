@@ -306,9 +306,6 @@ def put_routing(current_user):
 @token_required
 @admin_required
 def billing_overview(current_user):
-    def action():
-        year = request.args.get('year')
-        if year is not None and (not year.isdigit() or not 2000 <= int(year) <= 2100):
-            raise bad_request('El año es inválido')
-        return billing.overview(int(year) if year else None)
-    return _run(action)
+    """Facturación por razón social en un período de recategorización (`period`: AAAA-06 o AAAA-12; sin él, el
+    que termina en el próximo corte)."""
+    return _run(lambda: billing.overview(request.args.get('period') or None))

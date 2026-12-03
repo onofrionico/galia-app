@@ -137,7 +137,7 @@ export const posFiscalApi = {
   emitterTest: (id) => data(api.post(`/fiscal/emitters/${id}/test`)),
   routing: () => data(api.get('/fiscal/routing')),
   saveRouting: (methods) => data(api.put('/fiscal/routing', { methods })),
-  billing: (year) => data(api.get('/fiscal/billing', { params: { year } })),
+  billing: (period) => data(api.get('/fiscal/billing', { params: { period } })),
 }
 
 export const posMpApi = {
