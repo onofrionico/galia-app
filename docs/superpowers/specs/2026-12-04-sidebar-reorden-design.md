@@ -12,7 +12,7 @@ Objetivo: que sea coherente, que los nombres digan qué hay adentro y que lo dia
 ## Buenas prácticas aplicadas
 
 - Agrupar por tarea de quien usa la app, no por área contable; cada grupo coherente con su título.
-- Lo de uso diario arriba y sin desplegar; la configuración junta al final.
+- Grupos ordenados por frecuencia (lo diario en los primeros); la configuración junta al final.
 - Nombres concretos, sin jerga; un grupo no repite el nombre de su entrada.
 - Visibilidad por rol (se mantiene el filtro actual por módulo / admin).
 - Indicador de ubicación actual (se mantiene la flor).
@@ -28,7 +28,8 @@ Fuentes: GitLab Pajamas "Navigation sidebar", NN/g (navegación y menús), guía
 ## Enfoques
 
 - **A. Reordenar el sidebar actual (elegido).** Cambiar la lista de grupos en `Sidebar.jsx`,
-  agregar un bloque "Día a día" fijo, renombrar y alinear los títulos de página. Sin backend.
+  ordenar por frecuencia, renombrar y alinear los títulos de página. Sin backend.
+  (Se evaluó un bloque fijo "Día a día"; el usuario prefirió repartir esas entradas en sus grupos.)
 - B. A + favoritos por usuario: requiere guardar en base; no hace falta porque lo diario es igual para todos.
 - C. Menú configurable desde la base: demasiado trabajo para algo que cambia muy poco.
 
@@ -37,20 +38,20 @@ Fuentes: GitLab Pajamas "Navigation sidebar", NN/g (navegación y menús), guía
 ```
 Inicio                                  /dashboard          (hoy "Dashboard")
 
-DÍA A DÍA  (siempre visible, sin acordeón)
-  Grilla de horarios                    /schedules
-  Abrir POS                             /pos
-  Camarero                              /camarero
-  Ventas                                /sales
-  Gastos                                /expenses
-
-▸ Caja y cuentas
+▸ Ventas y caja          (abierto por defecto si no hay grupo recordado)
+    Abrir POS                           /pos
+    Camarero                            /camarero
+    Ventas                              /sales
     Cajas y arqueos                     /cash-sessions
     Comprobantes                        /fiscal/invoices
     Conciliación Mercado Pago           /mp/reconciliation
+
+▸ Gastos y proveedores
+    Gastos                              /expenses
     Proveedores                         /suppliers
 
 ▸ Equipo
+    Grilla de horarios                  /schedules
     Fichajes                            /admin-time-tracking (hoy "Gestión de Horas")
       Importar fichajes                 /import-time-tracking
     Solicitudes de ausencia             /absence-requests
@@ -109,10 +110,11 @@ Mi perfil         /profile
 
 ## Comportamiento visual
 
-- "Día a día" es una lista plana con un rótulo chico en mayúsculas; no se pliega.
-  Se muestra solo con las entradas que la persona puede ver; si no ve ninguna, no aparece.
-- Los demás grupos siguen siendo acordeón (uno abierto a la vez, recordado en `localStorage`,
-  abierto automáticamente según la ruta).
+- Sin bloque "Día a día" (decisión del usuario, opción 2): lo diario se reparte en sus grupos,
+  y los grupos se ordenan por frecuencia de uso (Ventas y caja primero).
+- Todos los grupos son acordeón (uno abierto a la vez, recordado en `localStorage`,
+  abierto automáticamente según la ruta). Sin grupo recordado ni ruta de grupo, abre "Ventas y caja"
+  si la persona lo ve.
 - Cada grupo tiene un ícono propio; ningún ícono se repite entre entradas.
 - Color de acento del grupo solo en el ícono y el borde izquierdo; el texto en crema
   (regla del sistema de diseño: coral y lima no van como color de texto).

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Reordenar el menú lateral por tareas (bloque "Día a día" fijo + grupos coherentes + Configuración al final), con nombres claros y títulos de página alineados.
+**Goal:** Reordenar el menú lateral por tareas (grupos coherentes ordenados por frecuencia + Configuración al final), con nombres claros y títulos de página alineados.
 
 **Architecture:** La definición del menú sale de `Sidebar.jsx` a un módulo puro `navConfig.js` (datos + funciones de filtrado y de ruta activa), testeado con vitest. `Sidebar.jsx` solo renderiza. Los títulos `<h1>` de las páginas renombradas se ajustan a mano. Sin cambios de rutas, permisos ni backend.
 
@@ -21,8 +21,8 @@
 ## Review Focus
 
 1. Ruta con prefijo compartido (`/products/modifiers`, `/products/42`, `/menu/inbox`, `/payroll/7`, `/cash-sessions/3`) → se marca y abre el grupo de la entrada más específica, no otra.
-2. Ruta de "Día a día" (`/sales`, `/expenses`, `/schedules`) → no abre ningún grupo del acordeón.
-3. Usuario sin ningún permiso de "Día a día" (empleada) → el bloque y su rótulo no aparecen.
+2. Rutas fuera de grupos (`/dashboard`, `/profile`, `/my-schedule`) → `getActiveGroup` devuelve `null` y queda abierto el grupo recordado.
+3. Primera vez sin grupo recordado → abre "Ventas y caja" solo si la persona lo ve; si no (empleada), ninguno.
 4. Grupo Configuración para un no-admin con módulo Schedules → ve solo Horario del local, Vacaciones del local y Feriados.
 5. `/payroll-claims` no debe matchear `/payroll` por `startsWith` (prefijo sin `/`).
 
@@ -38,12 +38,13 @@
 - Produces:
   - `homeItem`, `profileItem`: `{ to, icon, label }`
   - `employeeItems: Item[]` (entradas personales, sin Inicio ni perfil)
-  - `dailyItems: Item[]`
+  - `DEFAULT_GROUP = 'ventas'`
   - `navGroups: Group[]` donde `Group = { id, label, icon, accentText, accentBorder, items: Item[] }` y `Item = { to, icon, label, module?, anyModule?, adminOnly?, subItem?, end? }`
   - `filterItems(items: Item[], canSee: (Item) => boolean): Item[]`
   - `filterGroups(groups: Group[], canSee): Group[]` — filtra ítems y descarta grupos vacíos
   - `matchesPath(pathname: string, to: string): boolean` — `pathname === to || pathname.startsWith(to + '/')`
-  - `getActiveGroup(pathname: string, groups?: Group[] = navGroups, daily?: Item[] = dailyItems): string | null` — busca la entrada con `to` más largo que matchee entre `daily` y todos los ítems de `groups`; si es de `daily` o no hay, devuelve `null`; si no, el `id` de su grupo.
+  - `getActiveGroup(pathname: string, groups?: Group[] = navGroups): string | null` — busca, entre todos los ítems de `groups`, la entrada con `to` más largo para la que `matchesPath` da `true`; devuelve el `id` de su grupo o `null`.
+  - `getInitialGroup(pathname: string, stored: string | null, visible: Group[]): string | null` — `getActiveGroup(pathname, visible)` si no es null; si no, `stored` si está entre los `visible`; si no, `DEFAULT_GROUP` si está entre los `visible`; si no, `null`.
 
 Contenido exacto (label → ruta · permiso · ícono lucide):
 
@@ -55,16 +56,16 @@ Contenido exacto (label → ruta · permiso · ícono lucide):
 | employee | Mis ausencias | /my-absence-requests | module MySchedule | CalendarX |
 | employee | Mis sueldos | /my-payrolls | module MyPayroll | Wallet |
 | employee | Mis documentos | /my-documents | module MyPayroll | FolderOpen |
-| daily | Grilla de horarios | /schedules | module Schedules | CalendarDays |
-| daily | Abrir POS | /pos | anyModule [POS, Camarero] | Store |
-| daily | Camarero | /camarero | anyModule [POS, Camarero] | Smartphone |
-| daily | Ventas | /sales | module Sales | ShoppingCart |
-| daily | Gastos | /expenses | module Expenses | Receipt |
-| `cuentas` "Caja y cuentas" (Landmark, lime) | Cajas y arqueos | /cash-sessions | module POS | Banknote |
-| cuentas | Comprobantes | /fiscal/invoices | module POS | FileText |
-| cuentas | Conciliación Mercado Pago | /mp/reconciliation | module Conciliar | Scale |
-| cuentas | Proveedores | /suppliers | module Suppliers | Truck |
-| `equipo` "Equipo" (UsersRound, coral) | Fichajes | /admin-time-tracking | module Schedules | Clock |
+| `ventas` "Ventas y caja" (ShoppingBag, lime) | Abrir POS | /pos | anyModule [POS, Camarero] | Store |
+| ventas | Camarero | /camarero | anyModule [POS, Camarero] | Smartphone |
+| ventas | Ventas | /sales | module Sales | ShoppingCart |
+| ventas | Cajas y arqueos | /cash-sessions | module POS | Banknote |
+| ventas | Comprobantes | /fiscal/invoices | module POS | FileText |
+| ventas | Conciliación Mercado Pago | /mp/reconciliation | module Conciliar | Scale |
+| `gastos` "Gastos y proveedores" (Landmark, rose-200) | Gastos | /expenses | module Expenses | Receipt |
+| gastos | Proveedores | /suppliers | module Suppliers | Truck |
+| `equipo` "Equipo" (UsersRound, coral) | Grilla de horarios | /schedules | module Schedules | CalendarDays |
+| equipo | Fichajes | /admin-time-tracking | module Schedules | Clock |
 | equipo | Importar fichajes (sub) | /import-time-tracking | module Schedules | Upload |
 | equipo | Solicitudes de ausencia | /absence-requests | adminOnly | CalendarClock |
 | equipo | Empleados | /employees | module Employees | Users |
@@ -96,15 +97,18 @@ Contenido exacto (label → ruta · permiso · ícono lucide):
 | config | Corte con Fudo | /admin/fudo-cutover | adminOnly | Power |
 | profile | Mi perfil | /profile | — | User |
 
-Acentos (clases Tailwind actuales): cuentas `text-galia-lime`/`border-galia-lime`, equipo `text-galia-coral`/`border-galia-coral`, cocina `text-amber-200`/`border-amber-200`, clientes `text-blue-200`/`border-blue-200`, reportes `text-galia-cream`/`border-galia-cream`, config `text-gray-300`/`border-gray-300`.
+Orden de grupos: ventas, gastos, equipo, cocina, clientes, reportes, config.
+Acentos (clases Tailwind): ventas `text-galia-lime`/`border-galia-lime`, gastos `text-rose-200`/`border-rose-200`, equipo `text-galia-coral`/`border-galia-coral`, cocina `text-amber-200`/`border-amber-200`, clientes `text-blue-200`/`border-blue-200`, reportes `text-galia-cream`/`border-galia-cream`, config `text-gray-300`/`border-gray-300`.
 
 - [ ] **Step 1: Escribir los tests que fallan** en `navConfig.test.js`:
-  - `getActiveGroup('/products/modifiers')` → `'cocina'`; `'/products/42'` → `'cocina'`; `'/menu/inbox'` → `'clientes'`; `'/cash-sessions/3'` → `'cuentas'`; `'/payroll/7'` → `'equipo'`; `'/payroll-claims'` → `'equipo'`.
-  - `getActiveGroup('/sales')`, `'/expenses'`, `'/schedules'`, `'/dashboard'` → `null`.
+  - `getActiveGroup('/products/modifiers')` → `'cocina'`; `'/products/42'` → `'cocina'`; `'/menu/inbox'` → `'clientes'`; `'/cash-sessions/3'` → `'ventas'`; `'/sales'` → `'ventas'`; `'/expenses'` → `'gastos'`; `'/schedules'` → `'equipo'`; `'/payroll/7'` → `'equipo'`; `'/payroll-claims'` → `'equipo'`.
+  - `getActiveGroup('/dashboard')`, `'/profile'`, `'/my-schedule'` → `null`.
+  - `getInitialGroup('/dashboard', null, navGroups)` → `'ventas'`; `getInitialGroup('/dashboard', 'cocina', navGroups)` → `'cocina'`; `getInitialGroup('/stock', 'equipo', navGroups)` → `'cocina'`; `getInitialGroup('/dashboard', 'ventas', [])` → `null`.
   - `matchesPath('/payroll-claims', '/payroll')` → `false`; `matchesPath('/payroll/7', '/payroll')` → `true`.
   - `filterGroups(navGroups, i => i.module === 'Schedules')` → ids `['equipo','config']`; en `config` labels `['Horario del local','Vacaciones del local','Feriados']`; en `equipo` labels `['Fichajes','Importar fichajes']`.
-  - `filterItems(dailyItems, () => false)` → `[]`.
-  - Unicidad: el conjunto de íconos de `[homeItem, profileItem, ...employeeItems, ...dailyItems, ...navGroups.flatMap(g => g.items)]` no tiene repetidos; el conjunto de `to` tampoco.
+  - `filterGroups(navGroups, () => false)` → `[]`.
+  - Orden: `navGroups.map(g => g.id)` → `['ventas','gastos','equipo','cocina','clientes','reportes','config']`.
+  - Unicidad: el conjunto de íconos de `[homeItem, profileItem, ...employeeItems, ...navGroups.flatMap(g => g.items)]` no tiene repetidos; el conjunto de `to` tampoco.
   - Ningún `label` de grupo es igual al `label` de una de sus entradas, salvo `reportes` (assert explícito de la excepción).
 - [ ] **Step 2: Correr** `npx vitest run src/components/layout/navConfig.test.js` → FAIL (módulo inexistente).
 - [ ] **Step 3: Implementar `navConfig.js`** con la tabla de arriba y las funciones de Interfaces.
@@ -125,12 +129,11 @@ Acentos (clases Tailwind actuales): cuentas `text-galia-lime`/`border-galia-lime
   1. Logo (sin cambios).
   2. `homeItem`.
   3. Si `!isAdmin()`: `filterItems(employeeItems, canSee)`.
-  4. Bloque "Día a día": si `filterItems(dailyItems, canSee).length > 0`, rótulo `Día a día` (`text-[11px] uppercase tracking-wider text-galia-cream/50 px-4 pt-3 pb-1`) y las entradas con `renderNavLink`. Si queda vacío, no se renderiza ni el rótulo.
-  5. Grupos: `filterGroups(navGroups, canSee)` con el acordeón actual (mismo `localStorage` `sidebar_open_group`, abre según `getActiveGroup`).
-  6. `profileItem` al final, separado por `border-t border-white/10 mt-2 pt-2`.
+  4. Grupos: `filterGroups(navGroups, canSee)` con el acordeón actual (mismo `localStorage` `sidebar_open_group`). Estado inicial con `getInitialGroup(location.pathname, localStorage.getItem('sidebar_open_group'), visibleGroups)`; el `useEffect` por ruta sigue usando `getActiveGroup`.
+  5. `profileItem` al final, separado por `border-t border-white/10 mt-2 pt-2`.
 - [ ] **Step 2: Acento solo en ícono y borde.** En el botón del grupo activo, cambiar `${group.accentText} bg-white/5` por `text-galia-cream bg-white/5`; el `GroupIcon` conserva `group.accentText`; el borde conserva `group.accentBorder`.
 - [ ] **Step 3: Verificación local.** `npm run build` en `frontend/` sin errores; `npx vitest run` → todo verde.
-- [ ] **Step 4: Commit** `feat(sidebar): bloque Día a día, grupos por tarea y perfil al final`
+- [ ] **Step 4: Commit** `feat(sidebar): grupos por tarea ordenados por uso y perfil al final`
 
 ### Task 3: Títulos de página alineados con el menú
 
@@ -163,7 +166,7 @@ Acentos (clases Tailwind actuales): cuentas `text-galia-lime`/`border-galia-lime
 
 ### Task 4: Prueba real y PR
 
-- [ ] **Step 1:** Levantar backend y frontend locales del worktree; entrar como admin y recorrer: cada entrada abre su página, el grupo correcto queda marcado en `/products/modifiers`, `/menu/inbox`, `/payroll/<id>`, `/cash-sessions/<id>`; en `/sales` ningún grupo abierto. Captura del sidebar con un grupo abierto.
-- [ ] **Step 2:** Entrar con un usuario empleada (sin módulos de gestión): ve Inicio, Mi grilla, Fichar, Mis ausencias, Mis sueldos, Mis documentos, Mi perfil; sin "Día a día". Si no hay usuario de prueba local, decirlo.
-- [ ] **Step 3:** Vista celular (375px): abre y cierra el menú, el bloque Día a día entra sin scroll horizontal.
+- [ ] **Step 1:** Levantar backend y frontend locales del worktree; entrar como admin y recorrer: cada entrada abre su página, el grupo correcto queda marcado en `/products/modifiers`, `/menu/inbox`, `/payroll/<id>`, `/cash-sessions/<id>`; con `localStorage` limpio, en `/dashboard` arranca abierto "Ventas y caja". Captura del sidebar con un grupo abierto.
+- [ ] **Step 2:** Entrar con un usuario empleada (sin módulos de gestión): ve Inicio, Mi grilla, Fichar, Mis ausencias, Mis sueldos, Mis documentos, Mi perfil, sin grupos. Si no hay usuario de prueba local, decirlo.
+- [ ] **Step 3:** Vista celular (375px): abre y cierra el menú, "Ventas y caja" abierto entra sin scroll horizontal.
 - [ ] **Step 4:** `git fetch && git merge origin/main`, correr tests, push y abrir PR contra `main` con captura y lista de renombres.
