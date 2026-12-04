@@ -124,7 +124,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                     <button
                       onClick={() => handleGroupClick(group.id)}
                       aria-expanded={isGroupOpen}
-                      className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-sm text-left leading-snug font-semibold transition-colors ${
                         isGroupActive ? 'text-galia-cream bg-white/5' : 'text-galia-cream/70 hover:bg-white/5'
                       }`}
                     >
@@ -133,7 +133,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                         {group.label}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${
+                        className={`h-4 w-4 flex-shrink-0 transition-transform duration-200 ${
                           isGroupOpen ? 'rotate-180' : ''
                         }`}
                       />
