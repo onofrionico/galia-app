@@ -135,6 +135,7 @@ export const posFiscalApi = {
   emitterCsr: (id, env) => data(api.post(`/fiscal/emitters/${id}/${env}/csr`)).then((d) => d.csr),
   emitterCertificate: (id, env, certificate) => data(api.put(`/fiscal/emitters/${id}/${env}/certificate`, { certificate })),
   emitterTest: (id) => data(api.post(`/fiscal/emitters/${id}/test`)),
+  arcaSync: (id) => data(api.post(`/fiscal/emitters/${id}/arca-sync`)),
   routing: () => data(api.get('/fiscal/routing')),
   saveRouting: (methods) => data(api.put('/fiscal/routing', { methods })),
   billing: (period) => data(api.get('/fiscal/billing', { params: { period } })),

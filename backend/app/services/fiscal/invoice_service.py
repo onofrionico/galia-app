@@ -16,7 +16,7 @@ from app.extensions import db
 from app.models import FiscalCustomer, FiscalSettings, Invoice, InvoicePayment, PaymentMethod
 from app.models.fiscal import VOUCHER_TYPES
 from app.models.pos import PosSale
-from app.services.fiscal import amounts, arca, billing, receivers
+from app.services.fiscal import amounts, arca, arca_sync, billing, receivers
 from app.services.fiscal import settings as fiscal_settings
 from app.services.fiscal.arca import ArcaRejected, ArcaUnavailable, wsfe
 from app.services.fiscal.invoice_documents import invoice_document
@@ -186,6 +186,7 @@ def resolve(invoice, gateway):
     invoice.cae_due = found['cae_due']
     invoice.authorized_at = now()
     invoice.error = None
+    arca_sync.record_galia_invoice(invoice)
     return invoice
 
 
@@ -281,6 +282,7 @@ def _request_cae(invoice, settings, gateway, user):
         invoice.cae_due = result.cae_due
         invoice.authorized_at = now()
         invoice.error = None
+        arca_sync.record_galia_invoice(invoice)
         db.session.commit()  # la autorización queda guardada antes de imprimir
         print_invoice(invoice, user, settings)
         db.session.commit()

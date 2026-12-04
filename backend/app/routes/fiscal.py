@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.extensions import db
-from app.services.fiscal import billing, invoice_service
+from app.services.fiscal import arca_sync, billing, invoice_service
 from app.services.fiscal import settings as fiscal_settings
 from app.services.pos.errors import PosError, bad_request
 from app.utils.decorators import admin_required, module_required
@@ -309,3 +309,16 @@ def billing_overview(current_user):
     """Facturación por razón social en un período de recategorización (`period`: AAAA-06 o AAAA-12; sin él, el
     que termina en el próximo corte)."""
     return _run(lambda: billing.overview(request.args.get('period') or None))
+
+
+@bp.route('/emitters/<int:emitter_id>/arca-sync', methods=['POST'])
+@token_required
+@admin_required
+def sync_with_arca(current_user, emitter_id):
+    """Trae de ARCA lo que falte (hasta ~20 s por pedido: si queda 'pending', se vuelve a llamar)."""
+    def action():
+        emitter = fiscal_settings.get_emitter(emitter_id)
+        result = arca_sync.sync_emitter(emitter)
+        billing.notify_limits(emitter)
+        return result
+    return _run(action)

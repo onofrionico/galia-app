@@ -29,6 +29,9 @@ class FiscalSettings(db.Model):
     # no se repite el mismo aviso en el mismo período.
     limit_alert_level = db.Column(db.String(10), nullable=True)
     limit_alert_period = db.Column(db.String(7), nullable=True)
+    # Última sincronización completa con ARCA (comprobantes de todos sus puntos de venta) y su resultado.
+    arca_synced_at = db.Column(db.DateTime, nullable=True)
+    arca_sync_error = db.Column(db.String(500), nullable=True)
     cuit = db.Column(db.String(11), nullable=True)
     business_name = db.Column(db.String(120), nullable=True)
     address = db.Column(db.String(200), nullable=True)
@@ -169,3 +172,53 @@ class InvoicePayment(db.Model):
     invoice_id = db.Column(db.Integer, db.ForeignKey('invoices.id'), nullable=False, index=True)
     payment_id = db.Column(db.Integer, db.ForeignKey('pos_payments.id'), nullable=False, index=True)
     amount = db.Column(db.Numeric(12, 2), nullable=False)
+
+
+ARCA_SIGNS = {1: 1, 2: 1, 3: -1, 6: 1, 7: 1, 8: -1, 11: 1, 12: 1, 13: -1}  # notas de débito suman, de crédito restan
+
+
+class ArcaVoucher(db.Model):
+    """Comprobante autorizado tal como lo informa ARCA (WSFEv1), de cualquier sistema que facture con el CUIT
+    de la razón social: Galia, MercadoPago, un posnet u otro software. Es la fuente de verdad de lo facturado."""
+    __tablename__ = 'arca_vouchers'
+    __table_args__ = (
+        db.UniqueConstraint('emitter_id', 'environment', 'point_of_sale', 'voucher_type', 'number',
+                            name='uq_arca_vouchers_number'),
+        db.Index('ix_arca_vouchers_emitter_date', 'emitter_id', 'environment', 'voucher_date'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    emitter_id = db.Column(db.Integer, db.ForeignKey('fiscal_settings.id'), nullable=False)
+    environment = db.Column(db.String(15), nullable=False)
+    point_of_sale = db.Column(db.Integer, nullable=False)
+    voucher_type = db.Column(db.Integer, nullable=False)
+    number = db.Column(db.Integer, nullable=False)
+    voucher_date = db.Column(db.Date, nullable=False)
+    total = db.Column(db.Numeric(14, 2), nullable=False)
+    doc_type = db.Column(db.Integer, nullable=True)
+    doc_number = db.Column(db.String(20), nullable=True)
+    cae = db.Column(db.String(20), nullable=True)
+    # El comprobante lo emitió Galia (lo sabemos sin preguntarle a ARCA) o vino de otro sistema.
+    from_galia = db.Column(db.Boolean, nullable=False, default=False)
+    fetched_at = db.Column(db.DateTime, nullable=False)
+
+    @property
+    def signed_total(self):
+        return self.total * ARCA_SIGNS.get(self.voucher_type, 1)
+
+
+class ArcaSyncCursor(db.Model):
+    """Hasta qué número se trajo de ARCA cada punto de venta y tipo de comprobante de una razón social."""
+    __tablename__ = 'arca_sync_cursors'
+    __table_args__ = (db.UniqueConstraint('emitter_id', 'environment', 'point_of_sale', 'voucher_type',
+                                          name='uq_arca_sync_cursors'),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    emitter_id = db.Column(db.Integer, db.ForeignKey('fiscal_settings.id'), nullable=False)
+    environment = db.Column(db.String(15), nullable=False)
+    point_of_sale = db.Column(db.Integer, nullable=False)
+    voucher_type = db.Column(db.Integer, nullable=False)
+    synced_number = db.Column(db.Integer, nullable=False)  # traídos (o salteados por viejos) hasta este número
+    last_number = db.Column(db.Integer, nullable=False)  # último autorizado según ARCA en la última consulta
+    since = db.Column(db.Date, nullable=False)  # desde qué fecha se trae (lo anterior no se baja)
+    updated_at = db.Column(db.DateTime, nullable=False)

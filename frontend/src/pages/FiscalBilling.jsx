@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { errorMessage } from '@/pos/utils/errors'
 import { posFiscalApi } from '@/pos/api/posApi'
 import { posKeys } from '@/pos/hooks/keys'
 import { formatMoney } from '@/pos/utils/money'
@@ -63,6 +64,61 @@ function MonthlyBars({ months, budget, label, current }) {
   )
 }
 
+const SYNC_ROUNDS = 30  // cada pedido trae hasta ~20 s de comprobantes; se repite mientras falte
+
+const dateTime = (iso) => new Date(`${iso}${iso.endsWith('Z') ? '' : 'Z'}`).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+const day = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR')
+
+// De dónde salen los números: ARCA (fuente de verdad) o, si nunca se sincronizó, lo emitido desde Galia.
+function SourceBar({ item }) {
+  const queryClient = useQueryClient()
+  const [progress, setProgress] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const sync = async () => {
+    setBusy(true)
+    setProgress({ text: 'Consultando ARCA…' })
+    try {
+      for (let round = 0; round < SYNC_ROUNDS; round += 1) {
+        const result = await posFiscalApi.arcaSync(item.emitter_id)
+        if (result.error) { setProgress({ error: result.error }); break }
+        if (result.complete) { setProgress({ text: `Listo: ${result.fetched} comprobantes nuevos de otros sistemas en esta tanda.` }); break }
+        setProgress({ text: `Trayendo comprobantes… faltan ${result.pending.toLocaleString('es-AR')}` })
+        if (round === SYNC_ROUNDS - 1) setProgress({ text: 'Sigue pendiente: tocá de nuevo o esperá a la sincronización automática.' })
+      }
+    } catch (err) {
+      setProgress({ error: errorMessage(err) })
+    }
+    setBusy(false)
+    queryClient.invalidateQueries({ queryKey: posKeys.fiscal })
+  }
+  return (
+    <div className="space-y-1 rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        {item.source === 'arca' ? (
+          <span className="mr-auto">
+            <span className="font-medium">Fuente: ARCA</span>
+            {item.sync.synced_at ? ` · actualizado ${dateTime(item.sync.synced_at)}` : ' · sincronización en curso'}
+            {item.sync.pending > 0 && ` · faltan traer ${item.sync.pending.toLocaleString('es-AR')} comprobantes`}
+          </span>
+        ) : (
+          <span className="mr-auto text-amber-900">
+            <span className="font-medium">Fuente: solo Galia.</span> Todavía no se trajo nada de ARCA: falta lo que se facture con otros sistemas.
+          </span>
+        )}
+        <button type="button" disabled={busy} className="rounded border px-3 py-1 disabled:opacity-50" onClick={sync}>
+          {busy ? 'Sincronizando…' : 'Sincronizar con ARCA'}
+        </button>
+      </div>
+      {item.source === 'arca' && !item.covers_period && item.sync.since && (
+        <p className="text-amber-900">De ARCA se trajo desde el {day(item.sync.since)}: este período puede estar incompleto.</p>
+      )}
+      {item.sync.error && !progress && <p className="text-red-700">Última sincronización: {item.sync.error}</p>}
+      {progress?.error && <p className="text-red-700">{progress.error}</p>}
+      {progress?.text && <p className="text-gray-600">{progress.text}</p>}
+    </div>
+  )
+}
+
 function EmitterCard({ item }) {
   const [showTable, setShowTable] = useState(false)
   const status = STATUS[item.status] ?? STATUS.no_limit
@@ -96,7 +152,10 @@ function EmitterCard({ item }) {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="Facturado en el período" value={formatMoney(item.total)} hint={item.period.label} />
+        <Stat label="Facturado en el período" value={formatMoney(item.total)}
+          hint={item.source === 'arca' && Number(item.other_systems_total)
+            ? `${item.period.label} · incluye ${formatMoney(item.other_systems_total)} de otros sistemas`
+            : item.period.label} />
         {item.annual_limit != null ? (
           <Stat label="Queda hasta el tope" value={formatMoney(item.remaining)} />
         ) : (
@@ -114,6 +173,8 @@ function EmitterCard({ item }) {
           hint={item.previous.exceeded ? 'Por encima del tope actual' : item.previous.label.replace(/ \(corte.*$/, '')} />
       </div>
 
+      <SourceBar item={item} />
+
       {item.alerts.length > 0 && (
         <ul className="space-y-1">
           {item.alerts.map((a) => <li key={a.message} className={`rounded-lg p-2 text-sm ${ALERT[a.level] ?? ''}`}>{a.message}</li>)}
@@ -128,7 +189,7 @@ function EmitterCard({ item }) {
       {showTable && (
         <table className="w-full text-sm">
           <thead className="text-left text-gray-600">
-            <tr><th className="py-1">Mes</th><th className="py-1 text-right">Facturas</th><th className="py-1 text-right">Notas de crédito</th><th className="py-1 text-right">Neto</th></tr>
+            <tr><th className="py-1">Mes</th><th className="py-1 text-right">Facturas</th><th className="py-1 text-right">Notas de crédito</th><th className="py-1 text-right">Neto</th>{item.source === 'arca' && <th className="py-1 text-right">De otros sistemas</th>}</tr>
           </thead>
           <tbody className="divide-y tabular-nums">
             {item.months.map((m) => (
@@ -137,6 +198,7 @@ function EmitterCard({ item }) {
                 <td className="py-1 text-right">{formatMoney(m.invoiced)}</td>
                 <td className="py-1 text-right">{Number(m.credited) ? `−${formatMoney(m.credited)}` : '-'}</td>
                 <td className="py-1 text-right font-medium">{formatMoney(m.net)}</td>
+                {item.source === 'arca' && <td className="py-1 text-right">{formatMoney(m.other_systems)}</td>}
               </tr>
             ))}
           </tbody>
@@ -167,8 +229,8 @@ export default function FiscalBilling() {
       </div>
       <p className="text-sm text-gray-600">
         El tope se controla como en la recategorización del monotributo: en el corte de junio se miran los 12 meses de julio a junio,
-        y en el de diciembre, de enero a diciembre. Se cuentan los comprobantes autorizados del entorno activo de cada razón social
-        (las notas de crédito restan).
+        y en el de diciembre, de enero a diciembre. La fuente es ARCA: se cuentan los comprobantes autorizados de todos los puntos de venta del CUIT, también los que
+        emiten otros sistemas (las notas de crédito restan). Se sincroniza sola cada 6 horas.
       </p>
       {isLoading && <p>Cargando…</p>}
       {isError && <p className="text-red-700">No se pudo cargar la facturación.</p>}

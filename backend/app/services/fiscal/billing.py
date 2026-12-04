@@ -7,18 +7,20 @@ lo facturado en los 12 meses anteriores.
 El período "actual" es el que termina en el próximo corte (de enero a junio, el de julio–junio; de julio a
 diciembre, el de enero–diciembre).
 
-Se cuentan los comprobantes autorizados del entorno activo de cada razón social (las notas de crédito restan),
-por fecha de comprobante.
+La fuente de verdad es ARCA: se cuentan los comprobantes que trae arca_sync (de todos los puntos de venta del
+CUIT, también los que emiten otros sistemas), por fecha de comprobante; las notas de crédito restan. Mientras una
+razón social no se sincronizó nunca, se usan solo los comprobantes emitidos desde Galia y se avisa.
 """
 import logging
 import re
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import case, extract, func
+from sqlalchemy import extract, func
 
 from app.extensions import db
-from app.models import Invoice, Notification, User
+from app.models import ArcaSyncCursor, ArcaVoucher, Invoice, Notification, User
+from app.models.fiscal import ARCA_SIGNS
 from app.services.fiscal import settings as fiscal_settings
 from app.services.pos.errors import bad_request
 from app.services.pos.pricing import ZERO, money
@@ -110,33 +112,61 @@ def period_choices(today=None):
 
 # Totales ------------------------------------------------------------------------------------------------------
 
-def _signed_total():
-    """Facturas suman, notas de crédito restan."""
-    return func.sum(case((Invoice.kind == 'credit_note', -Invoice.total), else_=Invoice.total))
-
-
 def _authorized(emitter):
     return Invoice.query.filter(Invoice.emitter_id == emitter.id, Invoice.environment == emitter.environment,
                                 Invoice.status == 'authorized')
 
 
-def monthly_totals(emitter, start, end):
-    """{(año, mes): {'invoiced', 'credited'}} entre `start` y `end` (fechas inclusive)."""
+def source_for(emitter):
+    """'arca' si la razón social ya empezó a sincronizarse con ARCA en su entorno activo, si no 'galia'."""
+    started = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=emitter.environment).first()
+    return 'arca' if started is not None else 'galia'
+
+
+def _empty():
+    return {'invoiced': ZERO, 'credited': ZERO, 'others': ZERO}
+
+
+def _galia_monthly(emitter, start, end):
     year, month = extract('year', Invoice.voucher_date), extract('month', Invoice.voucher_date)
     rows = (_authorized(emitter).filter(Invoice.voucher_date >= start, Invoice.voucher_date <= end)
             .with_entities(year, month, Invoice.kind, func.sum(Invoice.total))
             .group_by(year, month, Invoice.kind).all())
     totals = {}
     for row_year, row_month, kind, total in rows:
-        entry = totals.setdefault((int(row_year), int(row_month)), {'invoiced': ZERO, 'credited': ZERO})
-        entry['credited' if kind == 'credit_note' else 'invoiced'] = money(total or ZERO)
+        entry = totals.setdefault((int(row_year), int(row_month)), _empty())
+        entry['credited' if kind == 'credit_note' else 'invoiced'] += money(total or ZERO)
     return totals
 
 
-def total_between(emitter, start, end):
-    total = _authorized(emitter).filter(Invoice.voucher_date >= start, Invoice.voucher_date <= end) \
-        .with_entities(_signed_total()).scalar()
-    return money(total or ZERO)
+def _arca_monthly(emitter, start, end):
+    year, month = extract('year', ArcaVoucher.voucher_date), extract('month', ArcaVoucher.voucher_date)
+    rows = (ArcaVoucher.query
+            .filter(ArcaVoucher.emitter_id == emitter.id, ArcaVoucher.environment == emitter.environment,
+                    ArcaVoucher.voucher_date >= start, ArcaVoucher.voucher_date <= end)
+            .with_entities(year, month, ArcaVoucher.voucher_type, ArcaVoucher.from_galia, func.sum(ArcaVoucher.total))
+            .group_by(year, month, ArcaVoucher.voucher_type, ArcaVoucher.from_galia).all())
+    totals = {}
+    for row_year, row_month, voucher_type, from_galia, total in rows:
+        entry = totals.setdefault((int(row_year), int(row_month)), _empty())
+        amount = money(total or ZERO)
+        sign = ARCA_SIGNS.get(voucher_type, 1)
+        entry['credited' if sign < 0 else 'invoiced'] += amount
+        if not from_galia:
+            entry['others'] += amount * sign
+    return totals
+
+
+def monthly_totals(emitter, start, end, source=None):
+    """{(año, mes): {'invoiced', 'credited', 'others'}} entre `start` y `end` (fechas inclusive). 'others':
+    neto de lo que facturaron otros sistemas con el mismo CUIT (solo con fuente ARCA)."""
+    source = source or source_for(emitter)
+    return (_arca_monthly if source == 'arca' else _galia_monthly)(emitter, start, end)
+
+
+def total_between(emitter, start, end, source=None):
+    totals = monthly_totals(emitter, start, end, source)
+    return money(sum((v['invoiced'] - v['credited'] for v in totals.values()), ZERO))
 
 
 def _status(total, limit, warning_pct, projection):
@@ -177,13 +207,15 @@ def summary(emitter, period=None, today=None):
     """Facturación de una razón social en un período de recategorización, contra su tope."""
     today = today or get_current_date_argentina()
     period = period or Period.containing(today)
-    totals = monthly_totals(emitter, period.start, period.end)
+    source = source_for(emitter)
+    totals = monthly_totals(emitter, period.start, period.end, source)
     months = []
     for year, month in period.months():
-        values = totals.get((year, month), {'invoiced': ZERO, 'credited': ZERO})
+        values = totals.get((year, month), _empty())
         months.append({'year': year, 'month': month, 'invoiced': f'{values["invoiced"]:.2f}',
                        'credited': f'{values["credited"]:.2f}',
-                       'net': f'{values["invoiced"] - values["credited"]:.2f}'})
+                       'net': f'{values["invoiced"] - values["credited"]:.2f}',
+                       'other_systems': f'{values["others"]:.2f}'})
     total = money(sum((Decimal(m['net']) for m in months), ZERO))
     period_days = (period.end - period.start).days + 1
     in_progress = period.start <= today <= period.end
@@ -191,7 +223,7 @@ def summary(emitter, period=None, today=None):
     if in_progress:
         elapsed_days = (today - period.start).days + 1
         months_left = (period.end.year - today.year) * 12 + period.end.month - today.month + 1  # incluye este
-        current = totals.get((today.year, today.month), {'invoiced': ZERO, 'credited': ZERO})
+        current = totals.get((today.year, today.month), _empty())
         month_net = current['invoiced'] - current['credited']
         projection = _pesos_round(total / elapsed_days * period_days)
     elif today > period.end:
@@ -209,11 +241,17 @@ def summary(emitter, period=None, today=None):
             monthly_budget = money(max(remaining + month_net, ZERO) / months_left)
     status = _status(total, limit, emitter.limit_warning_pct, projection)
     previous = period.previous
-    previous_total = total_between(emitter, previous.start, previous.end)
+    previous_total = total_between(emitter, previous.start, previous.end, source)
+    sync = _sync_status(emitter, source)
+    other_systems = money(sum((v['others'] for v in totals.values()), ZERO))
     return {
         'emitter_id': emitter.id, 'name': emitter.display_name, 'business_name': emitter.business_name,
         'cuit': emitter.cuit, 'environment': emitter.environment, 'is_default': emitter.is_default,
         'is_active': emitter.is_active, 'period': period.to_dict(), 'in_progress': in_progress,
+        'source': source, 'sync': sync, 'other_systems_total': f'{other_systems:.2f}',
+        # Con fuente ARCA, si el período empieza antes de lo que se bajó, el total puede quedar corto.
+        'covers_period': (source == 'arca' and sync['since'] is not None
+                          and sync['since'] <= period.start.isoformat()),
         'total': f'{total:.2f}', 'annual_limit': f'{limit:.2f}' if limit is not None else None,
         'limit_warning_pct': emitter.limit_warning_pct, 'used_pct': used_pct,
         'remaining': f'{remaining:.2f}' if remaining is not None else None,
@@ -229,6 +267,15 @@ def summary(emitter, period=None, today=None):
         'alerts': _alerts(emitter, period, status, total, limit, projection, monthly_budget, month_net),
         'months': months,
     }
+
+
+def _sync_status(emitter, source):
+    cursors = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=emitter.environment).all() \
+        if source == 'arca' else []
+    return {'pending': sum(max(0, c.last_number - c.synced_number) for c in cursors),
+            'since': max(c.since for c in cursors).isoformat() if cursors else None,
+            'synced_at': emitter.arca_synced_at.isoformat() if emitter.arca_synced_at else None,
+            'error': emitter.arca_sync_error}
 
 
 def overview(period_key=None):

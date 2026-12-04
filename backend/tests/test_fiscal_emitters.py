@@ -173,10 +173,11 @@ def test_billing_summary_against_the_limit_until_the_next_cut(ctx):
     assert data['remaining'] == '130000.00' and data['months_left'] == 3  # abril, mayo y junio
     # Para no pasarse: lo que queda + lo ya facturado este mes, repartido en abril..junio.
     assert data['monthly_budget'] == '76666.67'
+    assert data['source'] == 'galia'  # sin sincronizar con ARCA: lo emitido desde Galia
     assert data['months'][0] == {'year': 2025, 'month': 7, 'invoiced': '300000.00', 'credited': '0.00',
-                                 'net': '300000.00'}
+                                 'net': '300000.00', 'other_systems': '0.00'}
     assert data['months'][8] == {'year': 2026, 'month': 3, 'invoiced': '400000.00', 'credited': '50000.00',
-                                 'net': '350000.00'}
+                                 'net': '350000.00', 'other_systems': '0.00'}
     assert data['current_month'] == '100000.00'
     # 750.000 en 304 días: al ritmo actual llega al corte arriba del tope.
     assert data['status'] == 'projected_over' and data['projection'] == '900493.00'

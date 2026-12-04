@@ -36,7 +36,8 @@ from app.models.site_config import SiteConfig
 from app.models.pos import (Salon, PosTable, ModifierGroup, ModifierOption, ProductModifierGroup,
                             PaymentMethod, DiscountTemplate, PosPayment, PosDiscount, PosSale,
                             PosSaleItem, PosSaleItemModifier, PosSaleEvent, CancelReason)
-from app.models.fiscal import ArcaToken, FiscalCustomer, FiscalSettings, Invoice, InvoicePayment
+from app.models.fiscal import (ArcaSyncCursor, ArcaToken, ArcaVoucher, FiscalCustomer, FiscalSettings, Invoice,
+                                InvoicePayment)
 from app.models.mercadopago import MpFetchDay, MpMovement, MpPointOrder, MpReconciliation, MpSettings
 from app.models.operation_settings import FudoImportMonth, OperationSettings
 from app.models.loyalty import Customer, CustomerLoginCode, LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings, Reward
@@ -47,7 +48,7 @@ __all__ = [
     'Customer', 'LoyaltyChangeLog', 'LoyaltyMovement', 'LoyaltySettings', 'Reward',
     'FudoImportMonth', 'OperationSettings',
     'MpFetchDay', 'MpMovement', 'MpPointOrder', 'MpReconciliation', 'MpSettings',
-    'ArcaToken', 'FiscalCustomer', 'FiscalSettings', 'Invoice', 'InvoicePayment',
+    'ArcaSyncCursor', 'ArcaToken', 'ArcaVoucher', 'FiscalCustomer', 'FiscalSettings', 'Invoice', 'InvoicePayment',
     'User',
     'Employee',
     'JobPosition',
