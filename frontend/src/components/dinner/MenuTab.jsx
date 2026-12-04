@@ -11,7 +11,9 @@ const COURSES = [
   ['infantil', 'Menú infantil · Platos principales'],
   ['infantil_postre', 'Menú infantil · Postres'],
   ['vegetariano', 'Menú vegetariano'],
-  ['sin_tacc', 'Menú sin TACC'],
+  ['sin_tacc_entrada', 'Menú sin TACC · Entradas'],
+  ['sin_tacc', 'Menú sin TACC · Platos principales'],
+  ['sin_tacc_postre', 'Menú sin TACC · Postres'],
   ['postre', 'Postres'],
 ]
 
@@ -115,6 +117,9 @@ export default function MenuTab({ event }) {
             {event.options.filter((o) => o.course === course).map((option) => <OptionRow key={option.id} option={option} />)}
           </ul>
           <NewOption course={course} event={event} />
+          {course === 'sin_tacc_entrada' && (
+            <p className="mt-1 text-xs text-gray-500">Al marcar "Menú sin TACC" en la reserva, el comensal elige entre estas opciones. Si un paso no tiene opciones sin TACC, se usan las comunes (y sin postre a elegir).</p>
+          )}
           {course === 'infantil' && <div className="mt-3 border-t pt-3"><KidsMenuPrice event={event} /></div>}
         </div>
       ))}

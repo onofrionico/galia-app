@@ -35,7 +35,7 @@ function Reservation({ row }) {
           </p>
           <ul className="list-disc pl-5">
             {row.guests.map((g) => (
-              <li key={g.position}>Comensal {g.position}: {g.starter} · {g.main}{guestNotes(g) && ` — ${guestNotes(g)}`}</li>
+              <li key={g.position}>Comensal {g.position}: {g.starter} · {g.main}{g.dessert && ` · ${g.dessert}`}{guestNotes(g) && ` — ${guestNotes(g)}`}</li>
             ))}
           </ul>
           {row.status === 'confirmada' && (

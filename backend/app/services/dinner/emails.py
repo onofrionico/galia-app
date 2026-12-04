@@ -18,7 +18,7 @@ def _guest_lines(reservation):
                                             (guest.vegetarian, 'vegetariano')) if flag]
         if guest.allergies:
             extras.append(f'alergias: {guest.allergies}')
-        lines.append({'position': guest.position, 'starter': guest.starter_label, 'main': guest.main.name,
+        lines.append({'position': guest.position, 'starter': guest.starter_label, 'main': guest.main.name + (f' · {guest.dessert.name}' if guest.dessert else ''),
                       'extras': ', '.join(extras)})
     return lines
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyGuest, keepRequestId, resizeGuests, returnScreen, toPayload, validate } from './form'
+import { emptyGuest, guestCourses, keepRequestId, resizeGuests, returnScreen, toPayload, validate } from './form'
 
 const event = { availability: { slots: [{ id: 1, label: '21:00', free: 2 }, { id: 2, label: '22:00', free: 15 }] } }
 const guest = { ...emptyGuest(), starter_option_id: 10, main_option_id: 20 }
@@ -64,5 +64,33 @@ describe('keepRequestId', () => {
     expect(keepRequestId({ status: 502 })).toBe(true)
     expect(keepRequestId({ status: 409 })).toBe(false)
     expect(keepRequestId({ status: 400 })).toBe(false)
+  })
+})
+
+describe('menú infantil y sin TACC', () => {
+  const full = { ...event, options: {
+    entrada: [{ id: 10 }], principal: [{ id: 20 }],
+    infantil_entrada: [{ id: 31 }], infantil: [{ id: 30 }], infantil_postre: [{ id: 32 }],
+    sin_tacc_entrada: [{ id: 41 }], sin_tacc: [{ id: 40 }], sin_tacc_postre: [{ id: 42 }],
+  } }
+  it('sin TACC usa las opciones sin TACC de cada paso', () => {
+    expect(guestCourses(full, { ...emptyGuest(), gluten_free: true }))
+      .toEqual({ starter: 'sin_tacc_entrada', main: 'sin_tacc', dessert: 'sin_tacc_postre' })
+  })
+  it('sin TACC sin opciones cargadas usa el menú común y no pide postre', () => {
+    expect(guestCourses({ ...event, options: { entrada: [], principal: [] } }, { ...emptyGuest(), gluten_free: true }))
+      .toEqual({ starter: 'entrada', main: 'principal', dessert: null })
+  })
+  it('pide el postre sin TACC cuando hay', () => {
+    const g = { ...emptyGuest(), gluten_free: true, starter_option_id: 41, main_option_id: 40 }
+    expect(validate({ ...state, guests: [g] }, full)).toHaveProperty(['guests.0.dessert'])
+    expect(validate({ ...state, guests: [{ ...g, dessert_option_id: 42 }] }, full)).toEqual({})
+  })
+  it('envía entrada y postre del menú infantil y sin TACC', () => {
+    const kid = { ...emptyGuest(), is_child: true, starter_option_id: 31, main_option_id: 30, dessert_option_id: 32 }
+    const gf = { ...emptyGuest(), gluten_free: true, starter_option_id: 41, main_option_id: 40, dessert_option_id: 42 }
+    const body = toPayload({ ...state, guests: [kid, gf] }, 'req-3', full)
+    expect(body.guests[0]).toMatchObject({ starter_option_id: 31, main_option_id: 30, dessert_option_id: 32 })
+    expect(body.guests[1]).toMatchObject({ starter_option_id: 41, main_option_id: 40, dessert_option_id: 42, gluten_free: true })
   })
 })

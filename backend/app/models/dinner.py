@@ -10,8 +10,11 @@ RESERVATION_STATUSES = ('pendiente', 'confirmada', 'vencida', 'cancelada', 'paga
 COURSES = ('entrada', 'principal')  # obligatorios para abrir reservas
 KIDS_COURSE = 'infantil'  # plato principal del menú infantil (obligatorio para ofrecer menú infantil)
 KIDS_COURSES = ('infantil_entrada', 'infantil', 'infantil_postre')  # menú infantil completo
-EXTRA_COURSES = ('cortesia', 'vegetariano', 'sin_tacc', 'postre')  # informativos: se muestran en la landing
-OPTION_COURSES = COURSES + KIDS_COURSES + EXTRA_COURSES
+# Menú sin TACC: al marcarlo, el comensal elige entre estas opciones en lugar de las comunes (cada paso
+# solo si hay opciones cargadas; sin entradas/principales sin TACC se usan las comunes).
+GLUTEN_FREE_COURSES = ('sin_tacc_entrada', 'sin_tacc', 'sin_tacc_postre')
+EXTRA_COURSES = ('cortesia', 'vegetariano', 'postre')  # informativos: se muestran en la landing
+OPTION_COURSES = COURSES + KIDS_COURSES + GLUTEN_FREE_COURSES + EXTRA_COURSES
 
 
 class DinnerEvent(db.Model):

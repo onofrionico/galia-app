@@ -45,6 +45,7 @@ export default function KitchenTab({ event }) {
             <Counts title="Entradas" rows={data.starters} />
             <Counts title="Principales" rows={data.mains} />
             {data.kids?.length > 0 && <Counts title="Menú infantil" rows={data.kids} />}
+            {data.desserts?.length > 0 && <Counts title="Postres" rows={data.desserts} />}
           </div>
           <div className="rounded-lg border p-3">
             <h3 className="mb-2 font-semibold">Alergias</h3>

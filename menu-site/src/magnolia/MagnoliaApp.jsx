@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, dinnerApi } from './api'
-import { emptyGuest, keepRequestId, newRequestId, resizeGuests, returnScreen, slotFree, toPayload, validate } from './form'
+import { emptyGuest, guestCourses, keepRequestId, newRequestId, resizeGuests, returnScreen, slotFree, toPayload, validate } from './form'
 import { estimate, money } from './pricing'
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -148,7 +148,7 @@ function MenuSteps({ event }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Pill>AGUA LIBRE</Pill>
-        {event.options.sin_tacc.length > 0 && <Pill>OPCIÓN SIN TACC</Pill>}
+        {['sin_tacc_entrada', 'sin_tacc', 'sin_tacc_postre'].some((c) => event.options[c]?.length > 0) && <Pill>OPCIÓN SIN TACC</Pill>}
         {event.options.vegetariano.length > 0 && <Pill>OPCIÓN VEGETARIANA</Pill>}
       </div>
     </section>
@@ -219,51 +219,34 @@ function Toggle({ label, hint, checked, onChange }) {
   )
 }
 
+const COURSE_TITLES = { starter: 'ENTRADA', main: 'PLATO PRINCIPAL', dessert: 'POSTRE' }
+const COURSE_LABELS = { starter: 'Entrada', main: 'Plato principal', dessert: 'Postre' }
+const FIELDS = { starter: 'starter_option_id', main: 'main_option_id', dessert: 'dessert_option_id' }
+
 function GuestCard({ index, guest, event, errors, onChange }) {
   const set = (key) => (value) => onChange({ ...guest, [key]: value })
-  // Al pasar de adulto a niño (o al revés) los platos elegidos ya no valen: se vuelven a elegir.
-  const setChild = (isChild) => onChange({ ...guest, is_child: isChild, starter_option_id: null, main_option_id: null, pairing: false })
+  // Al cambiar de menú (infantil o sin TACC) los platos elegidos ya no valen: se vuelven a elegir.
+  const reset = { starter_option_id: null, main_option_id: null, dessert_option_id: null }
+  const setChild = (isChild) => onChange({ ...guest, ...reset, is_child: isChild, pairing: false })
+  const setGlutenFree = (glutenFree) => onChange({ ...guest, ...(guest.is_child ? {} : reset), gluten_free: glutenFree })
   const kidsMenu = event.kids_menu_price != null
+  const courses = guestCourses(event, guest)
+  const menuName = guest.is_child ? ' del menú infantil' : guest.gluten_free ? ' sin TACC' : ''
   return (
     <div className="flex flex-col gap-4 rounded-3xl bg-white p-5">
       <span className="font-display text-[22px]">Comensal {index + 1}</span>
       {kidsMenu && <Toggle label="Es menú infantil" hint={money(event.kids_menu_price)} checked={guest.is_child} onChange={setChild} />}
-      {guest.is_child ? (<>
-        {event.options.infantil_entrada.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] tracking-[0.4px]">ENTRADA</span>
-            <Choice label={`Entrada del menú infantil del comensal ${index + 1}`} options={event.options.infantil_entrada} value={guest.starter_option_id} onPick={set('starter_option_id')} />
-            {errors[`guests.${index}.starter`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.starter`]}</span>}
-          </div>
-        )}
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] tracking-[0.4px]">PLATO PRINCIPAL</span>
-          <Choice label={`Plato principal del menú infantil del comensal ${index + 1}`} options={event.options.infantil} value={guest.main_option_id} onPick={set('main_option_id')} />
-          {errors[`guests.${index}.main`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.main`]}</span>}
+      <Toggle label="Menú sin TACC" checked={guest.gluten_free} onChange={setGlutenFree} />
+      {['starter', 'main', 'dessert'].map((step) => courses[step] && (
+        <div key={step} className="flex flex-col gap-2">
+          <span className="text-[11px] tracking-[0.4px]">{COURSE_TITLES[step]}</span>
+          <Choice label={`${COURSE_LABELS[step]}${menuName} del comensal ${index + 1}`} options={event.options[courses[step]]}
+            value={guest[FIELDS[step]]} onPick={set(FIELDS[step])} />
+          {errors[`guests.${index}.${step}`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.${step}`]}</span>}
         </div>
-        {event.options.infantil_postre.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] tracking-[0.4px]">POSTRE</span>
-            <Choice label={`Postre del menú infantil del comensal ${index + 1}`} options={event.options.infantil_postre} value={guest.dessert_option_id} onPick={set('dessert_option_id')} />
-            {errors[`guests.${index}.dessert`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.dessert`]}</span>}
-          </div>
-        )}
-      </>
-      ) : (<>
-      <div className="flex flex-col gap-2">
-        <span className="text-[11px] tracking-[0.4px]">ENTRADA</span>
-        <Choice label={`Entrada del comensal ${index + 1}`} options={event.options.entrada} value={guest.starter_option_id} onPick={set('starter_option_id')} />
-        {errors[`guests.${index}.starter`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.starter`]}</span>}
-      </div>
-      <div className="flex flex-col gap-2">
-        <span className="text-[11px] tracking-[0.4px]">PLATO PRINCIPAL</span>
-        <Choice label={`Principal del comensal ${index + 1}`} options={event.options.principal} value={guest.main_option_id} onPick={set('main_option_id')} />
-        {errors[`guests.${index}.main`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.main`]}</span>}
-      </div>
-      </>)}
+      ))}
       <Dotted />
       {!guest.is_child && <Toggle label="Sumar maridaje" hint={`+${money(event.pairing_price)}`} checked={guest.pairing} onChange={set('pairing')} />}
-      <Toggle label="Menú sin TACC" checked={guest.gluten_free} onChange={set('gluten_free')} />
       <Toggle label="Menú vegetariano" checked={guest.vegetarian} onChange={set('vegetarian')} />
       <label className="flex flex-col gap-1.5 text-sm">Alergias o restricciones
         <textarea rows={2} maxLength={255} value={guest.allergies} onChange={(e) => set('allergies')(e.target.value)}
@@ -298,7 +281,7 @@ function ReservationForm({ event, onConflict }) {
     if (!requestId.current) requestId.current = newRequestId()
     setSending(true)
     try {
-      const result = await dinnerApi.reserve(toPayload(form, requestId.current))
+      const result = await dinnerApi.reserve(toPayload(form, requestId.current, event))
       if (!result?.init_point) throw new ApiError(502, { error: 'No pudimos generar el pago, probá de nuevo' })
       window.location.assign(result.init_point)
     } catch (error) {
@@ -464,7 +447,7 @@ function Confirmed({ reservation, event }) {
             <div key={g.position} className="flex flex-col gap-1">
               {i > 0 && <div className="mb-2"><Dotted /></div>}
               <span className="text-sm font-medium">COMENSAL {g.position}</span>
-              <span className="text-[13px] font-light">{g.starter} · {g.main}</span>
+              <span className="text-[13px] font-light">{g.starter} · {g.main}{g.dessert && ` · ${g.dessert}`}</span>
               <div className="flex flex-wrap gap-1.5">
                 {g.pairing && <span className="rounded-full bg-mg-lime px-2.5 py-0.5 text-[10px]">CON MARIDAJE</span>}
                 {g.gluten_free && <span className="rounded-full bg-mg-sand px-2.5 py-0.5 text-[10px]">SIN TACC</span>}

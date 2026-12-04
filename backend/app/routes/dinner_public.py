@@ -32,7 +32,8 @@ def _option(option):
 
 def event_dict(event):
     options = {'entrada': [], 'principal': [], 'infantil_entrada': [], 'infantil': [], 'infantil_postre': [],
-               'cortesia': [], 'vegetariano': [], 'sin_tacc': [], 'postre': []}
+               'sin_tacc_entrada': [], 'sin_tacc': [], 'sin_tacc_postre': [],
+               'cortesia': [], 'vegetariano': [], 'postre': []}
     for option in event.options:
         if option.is_active and option.course in options:
             options[option.course].append(_option(option))
