@@ -121,7 +121,6 @@ function MenuSteps({ event }) {
     ['BEBIDA', event.drink_description || 'Incluida', false],
     ['POSTRE', hasOptions('postre') ? null : 'Se elige en la cena', hasOptions('postre')],
     ['CAFÉ', 'Para cerrar la noche', false],
-    ['MARIDAJE', `+${money(event.pairing_price)} opcional por persona`, false],
   ]
   return (
     <section className="flex flex-col gap-4 px-5 pb-8 pt-10">
@@ -140,6 +139,13 @@ function MenuSteps({ event }) {
           </li>
         ))}
       </ol>
+      <div className="flex gap-3.5 border-b-2 border-dotted border-mg-terracotta py-3.5">
+        <span className="w-6 font-display text-[22px] text-mg-muted">+</span>
+        <div className="flex flex-1 flex-col gap-1">
+          <span className="text-sm tracking-[0.2px]">MARIDAJE</span>
+          <span className="text-xs font-light text-mg-muted">+{money(event.pairing_price)} opcional por persona</span>
+        </div>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Pill>AGUA LIBRE</Pill>
         {event.options.sin_tacc.length > 0 && <Pill>OPCIÓN SIN TACC</Pill>}
