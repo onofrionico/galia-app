@@ -62,12 +62,6 @@ export default function FiscalSettings() {
         <h1 className="text-3xl">Facturación ARCA</h1>
         <Link to="/fiscal/billing" className="text-sm underline">Ver lo facturado por razón social →</Link>
       </div>
-      {settings.environment === 'homologacion' && (
-        <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Modo pruebas (homologación): las facturas no tienen validez fiscal.</p>
-      )}
-      {settings.missing.length > 0 && (
-        <p className="rounded-lg bg-red-50 p-3 text-red-800">Falta: {settings.missing.join(', ')}</p>
-      )}
       {message && <p className={`rounded-lg p-3 ${message.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>{message.text}</p>}
 
       <section className={card}>
