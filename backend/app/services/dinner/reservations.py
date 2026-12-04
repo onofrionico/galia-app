@@ -62,6 +62,15 @@ def _kids_options(event, course):
     return [o for o in event.options if o.is_active and o.course == course]
 
 
+def _gluten_free_courses(event):
+    """(entrada, principal, postre) para un comensal sin TACC: el curso sin TACC si tiene opciones activas;
+    si no, el común para entrada y principal, y sin postre a elegir."""
+    active = {o.course for o in event.options if o.is_active}
+    return ('sin_tacc_entrada' if 'sin_tacc_entrada' in active else 'entrada',
+            'sin_tacc' if 'sin_tacc' in active else 'principal',
+            'sin_tacc_postre' if 'sin_tacc_postre' in active else None)
+
+
 def is_open(event, now=None):
     now = now or datetime.utcnow()
     closed_by_date = event.reservations_close_at is not None and now >= event.reservations_close_at
@@ -104,12 +113,21 @@ def _guests(event, raw):
             else:
                 dessert = None
         else:
+            gluten_free = _bool(item.get('gluten_free'))
+            starter_course, main_course, dessert_course = (_gluten_free_courses(event) if gluten_free
+                                                           else ('entrada', 'principal', None))
+            suffix = ' sin TACC' if gluten_free else ''
             starter = options.get(item.get('starter_option_id'))
-            if starter is None or starter.course != 'entrada':
-                raise DinnerError(f'Elegí la entrada del comensal {position}')
-            if main is None or main.course != 'principal':
-                raise DinnerError(f'Elegí el plato principal del comensal {position}')
-            dessert = None
+            if starter is None or starter.course != starter_course:
+                raise DinnerError(f'Elegí la entrada{suffix} del comensal {position}')
+            if main is None or main.course != main_course:
+                raise DinnerError(f'Elegí el plato principal{suffix} del comensal {position}')
+            if dessert_course:
+                dessert = options.get(item.get('dessert_option_id'))
+                if dessert is None or dessert.course != dessert_course:
+                    raise DinnerError(f'Elegí el postre{suffix} del comensal {position}')
+            else:
+                dessert = None
         guests.append({'position': position, 'is_child': is_child,
                        'starter_option_id': starter.id if starter else None, 'main_option_id': main.id,
                        'dessert_option_id': dessert.id if dessert else None,

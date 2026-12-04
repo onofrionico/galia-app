@@ -244,3 +244,63 @@ def test_child_guest_dict_shows_kids_menu(fake_mp):
     assert kid['is_child'] is True
     assert kid['starter'] == 'Menú infantil'
     assert kid['main'] == 'Milanesa con papas'
+
+
+def _add_options(event, course, *names):
+    from app.models.dinner import DinnerOption
+    for n, name in enumerate(names, start=1):
+        db.session.add(DinnerOption(event_id=event.id, course=course, name=name, position=n, is_active=True))
+    db.session.commit()
+
+
+def _gluten_free_guest(event, **extra):
+    return {'starter_option_id': option_ids(event, 'sin_tacc_entrada')[0], 'main_option_id': option_ids(event, 'sin_tacc')[0],
+            'dessert_option_id': option_ids(event, 'sin_tacc_postre')[0], 'pairing': False, 'gluten_free': True,
+            'vegetarian': False, 'allergies': None, **extra}
+
+
+def test_gluten_free_guest_picks_gluten_free_menu(fake_mp):
+    event = make_event()
+    _add_options(event, 'sin_tacc_entrada', 'Ensalada sin TACC')
+    _add_options(event, 'sin_tacc', 'Risotto')
+    _add_options(event, 'sin_tacc_postre', 'Flan')
+    body = payload(event, n=1, pairing=0)
+    body['guests'].append(_gluten_free_guest(event, pairing=True))
+    reservation = reservations.create('magnolia', body)
+    guest = reservation.guests[1]
+    assert (guest.starter.name, guest.main.name, guest.dessert.name) == ('Ensalada sin TACC', 'Risotto', 'Flan')
+    assert guest.pairing is True
+    assert reservation.total == Decimal('125000')  # mismo precio que el menú común
+    assert reservations.guest_dict(guest)['dessert'] == 'Flan'
+
+
+def test_gluten_free_guest_cannot_pick_regular_dish_when_gluten_free_ones_exist(fake_mp):
+    event = make_event()
+    _add_options(event, 'sin_tacc_entrada', 'Ensalada sin TACC')
+    _add_options(event, 'sin_tacc', 'Risotto')
+    body = payload(event, n=1, pairing=0)
+    body['guests'][0]['gluten_free'] = True
+    with pytest.raises(DinnerError) as exc:
+        reservations.create('magnolia', body)
+    assert 'sin TACC' in exc.value.message
+
+
+def test_gluten_free_guest_requires_dessert_when_loaded(fake_mp):
+    event = make_event()
+    _add_options(event, 'sin_tacc_entrada', 'Ensalada sin TACC')
+    _add_options(event, 'sin_tacc', 'Risotto')
+    _add_options(event, 'sin_tacc_postre', 'Flan')
+    body = payload(event, n=1, pairing=0)
+    body['guests'] = [_gluten_free_guest(event, dessert_option_id=None)]
+    with pytest.raises(DinnerError) as exc:
+        reservations.create('magnolia', body)
+    assert 'postre' in exc.value.message
+
+
+def test_gluten_free_without_gluten_free_options_uses_regular_menu(fake_mp):
+    event = make_event()
+    body = payload(event, n=1, pairing=0)
+    body['guests'][0]['gluten_free'] = True
+    reservation = reservations.create('magnolia', body)
+    assert reservation.guests[0].gluten_free is True
+    assert reservation.guests[0].dessert is None

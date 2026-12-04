@@ -84,7 +84,8 @@ def kitchen(event, slot_id=None):
     adults = [g for g in guests if not g.is_child]
     return {'guests': len(guests), 'starters': _count(g.starter.name for g in adults),
             'mains': _count(g.main.name for g in adults),
-            'kids': _count(g.main.name for g in guests if g.is_child), 'pairings': sum(1 for g in guests if g.pairing),
+            'kids': _count(g.main.name for g in guests if g.is_child),
+            'desserts': _count(g.dessert.name for g in guests if g.dessert), 'pairings': sum(1 for g in guests if g.pairing),
             'gluten_free': sum(1 for g in guests if g.gluten_free),
             'vegetarian': sum(1 for g in guests if g.vegetarian),
             'allergies': [{'code': g.reservation.code, 'slot': g.reservation.slot.label, 'guest_position': g.position,
