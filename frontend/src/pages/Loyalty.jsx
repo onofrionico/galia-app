@@ -21,7 +21,7 @@ export default function Loyalty() {
   const Current = TABS.find(([id]) => id === tab)[2]
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-galia-plum"><Coffee /> Fidelización</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-galia-plum"><Coffee /> Cafecitos</h1>
       <div className="flex gap-1 overflow-x-auto border-b" role="tablist">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}

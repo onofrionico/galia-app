@@ -77,7 +77,7 @@ const BrandingConfig = () => {
 
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-2">Configuración de Branding</h1>
+      <h1 className="text-3xl font-bold mb-2">Marca</h1>
       <p className="text-gray-600 mb-8">Sube el logo y la imagen de fondo para personalizar la cafetería.</p>
 
       {message && (

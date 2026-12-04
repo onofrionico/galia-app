@@ -82,7 +82,7 @@ const ImportTimeTracking = () => {
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl md:text-3xl font-bold mb-2">
-          Importar Registros de Horas
+          Importar fichajes
         </h1>
         <p className="text-gray-600">
           Importa registros de horas trabajadas desde un archivo CSV

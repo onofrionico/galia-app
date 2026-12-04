@@ -150,7 +150,7 @@ const MyPayrollDetail = () => {
           className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-          Volver a Mis Nóminas
+          Volver a Mis sueldos
         </button>
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

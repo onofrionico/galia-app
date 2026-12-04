@@ -212,7 +212,7 @@ const Dashboard = () => {
             {!isAdmin() ? (
               // Employee Dashboard
               <div className="space-y-4 md:space-y-6">
-                <h1 className="text-2xl md:text-3xl font-bold">Mi Dashboard</h1>
+                <h1 className="text-2xl md:text-3xl font-bold">Inicio</h1>
 
                 <>
                   {/* Próximo Turno */}
@@ -345,7 +345,7 @@ const Dashboard = () => {
             ) : (
               // Admin Dashboard
               <div className="space-y-4 md:space-y-6">
-                <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
+                <h1 className="text-2xl md:text-3xl font-bold">Inicio</h1>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
                   <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200">

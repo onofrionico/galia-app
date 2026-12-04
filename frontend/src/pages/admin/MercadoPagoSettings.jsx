@@ -53,7 +53,7 @@ export default function MercadoPagoSettings() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-3xl">MercadoPago</h1>
+      <h1 className="text-3xl">Mercado Pago</h1>
       {settings.environment === 'test' && (
         <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Modo prueba: los cobros no son reales.</p>
       )}

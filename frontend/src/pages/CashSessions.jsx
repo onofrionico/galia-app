@@ -82,7 +82,7 @@ export default function CashSessions() {
   const range = { from, to }
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl">Cajas</h1>
+      <h1 className="text-3xl">Cajas y arqueos</h1>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">Desde<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} className="ml-2 rounded border px-2 py-1" /></label>
         <label className="text-sm">Hasta<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} className="ml-2 rounded border px-2 py-1" /></label>

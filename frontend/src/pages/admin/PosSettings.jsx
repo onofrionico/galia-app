@@ -85,7 +85,7 @@ export default function PosSettings() {
     : TABS[tab]
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl">Ajustes del POS</h1>
+      <h1 className="text-3xl">POS e impresión</h1>
       <div className="flex gap-1 overflow-x-auto border-b">
         {Object.entries(TABS).map(([key, { label }]) => (
           <button key={key} type="button" onClick={() => setTab(key)}
