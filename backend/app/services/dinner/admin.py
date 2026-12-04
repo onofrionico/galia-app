@@ -260,7 +260,7 @@ def _option_fields(body, partial):
 def create_option(user, event, body):
     course = body.get('course')
     if course not in OPTION_COURSES:
-        raise DinnerError('Elegí si es entrada, principal o menú infantil')
+        raise DinnerError('Curso inválido')
     fields = _option_fields(body, partial=False)
     fields.setdefault('position', len([o for o in event.options if o.course == course]) + 1)
     option = DinnerOption(event_id=event.id, course=course, is_active=fields.pop('is_active', True), **fields)
