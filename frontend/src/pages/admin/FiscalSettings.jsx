@@ -68,7 +68,7 @@ export default function FiscalSettings() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-3xl">Facturación</h1>
+      <h1 className="text-3xl">Facturación ARCA</h1>
       {settings.environment === 'homologacion' && (
         <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Modo pruebas (homologación): las facturas no tienen validez fiscal.</p>
       )}

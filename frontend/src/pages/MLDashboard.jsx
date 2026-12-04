@@ -93,7 +93,7 @@ const MLDashboard = () => {
         <div>
           <h1 className="text-3xl font-bold flex items-center space-x-3">
             <Brain className="h-8 w-8 text-purple-600" />
-            <span>Dashboard ML</span>
+            <span>Pronósticos</span>
           </h1>
           <p className="text-gray-600 mt-1">
             Monitoreo y precisión del modelo de predicción
