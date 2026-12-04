@@ -84,6 +84,7 @@ const navGroups = [
       { to: '/vouchers', icon: Ticket, label: 'Vouchers', module: 'Vouchers' },
       { to: '/cena-magnolia', icon: UtensilsCrossed, label: 'Cena Magnolia', module: 'Eventos' },
       { to: '/fiscal/invoices', icon: FileText, label: 'Comprobantes', module: 'POS' },
+      { to: '/fiscal/billing', icon: BarChart3, label: 'Facturación por razón social', subItem: true, adminOnly: true },
       { to: '/mp/reconciliation', icon: Scale, label: 'Conciliación MP', module: 'Conciliar' },
       { to: '/expenses', icon: Receipt, label: 'Gastos', module: 'Expenses' },
       { to: '/expense-categories', icon: Tag, label: 'Categorías de Gastos', subItem: true, module: 'Expenses' },

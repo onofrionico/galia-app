@@ -11,6 +11,7 @@ import Sales from './pages/Sales'
 import Expenses from './pages/Expenses'
 import CashSessions from './pages/CashSessions'
 import Invoices from './pages/Invoices'
+import FiscalBilling from './pages/FiscalBilling'
 import FiscalSettings from './pages/admin/FiscalSettings'
 import MercadoPagoSettings from './pages/admin/MercadoPagoSettings'
 import FudoCutover from './pages/admin/FudoCutover'
@@ -109,6 +110,7 @@ function App() {
             <Route path="/expenses" element={<RoleProtectedRoute moduleName="Expenses"><Expenses /></RoleProtectedRoute>} />
             <Route path="/cash-sessions" element={<RoleProtectedRoute moduleName="POS"><CashSessions /></RoleProtectedRoute>} />
             <Route path="/fiscal/invoices" element={<RoleProtectedRoute moduleName="POS"><Invoices /></RoleProtectedRoute>} />
+            <Route path="/fiscal/billing" element={<RoleProtectedRoute adminOnly><FiscalBilling /></RoleProtectedRoute>} />
             <Route path="/cash-sessions/:id" element={<RoleProtectedRoute moduleName="POS"><CashSessionDetail /></RoleProtectedRoute>} />
             <Route path="/expense-categories" element={<RoleProtectedRoute moduleName="Expenses"><ExpenseCategories /></RoleProtectedRoute>} />
             <Route path="/fidelizacion" element={<RoleProtectedRoute moduleName="Fidelizacion"><Loyalty /></RoleProtectedRoute>} />

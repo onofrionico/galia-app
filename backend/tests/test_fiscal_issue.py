@@ -103,7 +103,7 @@ def test_timeout_after_arca_issued_resolves_to_authorized(ctx):
     # La próxima emisión resuelve el pending viejo antes de reservar: queda autorizado con el CAE de ARCA.
     nxt = invoice_service.issue(user, closed_sale(user, cat, t2).id, None)
     db.session.refresh(invoice)
-    assert invoice.status == 'authorized' and invoice.cae == FakeArca.issued[(5, 11)][1]['cae']
+    assert invoice.status == 'authorized' and invoice.cae == FakeArca.issued[(None, 5, 11)][1]['cae']
     assert nxt.number == 2 and nxt.status == 'authorized'
     assert PrintJob.query.filter_by(kind='invoice').count() == 2
 

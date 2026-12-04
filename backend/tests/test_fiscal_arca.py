@@ -54,8 +54,8 @@ def test_credentials_are_cached_until_near_expiry(pos_app):
 
 def test_already_authenticated_reuses_the_stored_ticket(pos_app):
     settings = configure_fiscal()
-    db_token = ArcaToken(service='wsfe', environment='homologacion', token='VIGENTE', sign='S',
-                         expires_at=datetime.utcnow() + timedelta(minutes=5))
+    db_token = ArcaToken(emitter_id=settings.id, service='wsfe', environment='homologacion', token='VIGENTE',
+                         sign='S', expires_at=datetime.utcnow() + timedelta(minutes=5))
     from app.extensions import db
     db.session.add(db_token)
     db.session.commit()
@@ -110,9 +110,10 @@ def test_parse_cae_response_approved_rejected_and_errors():
 
 def test_parse_query_response():
     found = {'ResultGet': {'CodAutorizacion': '751', 'FchVto': '20261024', 'ImpTotal': 1800.0, 'DocTipo': 99,
-                           'DocNro': 0, 'Resultado': 'A'}, 'Errors': None}
+                           'DocNro': 0, 'Resultado': 'A', 'CbteFch': '20261014'}, 'Errors': None}
     assert wsfe.parse_query_response(found) == {'cae': '751', 'cae_due': date(2026, 10, 24),
-                                                'total': Decimal('1800.00'), 'doc_type': 99, 'doc_number': '0'}
+                                                'total': Decimal('1800.00'), 'doc_type': 99, 'doc_number': '0',
+                                                'date': date(2026, 10, 14)}
     assert wsfe.parse_query_response({'ResultGet': None, 'Errors': {'Err': [{'Code': 602, 'Msg': 'No existen'}]}}) \
         is None
 

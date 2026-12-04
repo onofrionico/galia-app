@@ -5,12 +5,24 @@ import { posKeys } from '../hooks/keys'
 import { useToast } from '../ui/Toasts'
 import { errorMessage } from '../utils/errors'
 
-// Factura de la venta en el pie: reimprimir, verificar (si está sin confirmar) y anular (nota de crédito).
+// Facturas de la venta en el pie (una por razón social): reimprimir, verificar (si está sin confirmar) y
+// anular (nota de crédito).
 export default function InvoiceTag({ sale, canCancel }) {
+  const invoices = sale.invoices?.length ? sale.invoices : [sale.invoice].filter(Boolean)
+  return (
+    <div className="space-y-1">
+      {invoices.map((invoice) => (
+        <InvoiceRow key={invoice.id} sale={sale} invoice={invoice} canCancel={canCancel && invoice.is_active}
+          showEmitter={invoices.length > 1} />
+      ))}
+    </div>
+  )
+}
+
+function InvoiceRow({ sale, invoice, canCancel, showEmitter }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
-  const invoice = sale.invoice
 
   const run = async (fn, success) => {
     setBusy(true)
@@ -41,6 +53,7 @@ export default function InvoiceTag({ sale, canCancel }) {
       <span className={`rounded-full px-2 py-0.5 font-medium ${pending ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-800'}`}>
         {pending ? 'Factura sin confirmar' : invoice.label}
       </span>
+      {showEmitter && invoice.emitter_name && <span className="text-gray-600">{invoice.emitter_name}</span>}
       {pending ? (
         <button type="button" disabled={busy} className="underline"
           onClick={() => run(() => posFiscalApi.verify(invoice.id), (r) => (r.status === 'authorized' ? `${r.label} confirmada` : 'Verificada'))}>

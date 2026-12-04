@@ -43,8 +43,16 @@ export function customerPayload(form) {
   }
 }
 
-export function previewSummary(preview) {
-  if (!Number(preview.amount)) return 'Todo lo cobrado en esta venta lo factura otro sistema'
-  if (preview.detail_mode === 'items') return `Se facturan los ítems · ${formatMoney(preview.amount)}`
-  return `Se factura ${formatMoney(preview.amount)} de ${formatMoney(preview.total)} (lo demás lo factura otro sistema)`
+// Qué se factura. Con `group` (una razón social de preview.groups), lo de esa factura.
+export function previewSummary(preview, group = null) {
+  const part = group ?? preview
+  if (!Number(part.amount)) {
+    return preview.active_invoices?.length ? 'Ya está todo facturado' : 'Todo lo cobrado en esta venta lo factura otro sistema'
+  }
+  if (part.detail_mode === 'items') return `Se facturan los ítems · ${formatMoney(part.amount)}`
+  const methods = group?.payments?.length ? ` · ${[...new Set(group.payments.map((p) => p.method_name))].join(', ')}` : ''
+  if ((preview.groups?.length ?? 0) > 1 || preview.active_invoices?.length) {
+    return `Se factura ${formatMoney(part.amount)} de ${formatMoney(preview.total)}${methods}`
+  }
+  return `Se factura ${formatMoney(part.amount)} de ${formatMoney(preview.total)} (lo demás lo factura otro sistema)${methods}`
 }

@@ -10,14 +10,17 @@ import { DOC_TYPES, IVA_CONDITIONS, customerPayload, previewSummary, validateCus
 
 const EMPTY = { mode: 'anonymous', docType: 'DNI', docNumber: '', name: '', ivaCondition: 'consumidor_final', address: '' }
 
+const ALERT_STYLE = { danger: 'bg-red-50 text-red-800', warning: 'bg-amber-50 text-amber-900' }
+
 // Facturar una venta cerrada: consumidor final o con datos (con sugerencias de clientes guardados).
+// Si los pagos van a distintas razones sociales, se emite una factura por cada una (en orden).
 export default function InvoiceModal({ saleId, onClose, onDone }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState(null)
+  const [results, setResults] = useState(null)
   const [suggestions, setSuggestions] = useState([])
   const { data: preview, isLoading, isError } = useQuery({
     queryKey: posKeys.fiscalPreview(saleId), queryFn: () => posFiscalApi.preview(saleId),
@@ -36,28 +39,41 @@ export default function InvoiceModal({ saleId, onClose, onDone }) {
     queryClient.invalidateQueries({ queryKey: posKeys.fiscal })
   }
 
+  const groups = preview?.groups ?? []
+
+  // Una factura por razón social. Se corta si una queda sin confirmar o falla: la siguiente no se puede
+  // emitir hasta resolverla.
   const submit = async () => {
     const problem = validateCustomer(form)
     if (problem) return setError(problem)
     setBusy(true)
-    try {
-      const invoice = await posFiscalApi.issue(saleId, customerPayload(form))
-      setResult(invoice)
-      refresh()
-      if (invoice.print_warning) toast.error(invoice.print_warning)
-    } catch (err) {
-      if (err?.response?.data?.invoice) refresh()
-      setError(errorMessage(err))
-    } finally {
-      setBusy(false)
+    const done = []
+    for (const group of groups) {
+      try {
+        const invoice = await posFiscalApi.issue(saleId, customerPayload(form), group.emitter_id)
+        done.push({ group, invoice })
+        if (invoice.print_warning) toast.error(invoice.print_warning)
+        if (invoice.status !== 'authorized') break
+      } catch (err) {
+        done.push({ group, invoice: err?.response?.data?.invoice ?? null, error: errorMessage(err) })
+        break
+      }
     }
+    refresh()
+    setBusy(false)
+    if (done.length === 1 && !done[0].invoice) {
+      setError(done[0].error)  // nada emitido (ej. datos del cliente): se corrige en el formulario
+      return undefined
+    }
+    setResults(done)
     return undefined
   }
 
-  const verify = async () => {
+  const verify = async (index) => {
     setBusy(true)
     try {
-      setResult(await posFiscalApi.verify(result.id))
+      const invoice = await posFiscalApi.verify(results[index].invoice.id)
+      setResults(results.map((r, i) => (i === index ? { ...r, invoice } : r)))
       refresh()
     } catch (err) {
       setError(errorMessage(err))
@@ -66,64 +82,91 @@ export default function InvoiceModal({ saleId, onClose, onDone }) {
     }
   }
 
-  const finish = () => { onDone?.(result); onClose() }
-  const title = `Facturar${preview?.environment === 'homologacion' ? ' · PRUEBA' : ''}`
+  const finish = () => { onDone?.(results?.map((r) => r.invoice).filter(Boolean)); onClose() }
+  const testing = groups.some((g) => g.environment === 'homologacion') || (!groups.length && preview?.environment === 'homologacion')
+  const title = `Facturar${testing ? ' · PRUEBA' : ''}`
 
-  if (result) {
-    const pending = result.status === 'pending'
+  if (results) {
+    const missing = groups.length - results.filter((r) => r.invoice?.status === 'authorized').length
     return (
       <Modal title={title} onClose={finish} size="sm"
-        footer={(
-          <div className="grid grid-cols-2 gap-2">
-            {pending
-              ? <button type="button" className={btn('secondary')} disabled={busy} onClick={verify}>Verificar</button>
-              : <span />}
-            <button type="button" className={btn('primary')} onClick={finish}>Listo</button>
-          </div>
-        )}>
-        {pending && (
-          <p className="rounded-lg bg-amber-50 p-3 text-amber-900">No pudimos confirmar con ARCA. Tocá Verificar en unos segundos.</p>
+        footer={<button type="button" className={btn('primary', 'w-full')} onClick={finish}>Listo</button>}>
+        <ul className="space-y-3">
+          {results.map(({ group, invoice, error: failure }, index) => (
+            <li key={group.emitter_id ?? index} className="space-y-1 rounded-lg border p-3">
+              {groups.length > 1 && <p className="text-xs font-medium uppercase text-gray-500">{group.emitter_name}</p>}
+              {invoice?.status === 'authorized' && (
+                <div className="text-center">
+                  <p className="text-lg font-semibold">{invoice.label}</p>
+                  <p className="text-sm text-gray-600">CAE {invoice.cae}</p>
+                  {!invoice.print_warning && <p className="text-sm text-gray-600">Se está imprimiendo en caja.</p>}
+                </div>
+              )}
+              {invoice?.status === 'pending' && (
+                <div className="space-y-2">
+                  <p className="rounded-lg bg-amber-50 p-3 text-amber-900">No pudimos confirmar con ARCA. Tocá Verificar en unos segundos.</p>
+                  <button type="button" className={btn('secondary', 'w-full')} disabled={busy} onClick={() => verify(index)}>Verificar</button>
+                </div>
+              )}
+              {invoice?.status === 'rejected' && <p className="rounded-lg bg-red-50 p-3 text-red-800">{invoice.error}</p>}
+              {!invoice && failure && <p className="rounded-lg bg-red-50 p-3 text-red-800">{failure}</p>}
+            </li>
+          ))}
+        </ul>
+        {missing > 0 && groups.length > 1 && (
+          <p className="mt-3 text-sm text-gray-700">Quedan facturas por emitir: volvé a tocar Facturar en la venta cuando esté resuelto.</p>
         )}
-        {result.status === 'authorized' && (
-          <div className="space-y-1 py-2 text-center">
-            <p className="text-lg font-semibold">{result.label}</p>
-            <p className="text-sm text-gray-600">CAE {result.cae}</p>
-            {!result.print_warning && <p className="text-sm text-gray-600">Se está imprimiendo en caja.</p>}
-          </div>
-        )}
-        {result.status === 'rejected' && <p className="rounded-lg bg-red-50 p-3 text-red-800">{result.error}</p>}
         {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       </Modal>
     )
   }
 
-  const canIssue = preview?.ready && Number(preview?.amount) > 0 && !preview?.active_invoice && !preview?.pending_invoice
+  const canIssue = groups.length > 0 && groups.every((g) => g.ready) && !preview?.pending_invoice
+  const thresholds = groups.map((g) => g.requires_id_from).filter(Boolean).map(Number)
   return (
     <Modal title={title} onClose={onClose} size="md"
       footer={(
         <button type="button" className={btn('primary', 'w-full')} disabled={busy || isLoading || !canIssue} onClick={submit}>
-          {busy ? 'Emitiendo…' : 'Emitir factura'}
+          {busy ? 'Emitiendo…' : groups.length > 1 ? `Emitir ${groups.length} facturas` : 'Emitir factura'}
         </button>
       )}>
       {isLoading && <p className="text-gray-500">Calculando…</p>}
       {isError && <p className="text-red-700">No se pudo preparar la factura.</p>}
       {preview && (
         <div className="space-y-4">
-          {!preview.ready && (
+          {groups.length === 0 && !preview.ready && (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Falta configurar la facturación: {preview.missing.join(', ')}</p>
           )}
-          {preview.active_invoice && <p className="text-sm text-gray-700">La venta ya tiene la {preview.active_invoice.label}.</p>}
+          {(preview.active_invoices ?? []).map((inv) => (
+            <p key={inv.id} className="text-sm text-gray-700">Ya emitida: {inv.label} ({inv.emitter_name}).</p>
+          ))}
           {preview.pending_invoice && <p className="text-sm text-amber-900">Hay una factura sin confirmar: verificala desde la venta.</p>}
-          <p className="font-medium">{previewSummary(preview)}</p>
+          {groups.length === 0 && <p className="font-medium">{previewSummary(preview)}</p>}
+          {groups.length > 1 && (
+            <p className="text-sm text-gray-700">Los pagos van a distintas razones sociales: se emite una factura por cada una.</p>
+          )}
+          {groups.map((group) => (
+            <div key={group.emitter_id ?? 'none'} className="space-y-1">
+              <p className="font-medium">
+                {group.emitter_name ? `${group.emitter_name} · Factura ${group.letter}: ` : ''}{previewSummary(preview, group)}
+              </p>
+              {!group.ready && (
+                <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Falta configurar: {group.missing.join(', ')}</p>
+              )}
+              {group.limit_alert && (
+                <p className={`rounded-lg p-2 text-sm ${ALERT_STYLE[group.limit_alert.level] ?? 'bg-gray-50'}`}>{group.limit_alert.message}</p>
+              )}
+            </div>
+          ))}
           <div className="flex gap-2">
             {[['anonymous', 'Consumidor final'], ['identified', 'Con datos']].map(([mode, label]) => (
               <button key={mode} type="button" onClick={() => set({ mode })}
                 className={btn(form.mode === mode ? 'primary' : 'secondary', 'flex-1')}>{label}</button>
             ))}
           </div>
-          {form.mode === 'anonymous' && preview.requires_id_from && (
+          {form.mode === 'anonymous' && thresholds.length > 0 && (
             <p className="text-xs text-gray-500">
-              Desde ${Number(preview.requires_id_from).toLocaleString('es-AR')} hay que identificar al cliente.
+              Desde ${Math.min(...thresholds).toLocaleString('es-AR')} hay que identificar al cliente.
             </p>
           )}
           {form.mode === 'identified' && (

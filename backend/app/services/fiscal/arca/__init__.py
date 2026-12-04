@@ -22,11 +22,12 @@ def fake_enabled():
 
 
 def get_gateway(settings):
+    """Cliente de ARCA de una razón social (`settings`: su fila de fiscal_settings)."""
     if fake_enabled():
         from app.services.fiscal.arca.fake import FakeArca
         # Para el preview: FISCAL_FAKE_ARCA_MODE=timeout|reject|timeout_after_issue simula fallas de ARCA.
         FakeArca.mode = os.getenv('FISCAL_FAKE_ARCA_MODE', 'approve')
-        return FakeArca()
+        return FakeArca(settings.cuit)
     from app.services.fiscal.arca import wsaa, wsfe
     token, sign = wsaa.credentials(settings)
     return wsfe.WsfeClient(settings.environment, settings.cuit, token, sign)
