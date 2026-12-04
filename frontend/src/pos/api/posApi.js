@@ -136,6 +136,11 @@ export const posFiscalApi = {
   emitterCertificate: (id, env, certificate) => data(api.put(`/fiscal/emitters/${id}/${env}/certificate`, { certificate })),
   emitterTest: (id) => data(api.post(`/fiscal/emitters/${id}/test`)),
   arcaSync: (id) => data(api.post(`/fiscal/emitters/${id}/arca-sync`)),
+  arcaImport: (id, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return data(api.post(`/fiscal/emitters/${id}/arca-import`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+  },
   routing: () => data(api.get('/fiscal/routing')),
   saveRouting: (methods) => data(api.put('/fiscal/routing', { methods })),
   billing: (period) => data(api.get('/fiscal/billing', { params: { period } })),

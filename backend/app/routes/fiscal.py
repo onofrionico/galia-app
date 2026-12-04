@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.extensions import db
-from app.services.fiscal import arca_sync, billing, invoice_service
+from app.services.fiscal import arca_import, arca_sync, billing, invoice_service
 from app.services.fiscal import settings as fiscal_settings
 from app.services.pos.errors import PosError, bad_request
 from app.utils.decorators import admin_required, module_required
@@ -319,6 +319,23 @@ def sync_with_arca(current_user, emitter_id):
     def action():
         emitter = fiscal_settings.get_emitter(emitter_id)
         result = arca_sync.sync_emitter(emitter)
+        billing.notify_limits(emitter)
+        return result
+    return _run(action)
+
+
+@bp.route('/emitters/<int:emitter_id>/arca-import', methods=['POST'])
+@token_required
+@admin_required
+def import_from_arca(current_user, emitter_id):
+    """Importa el archivo (CSV o Excel) de "Mis Comprobantes" → Emitidos que se descarga de ARCA."""
+    def action():
+        emitter = fiscal_settings.get_emitter(emitter_id)
+        upload = request.files.get('file')
+        if upload is None or not upload.filename:
+            raise bad_request('Elegí el archivo descargado de ARCA')
+        result = arca_import.import_file(emitter, current_user, upload.read(arca_import.MAX_BYTES + 1),
+                                         upload.filename)
         billing.notify_limits(emitter)
         return result
     return _run(action)

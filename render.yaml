@@ -123,31 +123,6 @@ services:
       - key: MENU_PUBLIC_BASE_URL
         sync: false
 
-  # Trae de ARCA lo facturado por cada razón social (todos sus puntos de venta) cada 6 horas
-  - type: cron
-    name: galia-fiscal-sync
-    env: python
-    region: oregon
-    plan: starter
-    schedule: "20 */6 * * *"
-    buildCommand: "pip install -r backend/requirements.txt"
-    startCommand: "cd backend && python -m app.tasks.fiscal_tasks"
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.0
-      - key: FLASK_ENV
-        value: production
-      - key: DATABASE_URL
-        fromDatabase:
-          name: galia-db
-          property: connectionString
-      # La misma clave que el backend: con ella se descifran las claves de los certificados de ARCA.
-      - key: SECRET_KEY
-        fromService:
-          type: web
-          name: galia-backend
-          envVarKey: SECRET_KEY
-
 databases:
   - name: galia-db
     databaseName: galia_db

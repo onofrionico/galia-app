@@ -69,27 +69,55 @@ const SYNC_ROUNDS = 30  // cada pedido trae hasta ~20 s de comprobantes; se repi
 const dateTime = (iso) => new Date(`${iso}${iso.endsWith('Z') ? '' : 'Z'}`).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 const day = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR')
 
-// De dónde salen los números: ARCA (fuente de verdad) o, si nunca se sincronizó, lo emitido desde Galia.
+const plural = (n, one, many) => `${n.toLocaleString('es-AR')} ${n === 1 ? one : many}`
+
+function importText(result) {
+  const parts = [`${plural(result.inserted, 'comprobante nuevo', 'comprobantes nuevos')}`]
+  if (result.updated) parts.push(`${plural(result.updated, 'corregido', 'corregidos')}`)
+  if (result.unchanged) parts.push(`${plural(result.unchanged, 'que ya estaba', 'que ya estaban')}`)
+  return `Importado (${day(result.date_from)} al ${day(result.date_to)}): ${parts.join(', ')}.`
+}
+
+// De dónde salen los números: ARCA (fuente de verdad: sincronización o archivo de "Mis Comprobantes") o, si
+// nunca se trajo nada, lo emitido desde Galia.
 function SourceBar({ item }) {
   const queryClient = useQueryClient()
   const [progress, setProgress] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(null)  // 'sync' | 'import'
+  const [showHelp, setShowHelp] = useState(false)
+  const lastImport = item.sync.last_import
+  const refresh = () => queryClient.invalidateQueries({ queryKey: posKeys.fiscal })
   const sync = async () => {
-    setBusy(true)
+    setBusy('sync')
     setProgress({ text: 'Consultando ARCA…' })
     try {
       for (let round = 0; round < SYNC_ROUNDS; round += 1) {
         const result = await posFiscalApi.arcaSync(item.emitter_id)
         if (result.error) { setProgress({ error: result.error }); break }
-        if (result.complete) { setProgress({ text: `Listo: ${result.fetched} comprobantes nuevos de otros sistemas en esta tanda.` }); break }
+        if (result.complete) { setProgress({ text: `Listo: ${plural(result.fetched, 'comprobante nuevo', 'comprobantes nuevos')} de otros sistemas.` }); break }
         setProgress({ text: `Trayendo comprobantes… faltan ${result.pending.toLocaleString('es-AR')}` })
-        if (round === SYNC_ROUNDS - 1) setProgress({ text: 'Sigue pendiente: tocá de nuevo o esperá a la sincronización automática.' })
+        if (round === SYNC_ROUNDS - 1) setProgress({ text: 'Sigue pendiente: tocá de nuevo para seguir trayendo.' })
       }
     } catch (err) {
       setProgress({ error: errorMessage(err) })
     }
-    setBusy(false)
-    queryClient.invalidateQueries({ queryKey: posKeys.fiscal })
+    setBusy(null)
+    refresh()
+  }
+  const importFile = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBusy('import')
+    setProgress({ text: `Importando ${file.name}…` })
+    try {
+      const result = await posFiscalApi.arcaImport(item.emitter_id, file)
+      setProgress({ text: importText(result), skipped: result.skipped, skippedRows: result.skipped_rows })
+    } catch (err) {
+      setProgress({ error: errorMessage(err) })
+    }
+    setBusy(null)
+    refresh()
   }
   return (
     <div className="space-y-1 rounded-lg border p-3 text-sm">
@@ -97,24 +125,47 @@ function SourceBar({ item }) {
         {item.source === 'arca' ? (
           <span className="mr-auto">
             <span className="font-medium">Fuente: ARCA</span>
-            {item.sync.synced_at ? ` · actualizado ${dateTime(item.sync.synced_at)}` : ' · sincronización en curso'}
+            {item.sync.synced_at && ` · sincronizado ${dateTime(item.sync.synced_at)}`}
+            {lastImport && ` · último archivo: ${day(lastImport.date_from)} al ${day(lastImport.date_to)}`}
             {item.sync.pending > 0 && ` · faltan traer ${item.sync.pending.toLocaleString('es-AR')} comprobantes`}
           </span>
         ) : (
           <span className="mr-auto text-amber-900">
-            <span className="font-medium">Fuente: solo Galia.</span> Todavía no se trajo nada de ARCA: falta lo que se facture con otros sistemas.
+            <span className="font-medium">Fuente: solo Galia.</span> Falta lo facturado con otros sistemas: importá el archivo de ARCA o sincronizá.
           </span>
         )}
-        <button type="button" disabled={busy} className="rounded border px-3 py-1 disabled:opacity-50" onClick={sync}>
-          {busy ? 'Sincronizando…' : 'Sincronizar con ARCA'}
+        <label className={`cursor-pointer rounded border px-3 py-1 focus-within:ring-2 focus-within:ring-galia-plum ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+          Importar archivo de ARCA
+          <input type="file" accept=".csv,.txt,.xlsx" className="sr-only" disabled={Boolean(busy)} onChange={importFile} />
+        </label>
+        <button type="button" disabled={Boolean(busy)} className="rounded border px-3 py-1 disabled:opacity-50" onClick={sync}>
+          {busy === 'sync' ? 'Sincronizando…' : 'Sincronizar con ARCA'}
         </button>
+        <button type="button" className="text-xs underline" aria-expanded={showHelp} onClick={() => setShowHelp(!showHelp)}>¿Cómo?</button>
       </div>
+      {showHelp && (
+        <div className="space-y-1 rounded bg-gray-50 p-2 text-gray-700">
+          <p><span className="font-medium">Importar archivo (recomendado, trae todo):</span> en ARCA entrá a «Mis Comprobantes» → «Emitidos»,
+            elegí el período (podés bajar de a un año), consultá y descargá el CSV o el Excel. Subilo acá en la razón social de ese CUIT.
+            Si importás de nuevo un período, se actualiza sin duplicar.</p>
+          <p><span className="font-medium">Sincronizar:</span> consulta por web service los puntos de venta habilitados para web services
+            (Galia y otros sistemas como MercadoPago). Lo emitido desde Comprobantes en línea o la app Facturador puede no aparecer.</p>
+        </div>
+      )}
       {item.source === 'arca' && !item.covers_period && item.sync.since && (
-        <p className="text-amber-900">De ARCA se trajo desde el {day(item.sync.since)}: este período puede estar incompleto.</p>
+        <p className="text-amber-900">De ARCA hay datos desde el {day(item.sync.since)}: este período puede estar incompleto. Importá el archivo desde el inicio del período.</p>
       )}
       {item.sync.error && !progress && <p className="text-red-700">Última sincronización: {item.sync.error}</p>}
       {progress?.error && <p className="text-red-700">{progress.error}</p>}
       {progress?.text && <p className="text-gray-600">{progress.text}</p>}
+      {progress?.skipped > 0 && (
+        <details className="text-amber-900">
+          <summary>{plural(progress.skipped, 'fila no se pudo leer', 'filas no se pudieron leer')}</summary>
+          <ul className="ml-4 list-disc">
+            {progress.skippedRows.map((row) => <li key={row.line}>Fila {row.line}: {row.reason}</li>)}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }
@@ -230,7 +281,7 @@ export default function FiscalBilling() {
       <p className="text-sm text-gray-600">
         El tope se controla como en la recategorización del monotributo: en el corte de junio se miran los 12 meses de julio a junio,
         y en el de diciembre, de enero a diciembre. La fuente es ARCA: se cuentan los comprobantes autorizados de todos los puntos de venta del CUIT, también los que
-        emiten otros sistemas (las notas de crédito restan). Se sincroniza sola cada 6 horas.
+        emiten otros sistemas (las notas de crédito restan). Se actualiza a mano: importando el archivo de «Mis Comprobantes» o sincronizando.
       </p>
       {isLoading && <p>Cargando…</p>}
       {isError && <p className="text-red-700">No se pudo cargar la facturación.</p>}

@@ -1,5 +1,9 @@
 """Trae de ARCA los comprobantes autorizados de cada razón social: la fuente de verdad de lo facturado.
 
+Se corre a mano (botón "Sincronizar con ARCA"). El web service solo lista los puntos de venta de web services:
+lo emitido desde Comprobantes en línea o la app Facturador puede no aparecer. Para tener todo con seguridad se
+importa el archivo de "Mis Comprobantes" (arca_import).
+
 Recorre todos los puntos de venta del CUIT habilitados para web services (FEParamGetPtosVenta), no solo el de
 Galia: así entra lo que facturan MercadoPago, un posnet u otro sistema con el mismo CUIT. Para cada punto de
 venta y tipo de comprobante pide el último número autorizado y baja los que faltan con FECompConsultar (uno por
@@ -45,7 +49,8 @@ def _from_invoice(invoice):
     return ArcaVoucher(emitter_id=invoice.emitter_id, environment=invoice.environment,
                        point_of_sale=invoice.point_of_sale, voucher_type=invoice.voucher_type, number=invoice.number,
                        voucher_date=invoice.voucher_date, total=invoice.total, doc_type=invoice.receiver_doc_type,
-                       doc_number=invoice.receiver_doc_number, cae=invoice.cae, from_galia=True, fetched_at=now())
+                       doc_number=invoice.receiver_doc_number, cae=invoice.cae, from_galia=True,
+                       loaded_from='galia', fetched_at=now())
 
 
 def record_galia_invoice(invoice):
@@ -130,7 +135,7 @@ def _sync_cursor(gateway, emitter, pos, voucher_type, since, budget, stats):
                         emitter_id=emitter.id, environment=environment, point_of_sale=pos,
                         voucher_type=voucher_type, number=number, voucher_date=found['date'], total=found['total'],
                         doc_type=found['doc_type'], doc_number=found['doc_number'], cae=found['cae'],
-                        from_galia=False, fetched_at=now()))
+                        from_galia=False, loaded_from='ws', fetched_at=now()))
                     stats['fetched'] += 1
         cursor.synced_number = number
         pending_commit += 1

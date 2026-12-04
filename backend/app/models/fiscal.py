@@ -174,12 +174,16 @@ class InvoicePayment(db.Model):
     amount = db.Column(db.Numeric(12, 2), nullable=False)
 
 
-ARCA_SIGNS = {1: 1, 2: 1, 3: -1, 6: 1, 7: 1, 8: -1, 11: 1, 12: 1, 13: -1}  # notas de débito suman, de crédito restan
+# Notas de crédito (A, B, C, M y de crédito electrónica MiPyME) restan; facturas, notas de débito y recibos suman.
+CREDIT_NOTE_TYPES = (3, 8, 13, 53, 203, 208, 213)
+ARCA_SIGNS = {t: -1 for t in CREDIT_NOTE_TYPES}
 
 
 class ArcaVoucher(db.Model):
-    """Comprobante autorizado tal como lo informa ARCA (WSFEv1), de cualquier sistema que facture con el CUIT
-    de la razón social: Galia, MercadoPago, un posnet u otro software. Es la fuente de verdad de lo facturado."""
+    """Comprobante autorizado tal como lo informa ARCA, de cualquier sistema que facture con el CUIT de la razón
+    social: Galia, MercadoPago, un posnet, Comprobantes en línea u otro software. Es la fuente de verdad de lo
+    facturado. Llega por el web service (sincronización manual), por el archivo de "Mis Comprobantes" o al
+    autorizar Galia una factura."""
     __tablename__ = 'arca_vouchers'
     __table_args__ = (
         db.UniqueConstraint('emitter_id', 'environment', 'point_of_sale', 'voucher_type', 'number',
@@ -200,6 +204,7 @@ class ArcaVoucher(db.Model):
     cae = db.Column(db.String(20), nullable=True)
     # El comprobante lo emitió Galia (lo sabemos sin preguntarle a ARCA) o vino de otro sistema.
     from_galia = db.Column(db.Boolean, nullable=False, default=False)
+    loaded_from = db.Column(db.String(10), nullable=False, default='ws')  # galia | ws | csv
     fetched_at = db.Column(db.DateTime, nullable=False)
 
     @property
@@ -222,3 +227,25 @@ class ArcaSyncCursor(db.Model):
     last_number = db.Column(db.Integer, nullable=False)  # último autorizado según ARCA en la última consulta
     since = db.Column(db.Date, nullable=False)  # desde qué fecha se trae (lo anterior no se baja)
     updated_at = db.Column(db.DateTime, nullable=False)
+
+
+class ArcaImport(db.Model):
+    """Un archivo de "Mis Comprobantes" (emitidos) importado para una razón social."""
+    __tablename__ = 'arca_imports'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emitter_id = db.Column(db.Integer, db.ForeignKey('fiscal_settings.id'), nullable=False, index=True)
+    filename = db.Column(db.String(200), nullable=True)
+    date_from = db.Column(db.Date, nullable=True)  # primer y último comprobante del archivo
+    date_to = db.Column(db.Date, nullable=True)
+    rows = db.Column(db.Integer, nullable=False)
+    inserted = db.Column(db.Integer, nullable=False)
+    updated = db.Column(db.Integer, nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False)
+
+    def to_dict(self):
+        return {'id': self.id, 'filename': self.filename,
+                'date_from': self.date_from.isoformat() if self.date_from else None,
+                'date_to': self.date_to.isoformat() if self.date_to else None, 'rows': self.rows,
+                'inserted': self.inserted, 'updated': self.updated, 'created_at': self.created_at.isoformat()}

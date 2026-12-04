@@ -19,7 +19,7 @@ from decimal import Decimal
 from sqlalchemy import extract, func
 
 from app.extensions import db
-from app.models import ArcaSyncCursor, ArcaVoucher, Invoice, Notification, User
+from app.models import ArcaImport, ArcaSyncCursor, ArcaVoucher, Invoice, Notification, User
 from app.models.fiscal import ARCA_SIGNS
 from app.services.fiscal import settings as fiscal_settings
 from app.services.pos.errors import bad_request
@@ -117,10 +117,21 @@ def _authorized(emitter):
                                 Invoice.status == 'authorized')
 
 
+def _imported(emitter):
+    return ArcaImport.query.filter_by(emitter_id=emitter.id).first() is not None
+
+
+def arca_environment(emitter):
+    """Entorno de los comprobantes de ARCA a mirar: el archivo de "Mis Comprobantes" es siempre producción, así
+    que con una importación se mira producción aunque la razón social esté probando en homologación."""
+    return 'produccion' if emitter.environment == 'produccion' or _imported(emitter) else emitter.environment
+
+
 def source_for(emitter):
-    """'arca' si la razón social ya empezó a sincronizarse con ARCA en su entorno activo, si no 'galia'."""
-    started = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=emitter.environment).first()
-    return 'arca' if started is not None else 'galia'
+    """'arca' si ya se trajeron comprobantes de ARCA (sincronización o archivo importado), si no 'galia'."""
+    environment = arca_environment(emitter)
+    started = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=environment).first()
+    return 'arca' if started is not None or _imported(emitter) else 'galia'
 
 
 def _empty():
@@ -142,7 +153,7 @@ def _galia_monthly(emitter, start, end):
 def _arca_monthly(emitter, start, end):
     year, month = extract('year', ArcaVoucher.voucher_date), extract('month', ArcaVoucher.voucher_date)
     rows = (ArcaVoucher.query
-            .filter(ArcaVoucher.emitter_id == emitter.id, ArcaVoucher.environment == emitter.environment,
+            .filter(ArcaVoucher.emitter_id == emitter.id, ArcaVoucher.environment == arca_environment(emitter),
                     ArcaVoucher.voucher_date >= start, ArcaVoucher.voucher_date <= end)
             .with_entities(year, month, ArcaVoucher.voucher_type, ArcaVoucher.from_galia, func.sum(ArcaVoucher.total))
             .group_by(year, month, ArcaVoucher.voucher_type, ArcaVoucher.from_galia).all())
@@ -249,9 +260,8 @@ def summary(emitter, period=None, today=None):
         'cuit': emitter.cuit, 'environment': emitter.environment, 'is_default': emitter.is_default,
         'is_active': emitter.is_active, 'period': period.to_dict(), 'in_progress': in_progress,
         'source': source, 'sync': sync, 'other_systems_total': f'{other_systems:.2f}',
-        # Con fuente ARCA, si el período empieza antes de lo que se bajó, el total puede quedar corto.
-        'covers_period': (source == 'arca' and sync['since'] is not None
-                          and sync['since'] <= period.start.isoformat()),
+        # Con fuente ARCA, si el período empieza antes de lo que se trajo, el total puede quedar corto.
+        'covers_period': source == 'arca' and sync['since'] is not None and sync['since'] <= period.start.isoformat(),
         'total': f'{total:.2f}', 'annual_limit': f'{limit:.2f}' if limit is not None else None,
         'limit_warning_pct': emitter.limit_warning_pct, 'used_pct': used_pct,
         'remaining': f'{remaining:.2f}' if remaining is not None else None,
@@ -270,12 +280,19 @@ def summary(emitter, period=None, today=None):
 
 
 def _sync_status(emitter, source):
-    cursors = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=emitter.environment).all() \
-        if source == 'arca' else []
+    """Estado de lo traído de ARCA. 'since': desde cuándo hay datos (sincronización o archivo importado)."""
+    cursors, imports = [], []
+    if source == 'arca':
+        cursors = ArcaSyncCursor.query.filter_by(emitter_id=emitter.id, environment=arca_environment(emitter)).all()
+        imports = ArcaImport.query.filter_by(emitter_id=emitter.id).order_by(ArcaImport.id).all()
+    starts = [max(c.since for c in cursors)] if cursors else []
+    # Un archivo de "Mis Comprobantes" se baja por mes: cuenta desde el principio del mes de su primer comprobante.
+    starts += [i.date_from.replace(day=1) for i in imports if i.date_from]
     return {'pending': sum(max(0, c.last_number - c.synced_number) for c in cursors),
-            'since': max(c.since for c in cursors).isoformat() if cursors else None,
+            'since': min(starts).isoformat() if starts else None,
             'synced_at': emitter.arca_synced_at.isoformat() if emitter.arca_synced_at else None,
-            'error': emitter.arca_sync_error}
+            'error': emitter.arca_sync_error,
+            'last_import': imports[-1].to_dict() if imports else None}
 
 
 def overview(period_key=None):
