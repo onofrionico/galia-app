@@ -37,11 +37,22 @@ function TopBar() {
 }
 
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Galia+Caf%C3%A9%2C+Av.+Lorenzo+Casey+581%2C+Luj%C3%A1n'
-const WHATSAPP_URL = 'https://wa.me/5492323344221'
+const WHATSAPP_URL = `https://wa.me/5492323344221?text=${encodeURIComponent('¡Hola Galia! Tengo una consulta sobre la cena con Magnolia Cocina.')}`
+
+function WhatsAppFloat() {
+  return (
+    <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" aria-label="Escribinos por WhatsApp" title="Escribinos por WhatsApp"
+      className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/25 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mg-plum">
+      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" />
+      </svg>
+    </a>
+  )
+}
 
 function Footer({ event }) {
   return (
-    <footer className="flex flex-col items-center gap-2.5 px-5 pb-12 pt-10 text-center">
+    <footer className="flex flex-col items-center gap-2.5 px-5 pb-24 pt-10 text-center">
       <img src="/magnolia/magnolia-rama-ciruela.png" alt="" aria-hidden="true" className="w-32" />
       <img src="/magnolia/galia-ciruela.png" alt="Galia Café" className="h-[30px] w-auto" />
       <span className="text-[11px] tracking-[3px]">UN LUGAR PARA TODOS</span>
@@ -61,6 +72,7 @@ function Shell({ event, children }) {
       <TopBar />
       <main className="flex-1">{children}</main>
       <Footer event={event} />
+      <WhatsAppFloat />
     </div>
   )
 }
