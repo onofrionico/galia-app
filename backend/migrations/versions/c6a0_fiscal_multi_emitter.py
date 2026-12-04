@@ -1,7 +1,7 @@
 """Facturación con varias razones sociales: derivación por medio de pago y límite anual por razón social
 
 Revision ID: c6a0_fiscal_multi_emitter
-Revises: c5a0_customer_email_signup
+Revises: c6a0_dinner_kids_full_menu
 Create Date: 2026-12-03 18:00:00.000000
 
 `fiscal_settings` pasa a tener una fila por razón social. La que ya existía (id 1) queda como predeterminada y
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 revision = 'c6a0_fiscal_multi_emitter'
-down_revision = 'c5a0_customer_email_signup'
+down_revision = 'c6a0_dinner_kids_full_menu'
 branch_labels = None
 depends_on = None
 
