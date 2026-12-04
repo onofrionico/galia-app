@@ -63,7 +63,7 @@ class DinnerOption(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=False, index=True)
-    course = db.Column(db.String(12), nullable=False)
+    course = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(120), nullable=False)
     description = db.Column(db.String(255), nullable=True)
     position = db.Column(db.Integer, nullable=False, default=0)
