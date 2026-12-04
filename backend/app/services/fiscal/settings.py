@@ -116,8 +116,12 @@ def routing():
                         for m in methods]}
 
 
+NOT_INVOICED = 'none'
+
+
 def update_routing(data):
-    """`data`: {'methods': {id_medio: id_razon_social | None}}. None = la predeterminada. No hace commit."""
+    """`data`: {'methods': {id_medio: id_razon_social | None | 'none'}}. None = la predeterminada; 'none' = no
+    se factura desde Galia (lo factura otro sistema o no se factura). No hace commit."""
     entries = data.get('methods') if isinstance(data, dict) else None
     if not isinstance(entries, dict):
         raise bad_request('Indicá la razón social de cada medio de pago')
@@ -128,12 +132,18 @@ def update_routing(data):
             method = None
         if method is None:
             raise not_found('El medio de pago no existe')
+        if emitter_id == NOT_INVOICED:
+            method.invoiced_externally = True
+            method.fiscal_emitter_id = None
+            continue
         if emitter_id in (None, ''):
+            method.invoiced_externally = False
             method.fiscal_emitter_id = None
             continue
         emitter = get_emitter(emitter_id)
         if not emitter.is_active:
             raise bad_request(f'{emitter.display_name} está desactivada')
+        method.invoiced_externally = False
         method.fiscal_emitter_id = emitter.id
     return routing()
 

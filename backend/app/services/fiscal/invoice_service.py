@@ -320,7 +320,7 @@ def _nothing_left(sale, emitter):
                         f'La venta ya tiene {len(active)} facturas: {", ".join(i.label for i in active)}')
     if active or invoice_groups(sale):
         return PosError(f'No queda nada para facturar con {emitter.display_name}')
-    return PosError('Todo lo cobrado en esta venta lo factura otro sistema')
+    return PosError('Lo cobrado en esta venta no se factura desde Galia')
 
 
 def issue(user, sale_id, customer_data, emitter_id=None):

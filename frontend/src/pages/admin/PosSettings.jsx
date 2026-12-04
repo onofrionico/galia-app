@@ -11,7 +11,7 @@ const TABS = {
       { key: 'name', label: 'Nombre', type: 'text' },
       { key: 'kind', label: 'Tipo', type: 'select', options: [['cash', 'Efectivo'], ['card', 'Tarjeta'], ['transfer', 'Transferencia'], ['other', 'Otro']] },
       { key: 'position', label: 'Orden', type: 'number' },
-      { key: 'invoiced_externally', label: 'Lo factura otro sistema', type: 'checkbox' },
+      { key: 'invoiced_externally', label: 'No facturar desde Galia (lo factura otro sistema o no se factura)', type: 'checkbox' },
       { key: 'is_mercadopago', label: 'Es de MercadoPago', type: 'checkbox' },
       { key: 'is_active', label: 'Activo', type: 'checkbox' },
     ],

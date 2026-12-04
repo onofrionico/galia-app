@@ -159,7 +159,7 @@ def test_cannot_invoice_open_sale_external_only_or_unconfigured(ctx):
     card_only = closed_sale(user, cat, t2, amount_card=1800)
     with pytest.raises(PosError) as error:
         invoice_service.issue(user, card_only.id, None)
-    assert error.value.message == 'Todo lo cobrado en esta venta lo factura otro sistema'
+    assert error.value.message == 'Lo cobrado en esta venta no se factura desde Galia'
     db.session.rollback()
     settings.point_of_sale = None
     db.session.commit()

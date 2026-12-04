@@ -10,7 +10,7 @@ def _qty(value):
 
 
 def invoiceable_payments(sale, external_method_ids):
-    """Pagos activos cuyo medio no factura otro sistema."""
+    """Pagos activos cuyo medio se factura desde Galia."""
     return [p for p in sale.payments
             if p.cancelled_at is None and p.payment_method_id not in external_method_ids]
 

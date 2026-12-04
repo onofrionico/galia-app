@@ -138,7 +138,7 @@ export default function MercadoPagoSettings() {
           {methods.filter((m) => m.is_active).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         <p className="text-xs text-gray-500">
-          Si no existe, crealo en Ajustes del POS → Medios de pago (tipo Tarjeta, con "Es de MercadoPago" y "Lo factura otro sistema").
+          Si no existe, crealo en Ajustes del POS → Medios de pago (tipo Tarjeta, con "Es de MercadoPago" y "No facturar desde Galia").
         </p>
         <button type="button" className={secondary} disabled={busy}
           onClick={() => act(posMpApi.testConnection, (r) => `Conectado · cuenta ${r.account} · terminal ${r.terminal}`)}>

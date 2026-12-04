@@ -58,6 +58,32 @@ def test_split_sale_gets_one_invoice_per_emitter(ctx):
     assert 'ya tiene 2 facturas' in error.value.message
 
 
+def test_payment_method_routed_to_not_invoice(ctx):
+    user, cat, t1, t2, main, other = ctx
+    data = fs.update_routing({'methods': {str(cat.debito.id): fs.NOT_INVOICED}})
+    db.session.commit()
+    card = next(m for m in data['methods'] if m['id'] == cat.debito.id)
+    assert card['invoiced_externally'] is True and card['emitter_id'] is None
+    # Venta mixta: solo se factura el efectivo.
+    sale = closed_sale(user, cat, t1, amount_cash=1000, amount_card=800)
+    assert [(g['emitter_id'], g['amount']) for g in invoice_service.preview(sale.id)['groups']] == [
+        (main.id, '1000.00')]
+    invoice = invoice_service.issue(user, sale.id, None)
+    assert invoice.total == Decimal('1000.00') and sale_to_dict(sale)['invoice_remaining'] is False
+    # Todo con tarjeta: no hay nada para facturar.
+    card_only = closed_sale(user, cat, t2, amount_card=1800)
+    assert invoice_service.preview(card_only.id)['groups'] == []
+    with pytest.raises(PosError) as error:
+        invoice_service.issue(user, card_only.id, None)
+    assert error.value.message == 'Lo cobrado en esta venta no se factura desde Galia'
+    db.session.rollback()
+    # Volver a derivarlo a una razón social lo vuelve a facturar.
+    fs.update_routing({'methods': {str(cat.debito.id): other.id}})
+    db.session.commit()
+    assert [(g['emitter_id'], g['amount']) for g in invoice_service.preview(card_only.id)['groups']] == [
+        (other.id, '1800.00')]
+
+
 def test_issue_for_a_specific_emitter_and_credit_note_keeps_the_emitter(ctx):
     user, cat, t1, _t2, main, other = ctx
     sale = closed_sale(user, cat, t1, amount_cash=1000, amount_card=800)

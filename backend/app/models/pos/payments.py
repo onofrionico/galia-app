@@ -11,7 +11,8 @@ class PaymentMethod(db.Model):
     kind = db.Column(db.String(20), nullable=False)
     position = db.Column(db.Integer, nullable=False, default=0)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
-    # Si este medio ya lo factura otro sistema (MercadoPago, terminal): Galia no lo incluye en sus facturas.
+    # No se factura desde Galia: lo factura otro sistema (MercadoPago, terminal) o no se factura. Galia no lo
+    # incluye en sus facturas.
     invoiced_externally = db.Column(db.Boolean, nullable=False,
                                     default=lambda ctx: ctx.get_current_parameters().get('kind') != 'cash')
     # Los pagos de este medio entran a la cuenta de MercadoPago (se concilian).

@@ -47,12 +47,12 @@ export function customerPayload(form) {
 export function previewSummary(preview, group = null) {
   const part = group ?? preview
   if (!Number(part.amount)) {
-    return preview.active_invoices?.length ? 'Ya está todo facturado' : 'Todo lo cobrado en esta venta lo factura otro sistema'
+    return preview.active_invoices?.length ? 'Ya está todo facturado' : 'Lo cobrado en esta venta no se factura desde Galia'
   }
   if (part.detail_mode === 'items') return `Se facturan los ítems · ${formatMoney(part.amount)}`
   const methods = group?.payments?.length ? ` · ${[...new Set(group.payments.map((p) => p.method_name))].join(', ')}` : ''
   if ((preview.groups?.length ?? 0) > 1 || preview.active_invoices?.length) {
     return `Se factura ${formatMoney(part.amount)} de ${formatMoney(preview.total)}${methods}`
   }
-  return `Se factura ${formatMoney(part.amount)} de ${formatMoney(preview.total)} (lo demás lo factura otro sistema)${methods}`
+  return `Se factura ${formatMoney(part.amount)} de ${formatMoney(preview.total)} (lo demás no se factura desde Galia)${methods}`
 }

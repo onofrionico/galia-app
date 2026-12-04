@@ -245,18 +245,23 @@ function EmitterEditor({ emitter, act, onDeleted }) {
   )
 }
 
-// A qué razón social va lo cobrado con cada medio de pago.
+const NOT_INVOICED = 'none'
+// '' = la predeterminada, 'none' = no se factura desde Galia, o el id de la razón social.
+const routeOf = (m) => (m.invoiced_externally ? NOT_INVOICED : String(m.emitter_id ?? ''))
+
+// A qué razón social va lo cobrado con cada medio de pago (o si no se factura).
 function Routing({ emitters, act }) {
   const { data, isLoading } = useQuery({ queryKey: posKeys.fiscalRouting, queryFn: posFiscalApi.routing })
   const [draft, setDraft] = useState({})
   useEffect(() => {
-    if (data) setDraft(Object.fromEntries(data.methods.map((m) => [m.id, m.emitter_id ?? ''])))
+    if (data) setDraft(Object.fromEntries(data.methods.map((m) => [m.id, routeOf(m)])))
   }, [data])
   if (isLoading || !data) return null
   const fallback = emitters.find((e) => e.is_default)
-  const changed = data.methods.filter((m) => String(m.emitter_id ?? '') !== String(draft[m.id] ?? ''))
+  const changed = data.methods.filter((m) => routeOf(m) !== String(draft[m.id] ?? ''))
+  const value = (route) => (route === '' ? null : route === NOT_INVOICED ? NOT_INVOICED : Number(route))
   const save = () => act(() => posFiscalApi.saveRouting(
-    Object.fromEntries(changed.map((m) => [m.id, draft[m.id] === '' ? null : Number(draft[m.id])])),
+    Object.fromEntries(changed.map((m) => [m.id, value(draft[m.id])])),
   ), 'Medios de pago guardados')
 
   return (
@@ -264,6 +269,7 @@ function Routing({ emitters, act }) {
       <h2 className="text-lg font-semibold">Medios de pago → razón social</h2>
       <p className="text-sm text-gray-600">
         Lo cobrado con cada medio se factura con la razón social elegida. Si una venta tiene pagos que van a distintas razones sociales, se emite una factura por cada una.
+        Con «No facturar», Galia no incluye esos pagos en ninguna factura (por ejemplo, si los factura MercadoPago u otro sistema).
       </p>
       <table className="w-full text-sm">
         <tbody className="divide-y">
@@ -271,17 +277,14 @@ function Routing({ emitters, act }) {
             <tr key={m.id} className={m.is_active ? '' : 'opacity-60'}>
               <td className="py-2 pr-2">{m.name}{!m.is_active && ' (inactivo)'}</td>
               <td className="py-2">
-                {m.invoiced_externally ? (
-                  <span className="text-gray-500">Lo factura otro sistema (se cambia en Ajustes del POS)</span>
-                ) : (
-                  <select className="w-full rounded border px-2 py-1.5" value={draft[m.id] ?? ''}
-                    onChange={(e) => setDraft({ ...draft, [m.id]: e.target.value })}>
-                    <option value="">Predeterminada{fallback ? ` (${fallback.display_name})` : ''}</option>
-                    {emitters.map((e) => (
-                      <option key={e.id} value={e.id} disabled={!e.is_active}>{e.display_name}{e.is_active ? '' : ' (desactivada)'}</option>
-                    ))}
-                  </select>
-                )}
+                <select className="w-full rounded border px-2 py-1.5" value={draft[m.id] ?? ''} aria-label={`Razón social para ${m.name}`}
+                  onChange={(e) => setDraft({ ...draft, [m.id]: e.target.value })}>
+                  <option value="">Predeterminada{fallback ? ` (${fallback.display_name})` : ''}</option>
+                  {emitters.map((e) => (
+                    <option key={e.id} value={e.id} disabled={!e.is_active}>{e.display_name}{e.is_active ? '' : ' (desactivada)'}</option>
+                  ))}
+                  <option value={NOT_INVOICED}>No facturar</option>
+                </select>
               </td>
             </tr>
           ))}
