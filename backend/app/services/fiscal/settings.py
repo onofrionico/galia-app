@@ -1,4 +1,5 @@
-"""Configuración fiscal y credenciales de ARCA (clave cifrada con una clave derivada de SECRET_KEY)."""
+"""Razones sociales que facturan (emisores), sus credenciales de ARCA (clave cifrada con una clave derivada de
+SECRET_KEY) y la derivación de cada medio de pago a una razón social."""
 import base64
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -12,10 +13,11 @@ from cryptography.x509.oid import NameOID
 from flask import current_app
 
 from app.extensions import db
-from app.models.fiscal import EMITTER_CONDITIONS, ENVIRONMENTS, SETTINGS_ID, FiscalSettings
+from app.models import Invoice, PaymentMethod
+from app.models.fiscal import EMITTER_CONDITIONS, ENVIRONMENTS, FiscalSettings
 from app.services.fiscal.receivers import valid_cuit
 from app.services.pos.common import now
-from app.services.pos.errors import PosError, bad_request
+from app.services.pos.errors import PosError, bad_request, not_found
 from app.utils.validation import clean_str
 
 UNREADABLE = 'La clave del certificado no se puede leer: generá un certificado nuevo'
@@ -23,21 +25,117 @@ EXPIRY_WARNING = timedelta(days=30)
 IVA_RATES = (Decimal('0'), Decimal('10.5'), Decimal('21'), Decimal('27'))
 
 
-def get_settings(lock=False):
-    query = FiscalSettings.query.filter_by(id=SETTINGS_ID)
+def _query(lock):
+    query = FiscalSettings.query
     if lock:
         query = query.with_for_update().populate_existing()
-    return query.first()
+    return query
+
+
+def get_settings(lock=False):
+    """La razón social predeterminada (None si todavía no hay ninguna)."""
+    return _query(lock).filter_by(is_default=True).order_by(FiscalSettings.id).first()
+
+
+def get_emitter(emitter_id, lock=False):
+    try:
+        emitter_id = int(emitter_id)
+    except (TypeError, ValueError):
+        raise bad_request('La razón social es inválida')
+    emitter = _query(lock).filter_by(id=emitter_id).first()
+    if emitter is None:
+        raise not_found('La razón social no existe')
+    return emitter
+
+
+def list_emitters():
+    """Predeterminada primero, después las activas y al final las desactivadas."""
+    return FiscalSettings.query.order_by(FiscalSettings.is_default.desc(), FiscalSettings.is_active.desc(),
+                                         FiscalSettings.id).all()
+
+
+def _new_emitter():
+    emitter = FiscalSettings(iva_condition='monotributo', environment='homologacion', default_iva_rate=21,
+                             is_active=True, limit_warning_pct=80, updated_at=now())
+    emitter.is_default = FiscalSettings.query.filter_by(is_default=True).first() is None
+    db.session.add(emitter)
+    return emitter
 
 
 def get_or_create_settings():
+    """La predeterminada; si no hay ninguna razón social, crea la primera (queda predeterminada)."""
     settings = get_settings()
     if settings is None:
-        settings = FiscalSettings(id=SETTINGS_ID, iva_condition='monotributo', environment='homologacion',
-                                  default_iva_rate=21)
-        db.session.add(settings)
+        settings = _new_emitter()
         db.session.flush()
     return settings
+
+
+def create_emitter(data):
+    """Razón social nueva con los datos de `data`. La primera queda predeterminada. No hace commit."""
+    emitter = _new_emitter()
+    db.session.flush()
+    return update_settings(data, emitter)
+
+
+def set_default(emitter):
+    if not emitter.is_active:
+        raise bad_request('Activá la razón social antes de hacerla predeterminada')
+    for other in FiscalSettings.query.filter(FiscalSettings.is_default.is_(True), FiscalSettings.id != emitter.id):
+        other.is_default = False
+    db.session.flush()
+    emitter.is_default = True
+    emitter.updated_at = now()
+    return emitter
+
+
+def delete_emitter(emitter):
+    """Solo se borra una razón social sin comprobantes; con comprobantes, se desactiva. No hace commit."""
+    if emitter.is_default:
+        raise bad_request('No se puede borrar la razón social predeterminada: elegí otra antes')
+    if Invoice.query.filter_by(emitter_id=emitter.id).first() is not None:
+        raise bad_request('La razón social tiene comprobantes: desactivala en lugar de borrarla')
+    PaymentMethod.query.filter_by(fiscal_emitter_id=emitter.id).update({'fiscal_emitter_id': None})
+    from app.models import ArcaToken
+    ArcaToken.query.filter_by(emitter_id=emitter.id).delete()
+    db.session.delete(emitter)
+
+
+def resolve_emitter(method, emitters, default):
+    """Razón social que factura un medio de pago: la derivada si está activa, si no la predeterminada."""
+    target = emitters.get(method.fiscal_emitter_id) if method is not None else None
+    return target if target is not None and target.is_active else default
+
+
+def routing():
+    methods = PaymentMethod.query.order_by(PaymentMethod.position, PaymentMethod.id).all()
+    default = get_settings()
+    return {'default_emitter_id': default.id if default else None,
+            'methods': [{'id': m.id, 'name': m.name, 'kind': m.kind, 'is_active': m.is_active,
+                         'invoiced_externally': m.invoiced_externally, 'emitter_id': m.fiscal_emitter_id}
+                        for m in methods]}
+
+
+def update_routing(data):
+    """`data`: {'methods': {id_medio: id_razon_social | None}}. None = la predeterminada. No hace commit."""
+    entries = data.get('methods') if isinstance(data, dict) else None
+    if not isinstance(entries, dict):
+        raise bad_request('Indicá la razón social de cada medio de pago')
+    for method_id, emitter_id in entries.items():
+        try:
+            method = db.session.get(PaymentMethod, int(method_id))
+        except (TypeError, ValueError):
+            method = None
+        if method is None:
+            raise not_found('El medio de pago no existe')
+        if emitter_id in (None, ''):
+            method.fiscal_emitter_id = None
+            continue
+        emitter = get_emitter(emitter_id)
+        if not emitter.is_active:
+            raise bad_request(f'{emitter.display_name} está desactivada')
+        method.fiscal_emitter_id = emitter.id
+    return routing()
 
 
 def _fernet():
@@ -159,6 +257,10 @@ def settings_to_dict(settings):
                 'expires_soon': bool(expires and expires - datetime.utcnow() < EXPIRY_WARNING)}
 
     return {
+        'id': settings.id, 'alias': settings.alias, 'display_name': settings.display_name,
+        'is_default': settings.is_default, 'is_active': settings.is_active,
+        'annual_limit': f'{settings.annual_limit:.2f}' if settings.annual_limit is not None else None,
+        'limit_warning_pct': settings.limit_warning_pct,
         'cuit': settings.cuit, 'business_name': settings.business_name, 'address': settings.address,
         'gross_income': settings.gross_income,
         'activity_start': settings.activity_start.isoformat() if settings.activity_start else None,
@@ -183,9 +285,12 @@ def _decimal(value, label):
     return number
 
 
-def update_settings(data):
-    """Datos del emisor, punto de venta, entorno, umbral de identificación y alícuota. No hace commit."""
-    settings = get_or_create_settings()
+def update_settings(data, settings=None):
+    """Datos del emisor, punto de venta, entorno, umbral de identificación, alícuota y límite anual.
+    Sin `settings`, la predeterminada. No hace commit."""
+    settings = settings or get_or_create_settings()
+    if 'alias' in data:
+        settings.alias = clean_str(data['alias'], 60)
     if 'cuit' in data:
         cuit = ''.join(ch for ch in str(data['cuit'] or '') if ch.isdigit())
         if not valid_cuit(cuit):
@@ -218,5 +323,26 @@ def update_settings(data):
         if rate not in IVA_RATES:
             raise bad_request('La alícuota tiene que ser 0, 10,5, 21 o 27')
         settings.default_iva_rate = rate
+    if 'annual_limit' in data:
+        settings.annual_limit = _decimal(data['annual_limit'], 'El límite anual')
+        settings.limit_alert_level = None  # con otro límite, los avisos vuelven a empezar
+    if 'limit_warning_pct' in data:
+        pct = data['limit_warning_pct']
+        if isinstance(pct, bool) or not isinstance(pct, int) or not 1 <= pct <= 100:
+            raise bad_request('El aviso tiene que ser un porcentaje entre 1 y 100')
+        settings.limit_warning_pct = pct
+        settings.limit_alert_level = None
+    if 'is_active' in data:
+        if not isinstance(data['is_active'], bool):
+            raise bad_request('El estado de la razón social es inválido')
+        if not data['is_active'] and settings.is_default:
+            raise bad_request('No se puede desactivar la razón social predeterminada: elegí otra antes')
+        settings.is_active = data['is_active']
+    if ('cuit' in data or 'point_of_sale' in data) and settings.cuit and settings.point_of_sale:
+        # Dos razones sociales con el mismo CUIT y punto de venta se pisarían la numeración en ARCA.
+        twin = FiscalSettings.query.filter(FiscalSettings.cuit == settings.cuit, FiscalSettings.id != settings.id,
+                                           FiscalSettings.point_of_sale == settings.point_of_sale).first()
+        if twin is not None:
+            raise bad_request(f'{twin.display_name} ya usa ese CUIT con el mismo punto de venta')
     settings.updated_at = now()
     return settings

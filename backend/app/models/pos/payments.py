@@ -16,11 +16,13 @@ class PaymentMethod(db.Model):
                                     default=lambda ctx: ctx.get_current_parameters().get('kind') != 'cash')
     # Los pagos de este medio entran a la cuenta de MercadoPago (se concilian).
     is_mercadopago = db.Column(db.Boolean, nullable=False, default=False)
+    # Razón social que factura los pagos de este medio. Vacío: la predeterminada.
+    fiscal_emitter_id = db.Column(db.Integer, db.ForeignKey('fiscal_settings.id'), nullable=True)
 
     def to_dict(self):
         return {'id': self.id, 'name': self.name, 'kind': self.kind, 'position': self.position,
                 'is_active': self.is_active, 'invoiced_externally': self.invoiced_externally,
-                'is_mercadopago': self.is_mercadopago}
+                'is_mercadopago': self.is_mercadopago, 'fiscal_emitter_id': self.fiscal_emitter_id}
 
 
 class PosPayment(db.Model):

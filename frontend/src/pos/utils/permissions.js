@@ -52,9 +52,11 @@ export function saleActions(sale, perms) {
     cancelPayment: perms.cancel && ['billing', 'closed'].includes(sale.status),
     printBill: active && confirmed > 0,
     printReceipt: sale.status === 'closed',
-    invoice: perms.pos && sale.status === 'closed' && !sale.invoice && !sale.is_practice,
+    // Sin facturas, o con facturas de una razón social y pagos que le tocan a otra todavía sin facturar.
+    invoice: perms.pos && sale.status === 'closed' && !sale.is_practice
+      && (!sale.invoice || (Boolean(sale.invoice_remaining) && sale.invoice.status !== 'pending')),
     invoiceActions: perms.pos && Boolean(sale.invoice),
-    cancelInvoice: perms.pos && perms.cancel && Boolean(sale.invoice?.is_active),
+    cancelInvoice: perms.pos && perms.cancel && (sale.invoices ?? [sale.invoice]).some((i) => Boolean(i?.is_active)),
   }
 }
 

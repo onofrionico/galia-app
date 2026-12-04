@@ -44,4 +44,12 @@ describe('previewSummary', () => {
     expect(previewSummary({ amount: '0.00', total: '18000.00', detail_mode: null }))
       .toBe('Todo lo cobrado en esta venta lo factura otro sistema')
   })
+  it('con varias razones sociales explica cada factura', () => {
+    const cash = { amount: '10000.00', detail_mode: 'generic', payments: [{ method_name: 'Efectivo', amount: '10000.00' }] }
+    const card = { amount: '8000.00', detail_mode: 'generic', payments: [{ method_name: 'Débito', amount: '8000.00' }] }
+    const preview = { amount: '18000.00', total: '18000.00', groups: [cash, card], active_invoices: [] }
+    expect(previewSummary(preview, card)).toBe(`Se factura ${formatMoney(8000)} de ${formatMoney(18000)} · Débito`)
+    expect(previewSummary({ amount: '0.00', total: '18000.00', groups: [], active_invoices: [{ id: 1 }] }))
+      .toBe('Ya está todo facturado')
+  })
 })

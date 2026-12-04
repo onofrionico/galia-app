@@ -71,9 +71,11 @@ def _soap_login(environment):
 
 
 def credentials(settings, login=None):
-    """(token, sign) vigentes para wsfe en el entorno activo. Guarda el ticket apenas llega (commit propio)."""
+    """(token, sign) vigentes para wsfe de la razón social en su entorno activo. Guarda el ticket apenas llega
+    (commit propio)."""
     environment = settings.environment
-    row = ArcaToken.query.filter_by(service=SERVICE, environment=environment).first()
+    emitter_id = settings.id
+    row = ArcaToken.query.filter_by(emitter_id=emitter_id, service=SERVICE, environment=environment).first()
     if row is not None and row.expires_at - RENEW_BEFORE > datetime.utcnow():
         return row.token, row.sign
     cert_pem, key_pem = fiscal_settings.active_credentials(settings)
@@ -85,7 +87,7 @@ def credentials(settings, login=None):
             # ARCA no entrega otro ticket mientras el anterior siga vigente (renovación anticipada, u otro
             # proceso que lo pidió al mismo tiempo): se usa el guardado mientras sirva.
             db.session.rollback()
-            row = ArcaToken.query.filter_by(service=SERVICE, environment=environment).first()
+            row = ArcaToken.query.filter_by(emitter_id=emitter_id, service=SERVICE, environment=environment).first()
             if row is not None and row.expires_at - STILL_USABLE > datetime.utcnow():
                 return row.token, row.sign
             raise ArcaRejected([{'code': ALREADY_AUTHENTICATED, 'msg': (
@@ -94,7 +96,8 @@ def credentials(settings, login=None):
         raise
     token, sign, expires = parse_login(response)
     if row is None:
-        row = ArcaToken(service=SERVICE, environment=environment, token=token, sign=sign, expires_at=expires)
+        row = ArcaToken(emitter_id=emitter_id, service=SERVICE, environment=environment, token=token, sign=sign,
+                        expires_at=expires)
         db.session.add(row)
     else:
         row.token, row.sign, row.expires_at = token, sign, expires

@@ -11,6 +11,7 @@ from app.services.fiscal import settings as fiscal_settings
 from app.services.pos import payment_service, sale_service
 
 CUIT = '20123456786'
+OTHER_CUIT = '27333333339'
 
 
 def make_key_and_cert(cuit=CUIT, days=365, key=None):
@@ -27,23 +28,32 @@ def make_key_and_cert(cuit=CUIT, days=365, key=None):
     return key_pem, cert.public_bytes(serialization.Encoding.PEM).decode()
 
 
-def configure_fiscal(environment='homologacion', **overrides):
-    settings = fiscal_settings.get_or_create_settings()
-    settings.cuit = CUIT
-    settings.business_name = 'Galia Café'
+def configure_fiscal(environment='homologacion', emitter=None, cuit=CUIT, business_name='Galia Café',
+                     **overrides):
+    """Deja lista una razón social (sin `emitter`, la predeterminada; si no hay ninguna, la crea)."""
+    settings = emitter or fiscal_settings.get_or_create_settings()
+    settings.cuit = cuit
+    settings.business_name = business_name
     settings.address = 'Av. Siempreviva 742'
     settings.gross_income = 'Exento'
     settings.activity_start = date(2020, 1, 1)
     settings.iva_condition = 'monotributo'
     settings.point_of_sale = 5
     settings.environment = environment
-    key_pem, cert_pem = make_key_and_cert()
+    key_pem, cert_pem = make_key_and_cert(cuit=cuit)
     settings.set_credential(environment, 'private_key', fiscal_settings.encrypt_key(key_pem))
     fiscal_settings.save_certificate(settings, environment, cert_pem)
     for name, value in overrides.items():
         setattr(settings, name, value)
     db.session.commit()
     return settings
+
+
+def second_emitter(environment='homologacion', **overrides):
+    """Otra razón social lista para facturar (no predeterminada), con otro CUIT y el punto de venta 3."""
+    emitter = fiscal_settings.create_emitter({'alias': 'Socia'})
+    return configure_fiscal(environment, emitter=emitter, cuit=OTHER_CUIT, business_name='Socia SRL',
+                            point_of_sale=3, **overrides)
 
 
 def closed_sale(user, cat, table, amount_cash=None, amount_card=None):

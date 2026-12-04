@@ -18,7 +18,9 @@ def _date(value):
 
 
 def _parse_date(value):
-    return datetime.strptime(str(value), '%Y%m%d').date() if value else None
+    if not value or str(value).upper() == 'NULL':  # ARCA manda 'NULL' en fechas vacías (ej. FchBaja)
+        return None
+    return datetime.strptime(str(value), '%Y%m%d').date()
 
 
 def _amount(value):
@@ -73,7 +75,21 @@ def parse_query_response(data):
         return None
     return {'cae': str(result['CodAutorizacion']), 'cae_due': _parse_date(result.get('FchVto')),
             'total': Decimal(str(result.get('ImpTotal'))).quantize(Decimal('0.01')),
-            'doc_type': int(result.get('DocTipo')), 'doc_number': str(result.get('DocNro'))}
+            'doc_type': int(result.get('DocTipo')), 'doc_number': str(result.get('DocNro')),
+            'date': _parse_date(result.get('CbteFch'))}
+
+
+def parse_points_of_sale(data):
+    """Puntos de venta del CUIT habilitados para web services (incluidos los dados de baja: tienen historia)."""
+    errors = _messages(data.get('Errors'), 'Err')
+    if any(e['code'] == NOT_FOUND_CODE for e in errors):
+        return []
+    if errors:
+        raise ArcaRejected(errors)
+    items = ((data.get('ResultGet') or {}).get('PtoVenta')) or []
+    return [{'number': int(item.get('Nro')), 'type': item.get('EmisionTipo'),
+             'blocked': item.get('Bloqueado') == 'S', 'closed_on': _parse_date(item.get('FchBaja'))}
+            for item in items if item.get('Nro') is not None]
 
 
 class WsfeClient:
@@ -112,6 +128,9 @@ class WsfeClient:
             'FeCabReq': {'CantReg': 1, 'PtoVta': pos, 'CbteTipo': voucher_type},
             'FeDetReq': {'FECAEDetRequest': [detail]}})
         return parse_cae_response(data)
+
+    def points_of_sale(self):
+        return parse_points_of_sale(self._call('FEParamGetPtosVenta', Auth=self.auth))
 
     def query(self, voucher_type, pos, number):
         data = self._call('FECompConsultar', Auth=self.auth,

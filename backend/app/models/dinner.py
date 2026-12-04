@@ -8,8 +8,10 @@ from app.extensions import db
 
 RESERVATION_STATUSES = ('pendiente', 'confirmada', 'vencida', 'cancelada', 'pagada_sin_lugar')
 COURSES = ('entrada', 'principal')  # obligatorios para abrir reservas
-KIDS_COURSE = 'infantil'  # opcional: se ofrece si el evento tiene precio de menú infantil
-OPTION_COURSES = COURSES + (KIDS_COURSE,)
+KIDS_COURSE = 'infantil'  # plato principal del menú infantil (obligatorio para ofrecer menú infantil)
+KIDS_COURSES = ('infantil_entrada', 'infantil', 'infantil_postre')  # menú infantil completo
+EXTRA_COURSES = ('cortesia', 'vegetariano', 'sin_tacc', 'postre')  # informativos: se muestran en la landing
+OPTION_COURSES = COURSES + KIDS_COURSES + EXTRA_COURSES
 
 
 class DinnerEvent(db.Model):
@@ -118,9 +120,9 @@ class DinnerGuest(db.Model):
     reservation_id = db.Column(db.Integer, db.ForeignKey('dinner_reservations.id'), nullable=False, index=True)
     position = db.Column(db.Integer, nullable=False)
     is_child = db.Column(db.Boolean, nullable=False, default=False)
-    # El menú infantil no tiene entrada: el plato infantil va en main_option_id.
     starter_option_id = db.Column(db.Integer, db.ForeignKey('dinner_options.id'), nullable=True)
     main_option_id = db.Column(db.Integer, db.ForeignKey('dinner_options.id'), nullable=False)
+    dessert_option_id = db.Column(db.Integer, db.ForeignKey('dinner_options.id'), nullable=True)
     pairing = db.Column(db.Boolean, nullable=False, default=False)
     gluten_free = db.Column(db.Boolean, nullable=False, default=False)
     vegetarian = db.Column(db.Boolean, nullable=False, default=False)
@@ -129,11 +131,14 @@ class DinnerGuest(db.Model):
     reservation = db.relationship('DinnerReservation', back_populates='guests')
     starter = db.relationship('DinnerOption', foreign_keys=[starter_option_id])
     main = db.relationship('DinnerOption', foreign_keys=[main_option_id])
+    dessert = db.relationship('DinnerOption', foreign_keys=[dessert_option_id])
 
     @property
     def starter_label(self):
-        """La entrada, o "Menú infantil" para el comensal que no tiene entrada."""
-        return 'Menú infantil' if self.is_child else self.starter.name
+        """La entrada del adulto, o la entrada infantil si la hay, o "Menú infantil" como fallback."""
+        if self.starter:
+            return self.starter.name
+        return 'Menú infantil' if self.is_child else ''
 
 
 class DinnerChangeLog(db.Model):

@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models.dinner import COURSES, KIDS_COURSE, DinnerEvent, DinnerGuest, DinnerReservation
+from app.models.dinner import COURSES, KIDS_COURSE, DinnerEvent, DinnerGuest, DinnerReservation, KIDS_COURSES
 from app.services.dinner import capacity, checkout, codes, editions, emails, pricing
 from app.services.dinner.errors import DinnerError
 from app.services.mercadopago import MpRejected, MpUnavailable
@@ -57,6 +57,11 @@ def offers_kids_menu(event):
     return event.kids_menu_price is not None and any(o.is_active and o.course == KIDS_COURSE for o in event.options)
 
 
+def _kids_options(event, course):
+    """Opciones activas de un curso del menú infantil (vacío si no hay)."""
+    return [o for o in event.options if o.is_active and o.course == course]
+
+
 def is_open(event, now=None):
     now = now or datetime.utcnow()
     closed_by_date = event.reservations_close_at is not None and now >= event.reservations_close_at
@@ -81,16 +86,33 @@ def _guests(event, raw):
             if not offers_kids_menu(event):
                 raise DinnerError('El menú infantil no está disponible')
             if main is None or main.course != KIDS_COURSE:
-                raise DinnerError(f'Elegí el menú infantil del comensal {position}')
-            starter = None
+                raise DinnerError(f'Elegí el plato principal del menú infantil del comensal {position}')
+            # Entrada infantil: obligatoria si hay opciones cargadas
+            kids_starters = _kids_options(event, 'infantil_entrada')
+            if kids_starters:
+                starter = options.get(item.get('starter_option_id'))
+                if starter is None or starter.course != 'infantil_entrada':
+                    raise DinnerError(f'Elegí la entrada del menú infantil del comensal {position}')
+            else:
+                starter = None
+            # Postre infantil: obligatorio si hay opciones cargadas
+            kids_desserts = _kids_options(event, 'infantil_postre')
+            if kids_desserts:
+                dessert = options.get(item.get('dessert_option_id'))
+                if dessert is None or dessert.course != 'infantil_postre':
+                    raise DinnerError(f'Elegí el postre del menú infantil del comensal {position}')
+            else:
+                dessert = None
         else:
             starter = options.get(item.get('starter_option_id'))
             if starter is None or starter.course != 'entrada':
                 raise DinnerError(f'Elegí la entrada del comensal {position}')
             if main is None or main.course != 'principal':
                 raise DinnerError(f'Elegí el plato principal del comensal {position}')
+            dessert = None
         guests.append({'position': position, 'is_child': is_child,
                        'starter_option_id': starter.id if starter else None, 'main_option_id': main.id,
+                       'dessert_option_id': dessert.id if dessert else None,
                        'pairing': _bool(item.get('pairing')) and not is_child,
                        'gluten_free': _bool(item.get('gluten_free')),
                        'vegetarian': _bool(item.get('vegetarian')),
@@ -239,7 +261,7 @@ def balance(reservation):
 
 def guest_dict(guest):
     return {'position': guest.position, 'is_child': guest.is_child, 'starter': guest.starter_label,
-            'main': guest.main.name,
+            'main': guest.main.name, 'dessert': guest.dessert.name if guest.dessert else None,
             'pairing': guest.pairing, 'gluten_free': guest.gluten_free, 'vegetarian': guest.vegetarian,
             'allergies': guest.allergies}
 

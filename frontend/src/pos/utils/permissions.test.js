@@ -91,6 +91,13 @@ describe('saleActions', () => {
     const pending = { ...closed, invoice: { id: 2, label: 'x', status: 'pending', is_active: false } }
     expect(saleActions(pending, cashier)).toMatchObject({ invoice: false, invoiceActions: true, cancelInvoice: false })
   })
+  it('sigue ofreciendo facturar si falta la factura de otra razón social', () => {
+    const invoice = { id: 1, label: 'Factura C 00005-00000001', status: 'authorized', is_active: true }
+    const partial = sale({ status: 'closed', balance: 0, paid_total: 1000, invoice, invoice_remaining: true })
+    expect(saleActions(partial, cashier)).toMatchObject({ invoice: true, invoiceActions: true, cancelInvoice: true })
+    const pending = { ...partial, invoice: { ...invoice, status: 'pending', is_active: false } }
+    expect(saleActions(pending, cashier).invoice).toBe(false)
+  })
   it('una venta de práctica no se factura', () => {
     const practice = sale({ status: 'closed', balance: 0, paid_total: 1000, invoice: null, is_practice: true })
     expect(saleActions(practice, cashier).invoice).toBe(false)
