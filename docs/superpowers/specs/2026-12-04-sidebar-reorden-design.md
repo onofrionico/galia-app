@@ -136,4 +136,4 @@ No se cambian rutas, para no romper links guardados.
 ## Queda a criterio de quien lo construye
 
 - Elección concreta de íconos de lucide (sin repetir).
-- Texto exacto del rótulo "Día a día" y su estilo, dentro del sistema de diseño Galia.
+- Tono exacto de los colores de acento nuevos, dentro del sistema de diseño Galia.
