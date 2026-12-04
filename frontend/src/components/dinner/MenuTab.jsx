@@ -3,7 +3,17 @@ import dinnerService from '../../services/dinnerService'
 import { ErrorText, button, input } from '../loyalty/shared'
 import { useDinnerMutation } from './dinnerUtils'
 
-const COURSES = [['entrada', 'Entradas'], ['principal', 'Platos principales'], ['infantil', 'Menú infantil']]
+const COURSES = [
+  ['cortesia', 'Cortesía'],
+  ['entrada', 'Entradas'],
+  ['principal', 'Platos principales'],
+  ['infantil_entrada', 'Menú infantil · Entradas'],
+  ['infantil', 'Menú infantil · Platos principales'],
+  ['infantil_postre', 'Menú infantil · Postres'],
+  ['vegetariano', 'Menú vegetariano'],
+  ['sin_tacc', 'Menú sin TACC'],
+  ['postre', 'Postres'],
+]
 
 function OptionRow({ option }) {
   const [name, setName] = useState(option.name)

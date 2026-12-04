@@ -36,14 +36,21 @@ function TopBar() {
   return <header className="bg-mg-nightbar px-5 py-3.5"><Logos dark /></header>
 }
 
+const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Galia+Caf%C3%A9%2C+Av.+Lorenzo+Casey+581%2C+Luj%C3%A1n'
+const WHATSAPP_URL = 'https://wa.me/5492323344221'
+
 function Footer({ event }) {
   return (
     <footer className="flex flex-col items-center gap-2.5 px-5 pb-12 pt-10 text-center">
       <img src="/magnolia/magnolia-rama-ciruela.png" alt="" aria-hidden="true" className="w-32" />
       <img src="/magnolia/galia-ciruela.png" alt="Galia Café" className="h-[30px] w-auto" />
       <span className="text-[11px] tracking-[3px]">UN LUGAR PARA TODOS</span>
-      <span className="text-xs font-light">{event?.address || 'Galia Café · Luján'}</span>
-      <span className="text-[10px] font-light text-mg-muted">¿Dudas con tu reserva? Escribinos por WhatsApp.</span>
+      <a href={MAPS_URL} target="_blank" rel="noreferrer" className="text-xs font-light underline-offset-2 hover:underline">
+        {event?.address || 'Galia Café Luján'}
+      </a>
+      <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="text-[10px] font-light text-mg-muted underline-offset-2 hover:underline">
+        ¿Dudas con tu reserva? Escribinos por WhatsApp.
+      </a>
     </footer>
   )
 }
@@ -91,29 +98,35 @@ function Facts({ event }) {
   const labels = event.availability.slots.map((s) => s.label)
   return (
     <section className="grid grid-cols-3 gap-2 bg-mg-sand px-5 py-6">
-      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIO', `${labels[0]} a ${DINNER_END}`], ['DÓNDE', 'Galia, Luján']].map(([k, v]) => (
+      {[['CUÁNDO', shortDate(event.event_date)], ['HORARIO', `${labels[0]} a ${DINNER_END}`]].map(([k, v]) => (
         <div key={k} className="flex flex-col gap-0.5">
           <span className="text-[10px] tracking-[0.4px]">{k}</span>
           <span className="font-display text-xl">{v}</span>
         </div>
       ))}
+      <div className="flex flex-col gap-0.5">
+        <span className="text-[10px] tracking-[0.4px]">DÓNDE</span>
+        <a href={MAPS_URL} target="_blank" rel="noreferrer" className="font-display text-xl underline-offset-2 hover:underline">Galia, Luján</a>
+      </div>
     </section>
   )
 }
 
 function MenuSteps({ event }) {
-  const names = (course) => event.options[course].map((o) => o.name).join(' • ')
+  const hasOptions = (course) => event.options[course]?.length > 0
   const steps = [
-    ['ENTRADA', names('entrada'), true],
-    ['PLATO PRINCIPAL', names('principal'), true],
+    ...(hasOptions('cortesia') ? [['CORTESÍA', event.options.cortesia.map((o) => o.name).join(' · '), false]] : []),
+    ['ENTRADA', null, true],
+    ['PLATO PRINCIPAL', null, true],
     ['BEBIDA', event.drink_description || 'Incluida', false],
-    ['POSTRE', 'Se elige en la cena', false],
+    ['POSTRE', hasOptions('postre') ? null : 'Se elige en la cena', hasOptions('postre')],
     ['CAFÉ', 'Para cerrar la noche', false],
+    ['MARIDAJE', `+${money(event.pairing_price)} opcional por persona`, false],
   ]
   return (
     <section className="flex flex-col gap-4 px-5 pb-8 pt-10">
       <h2 className="font-display text-4xl leading-tight">El menú</h2>
-      <p className="text-[13px] font-light leading-[19px] text-mg-muted">Cada comensal elige su entrada y su plato principal al reservar. El postre se elige esa noche.</p>
+      <p className="text-[13px] font-light leading-[19px] text-mg-muted">Cada comensal elige su entrada y su plato principal al reservar.</p>
       <ol className="border-t-2 border-dotted border-mg-terracotta">
         {steps.map(([title, detail, choice], index) => (
           <li key={title} className="flex gap-3.5 border-b-2 border-dotted border-mg-terracotta py-3.5">
@@ -122,13 +135,15 @@ function MenuSteps({ event }) {
               <span className="text-sm tracking-[0.2px]">{title}
                 {choice && <span className="ml-1.5 rounded-full bg-mg-plum px-2 py-0.5 text-[10px] text-mg-cream">A ELECCIÓN</span>}
               </span>
-              <span className="text-xs font-light text-mg-muted">{detail}</span>
+              {detail && <span className="text-xs font-light text-mg-muted">{detail}</span>}
             </div>
           </li>
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <Pill>AGUA LIBRE</Pill><Pill>OPCIÓN SIN TACC</Pill><Pill>OPCIÓN VEGETARIANA</Pill>
+        <Pill>AGUA LIBRE</Pill>
+        {event.options.sin_tacc.length > 0 && <Pill>OPCIÓN SIN TACC</Pill>}
+        {event.options.vegetariano.length > 0 && <Pill>OPCIÓN VEGETARIANA</Pill>}
       </div>
     </section>
   )
@@ -207,12 +222,27 @@ function GuestCard({ index, guest, event, errors, onChange }) {
     <div className="flex flex-col gap-4 rounded-3xl bg-white p-5">
       <span className="font-display text-[22px]">Comensal {index + 1}</span>
       {kidsMenu && <Toggle label="Es menú infantil" hint={money(event.kids_menu_price)} checked={guest.is_child} onChange={setChild} />}
-      {guest.is_child ? (
+      {guest.is_child ? (<>
+        {event.options.infantil_entrada.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] tracking-[0.4px]">ENTRADA</span>
+            <Choice label={`Entrada del menú infantil del comensal ${index + 1}`} options={event.options.infantil_entrada} value={guest.starter_option_id} onPick={set('starter_option_id')} />
+            {errors[`guests.${index}.starter`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.starter`]}</span>}
+          </div>
+        )}
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] tracking-[0.4px]">MENÚ INFANTIL</span>
-          <Choice label={`Menú infantil del comensal ${index + 1}`} options={event.options.infantil} value={guest.main_option_id} onPick={set('main_option_id')} />
+          <span className="text-[11px] tracking-[0.4px]">PLATO PRINCIPAL</span>
+          <Choice label={`Plato principal del menú infantil del comensal ${index + 1}`} options={event.options.infantil} value={guest.main_option_id} onPick={set('main_option_id')} />
           {errors[`guests.${index}.main`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.main`]}</span>}
         </div>
+        {event.options.infantil_postre.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] tracking-[0.4px]">POSTRE</span>
+            <Choice label={`Postre del menú infantil del comensal ${index + 1}`} options={event.options.infantil_postre} value={guest.dessert_option_id} onPick={set('dessert_option_id')} />
+            {errors[`guests.${index}.dessert`] && <span className="text-xs font-medium text-red-700">{errors[`guests.${index}.dessert`]}</span>}
+          </div>
+        )}
+      </>
       ) : (<>
       <div className="flex flex-col gap-2">
         <span className="text-[11px] tracking-[0.4px]">ENTRADA</span>
@@ -446,7 +476,7 @@ function Confirmed({ reservation, event }) {
           <Dotted />
           <div className="flex items-baseline justify-between"><span className="text-sm">Saldo en la cena</span><span className="font-display text-3xl">{money(reservation.balance)}</span></div>
         </div>
-        <p className="text-center text-xs font-light text-mg-muted">Si necesitás cambiar algo, escribinos por WhatsApp con tu código.</p>
+        <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="text-center text-xs font-light text-mg-muted underline-offset-2 hover:underline">Si necesitás cambiar algo, escribinos por WhatsApp con tu código.</a>
       </section>
     </div>
   )
@@ -458,7 +488,7 @@ function NoSeat({ reservation }) {
       <Logos size="lg" />
       <h2 className="font-display text-[40px] leading-tight">Recibimos tu pago, pero el horario se llenó</h2>
       <p className="text-sm font-light leading-[21px]">
-        El pago llegó cuando ya no quedaban lugares en ese horario. Te vamos a escribir por WhatsApp para ofrecerte otro horario o devolverte la seña.
+        El pago llegó cuando ya no quedaban lugares en ese horario. Te vamos a escribir por <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">WhatsApp</a> para ofrecerte otro horario o devolverte la seña.
       </p>
       <div className="flex flex-col items-center gap-1 rounded-3xl bg-white px-6 py-3.5">
         <span className="text-[10px] tracking-[0.4px]">CÓDIGO DE RESERVA</span>
