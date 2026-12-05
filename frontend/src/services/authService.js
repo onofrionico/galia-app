@@ -4,7 +4,7 @@ const TOKEN_KEY = 'auth_token'
 
 export const authService = {
   async login(email, password) {
-    const response = await api.post('/auth/login', { email, password })
+    const response = await api.post('/auth/login', { email: email.trim(), password })
     const { token, user } = response.data
     
     if (token) {
@@ -43,6 +43,14 @@ export const authService = {
       delete api.defaults.headers.common['Authorization']
       return null
     }
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    const response = await api.post('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    })
+    return response.data
   },
 
   getToken() {

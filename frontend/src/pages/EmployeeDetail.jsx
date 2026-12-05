@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import employeeService from '../services/employeeService'
-import { ArrowLeft, Edit, UserX, Mail, Phone, MapPin, Calendar, Briefcase, AlertCircle, User, Clock } from 'lucide-react'
+import { ArrowLeft, Edit, UserX, Mail, Phone, MapPin, Calendar, Briefcase, AlertCircle, User, Clock, KeyRound } from 'lucide-react'
 import SocialSecurityUpload from '../components/SocialSecurityUpload'
+import ResetPasswordModal from '../components/ResetPasswordModal'
 import { useAuth } from '../context/AuthContext'
 
 const EmployeeDetail = () => {
@@ -13,6 +14,7 @@ const EmployeeDetail = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showDeactivateModal, setShowDeactivateModal] = useState(false)
+  const [showResetPassword, setShowResetPassword] = useState(false)
 
   useEffect(() => {
     loadEmployee()
@@ -115,6 +117,15 @@ const EmployeeDetail = () => {
             <Edit size={16} />
             <span className="hidden sm:inline">Editar</span>
           </button>
+          {user?.role === 'admin' && (
+            <button
+              onClick={() => setShowResetPassword(true)}
+              className="flex items-center justify-center gap-2 px-3 md:px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm md:text-base"
+            >
+              <KeyRound size={16} />
+              <span className="hidden sm:inline">Resetear contraseña</span>
+            </button>
+          )}
           {employee.status !== 'inactivo' && (
             <button
               onClick={() => setShowDeactivateModal(true)}
@@ -302,6 +313,10 @@ const EmployeeDetail = () => {
           )}
         </div>
       </div>
+
+      {showResetPassword && (
+        <ResetPasswordModal employee={employee} onClose={() => setShowResetPassword(false)} />
+      )}
 
       {showDeactivateModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">

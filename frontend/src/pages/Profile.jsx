@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import employeeService from '../services/employeeService'
+import ChangePasswordCard from '../components/ChangePasswordCard'
 import { validateCUIL, validateAge, validateEmail, validatePhone, formatCUIL } from '../utils/validators'
 import { User, Save, AlertCircle, CheckCircle } from 'lucide-react'
 
@@ -128,8 +129,11 @@ const Profile = () => {
 
   if (!employeeData) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">No se encontró información del empleado</div>
+      <div className="space-y-4 md:space-y-6">
+        <div className="flex items-center justify-center h-32">
+          <div className="text-gray-500">No se encontró información del empleado</div>
+        </div>
+        <ChangePasswordCard />
       </div>
     )
   }
@@ -328,6 +332,8 @@ const Profile = () => {
           </button>
         </div>
       </form>
+
+      <ChangePasswordCard />
     </div>
   )
 }

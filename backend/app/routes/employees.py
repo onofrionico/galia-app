@@ -6,10 +6,15 @@ from app.models.user import User
 from app.models.job_position import JobPosition
 from app.models.employee_job_history import EmployeeJobHistory
 from app.models.shift import Shift
-from app.utils.decorators import module_required, authenticated_only
+from app.utils.decorators import module_required, authenticated_only, admin_required
 from app.utils.jwt_utils import token_required
 
 bp = Blueprint('employees', __name__, url_prefix='/api/v1/employees')
+
+
+def _normalize_email(value):
+    # El login no distingue mayúsculas ni espacios: el email se guarda igual para que no haya duplicados.
+    return str(value or '').strip().lower()
 
 @bp.route('', methods=['GET'])
 @token_required
@@ -106,6 +111,7 @@ def create_employee(current_user):
             if field not in data:
                 return jsonify({'error': f'Campo requerido: {field}'}), 400
         
+        data['email'] = _normalize_email(data['email'])
         if User.query.filter_by(email=data['email']).first():
             return jsonify({'error': 'El email ya está registrado'}), 400
         
@@ -220,6 +226,10 @@ def update_my_profile(current_user):
             print(f"[UPDATE PROFILE ERROR] Campo no autorizado: {key}")
             return jsonify({'error': f'No autorizado para modificar el campo: {key}'}), 403
     
+    if 'email' in data:
+        data['email'] = _normalize_email(data['email'])
+        if not data['email']:
+            return jsonify({'error': 'El email es requerido'}), 400
     if 'email' in data and data['email'] != employee.user.email:
         if User.query.filter_by(email=data['email']).first():
             print(f"[UPDATE PROFILE ERROR] Email ya registrado: {data['email']}")
@@ -292,6 +302,10 @@ def update_employee(current_user, employee_id):
             if key not in allowed_fields:
                 return jsonify({'error': f'No autorizado para modificar el campo: {key}'}), 403
     
+    if 'email' in data:
+        data['email'] = _normalize_email(data['email'])
+        if not data['email']:
+            return jsonify({'error': 'El email es requerido'}), 400
     if 'email' in data and data['email'] != employee.user.email:
         if User.query.filter_by(email=data['email']).first():
             return jsonify({'error': 'El email ya está registrado'}), 400
@@ -404,6 +418,22 @@ def deactivate_employee(current_user, employee_id):
         'message': 'Empleado desactivado exitosamente',
         'employee': employee.to_dict()
     }), 200
+
+@bp.route('/<int:employee_id>/reset-password', methods=['POST'])
+@token_required
+@admin_required
+def reset_employee_password(current_user, employee_id):
+    """El admin le asigna una contraseña nueva a un empleado que no puede ingresar."""
+    employee = Employee.query.get_or_404(employee_id)
+    new_password = (request.get_json() or {}).get('new_password') or ''
+    if len(new_password) < 6:
+        return jsonify({'error': 'La contraseña debe tener al menos 6 caracteres'}), 400
+
+    employee.user.set_password(new_password)
+    employee.updated_by_id = current_user.id
+    employee.updated_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({'message': 'Contraseña actualizada', 'email': employee.user.email}), 200
 
 @bp.route('/<int:employee_id>/change-status', methods=['PATCH'])
 @token_required

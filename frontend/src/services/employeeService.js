@@ -41,6 +41,11 @@ const employeeService = {
     return response.data
   },
 
+  async resetPassword(id, newPassword) {
+    const response = await api.post(`/employees/${id}/reset-password`, { new_password: newPassword })
+    return response.data
+  },
+
   async getMyProfile() {
     const response = await api.get('/employees/me')
     return response.data
