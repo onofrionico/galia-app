@@ -1,7 +1,8 @@
-"""Rate limit por IP para endpoints públicos, en memoria y sin dependencias.
+"""Rate limit por IP, en memoria y sin dependencias.
 
 Es por proceso (cada worker de gunicorn cuenta aparte): alcanza para frenar un abuso casual que sature
-los workers que también sirven el POS. Para algo más estricto, ponerlo en Cloudflare/Render.
+los workers que también sirven el POS, o un ataque de fuerza bruta al login. Para algo más estricto,
+ponerlo en Cloudflare/Render.
 """
 import threading
 import time
@@ -21,7 +22,7 @@ def client_ip():
     return (forwarded.split(',')[0].strip() or request.remote_addr or 'unknown')
 
 
-def _enabled():
+def enabled():
     flag = current_app.config.get('RATE_LIMIT_ENABLED')
     return (not current_app.config.get('TESTING')) if flag is None else bool(flag)
 
@@ -31,6 +32,40 @@ def reset():
         _hits.clear()
 
 
+def _window(scope, per_seconds, now):
+    """Cola de hits vigentes de (scope, IP). Llamar con _lock tomado."""
+    if len(_hits) > _MAX_KEYS:
+        for k in [k for k, q in _hits.items() if not q or now - q[-1] > per_seconds]:
+            del _hits[k]
+    q = _hits.setdefault((scope, client_ip()), deque())
+    while q and now - q[0] > per_seconds:
+        q.popleft()
+    return q
+
+
+def retry_after(scope, limit, per_seconds):
+    """Segundos a esperar si la IP ya llegó a `limit` hits en la ventana; None si todavía puede."""
+    now = time.monotonic()
+    with _lock:
+        q = _window(scope, per_seconds, now)
+        if len(q) >= limit:
+            return max(1, int(per_seconds - (now - q[0])))
+    return None
+
+
+def register_hit(scope, per_seconds):
+    now = time.monotonic()
+    with _lock:
+        _window(scope, per_seconds, now).append(now)
+
+
+def too_many_requests(retry, message='Demasiados pedidos, probá de nuevo en un momento'):
+    resp = jsonify({'error': message})
+    resp.status_code = 429
+    resp.headers['Retry-After'] = str(retry)
+    return resp
+
+
 def rate_limit(limit, per_seconds=60, scope=None):
     """Máximo `limit` pedidos cada `per_seconds` por IP (y por `scope`, por defecto el endpoint)."""
     def decorator(f):
@@ -38,23 +73,13 @@ def rate_limit(limit, per_seconds=60, scope=None):
 
         @wraps(f)
         def wrapper(*args, **kwargs):
-            if not _enabled():
+            if not enabled():
                 return f(*args, **kwargs)
             now = time.monotonic()
-            key = (name, client_ip())
             with _lock:
-                if len(_hits) > _MAX_KEYS:
-                    for k in [k for k, q in _hits.items() if not q or now - q[-1] > per_seconds]:
-                        del _hits[k]
-                q = _hits.setdefault(key, deque())
-                while q and now - q[0] > per_seconds:
-                    q.popleft()
+                q = _window(name, per_seconds, now)
                 if len(q) >= limit:
-                    retry = max(1, int(per_seconds - (now - q[0])))
-                    resp = jsonify({'error': 'Demasiados pedidos, probá de nuevo en un momento'})
-                    resp.status_code = 429
-                    resp.headers['Retry-After'] = str(retry)
-                    return resp
+                    return too_many_requests(max(1, int(per_seconds - (now - q[0]))))
                 q.append(now)
             return f(*args, **kwargs)
         return wrapper
