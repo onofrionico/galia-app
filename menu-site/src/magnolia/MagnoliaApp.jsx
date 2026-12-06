@@ -86,7 +86,7 @@ function Dotted() {
   return <div className="border-t-2 border-dotted border-mg-terracotta" />
 }
 
-function Hero({ event, free }) {
+function Hero({ event }) {
   return (
     <section className="relative overflow-hidden bg-mg-night px-6 pb-14 pt-44 text-mg-cream">
       <img src="/magnolia/magnolia-rama-crema.png" alt="" aria-hidden="true" className="absolute -right-12 -top-4 w-[22rem] rotate-[4deg] opacity-90" />
@@ -100,7 +100,7 @@ function Hero({ event, free }) {
           {event.description || 'Galia y Magnolia Cocina se juntan una noche. Un menú completo para disfrutar, con maridaje opcional.'}
         </p>
         <a href="#reservar" className="flex min-h-[52px] items-center justify-center rounded-full bg-mg-mustard text-base font-medium text-mg-night">Reservá tu lugar</a>
-        <span className="text-center text-xs font-light">Cupos limitados · quedan {free} lugares</span>
+        <span className="text-center text-xs font-light">Cupos limitados</span>
       </div>
     </section>
   )
@@ -329,7 +329,7 @@ function ReservationForm({ event, onConflict }) {
                 className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] ${
                   full ? 'border-dashed border-mg-sand2 text-mg-muted' : on ? 'border-mg-plum bg-mg-plum text-mg-cream' : 'border-mg-sand2 bg-white'}`}>
                 <span className={`font-display text-[22px] ${full ? 'line-through' : ''}`}>{slot.label}</span>
-                <span className="text-[11px]">{full ? 'Completo' : `Quedan ${slot.free} lugares`}</span>
+                <span className="text-[11px]">{full ? 'Completo' : 'Pocos cupos disponibles'}</span>
               </button>
             )
           })}
@@ -589,7 +589,7 @@ export default function MagnoliaApp() {
   if (event.availability.total_free === 0) return <Shell event={event}><SoldOut event={event} /></Shell>
   return (
     <Shell event={event}>
-      <Hero event={event} free={event.availability.total_free} />
+      <Hero event={event} />
       <Facts event={event} />
       <MenuSteps event={event} />
       <Prices event={event} />
