@@ -137,7 +137,7 @@ function MenuSteps({ event }) {
   return (
     <section className="flex flex-col gap-4 px-5 pb-8 pt-10">
       <h2 className="font-display text-4xl leading-tight">El menú</h2>
-      <p className="text-[13px] font-light leading-[19px] text-mg-muted">Cada comensal elige su entrada y su plato principal al reservar.</p>
+      <p className="text-[13px] font-light leading-[19px] text-mg-muted">Cada comensal elige su entrada{hasOptions('postre') ? ', su plato principal y su postre' : ' y su plato principal'} al reservar.</p>
       <ol className="border-t-2 border-dotted border-mg-terracotta">
         {steps.map(([title, detail, choice], index) => (
           <li key={title} className="flex gap-3.5 border-b-2 border-dotted border-mg-terracotta py-3.5">

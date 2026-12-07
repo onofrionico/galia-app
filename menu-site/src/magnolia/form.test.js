@@ -94,3 +94,17 @@ describe('menú infantil y sin TACC', () => {
     expect(body.guests[1]).toMatchObject({ starter_option_id: 41, main_option_id: 40, dessert_option_id: 42, gluten_free: true })
   })
 })
+
+describe('postre del menú común', () => {
+  const withDessert = { ...event, options: { entrada: [{ id: 10 }], principal: [{ id: 20 }], postre: [{ id: 50 }, { id: 51 }] } }
+  it('pide el postre cuando hay postres cargados', () => {
+    expect(guestCourses(withDessert, emptyGuest())).toEqual({ starter: 'entrada', main: 'principal', dessert: 'postre' })
+    const g = { ...emptyGuest(), starter_option_id: 10, main_option_id: 20 }
+    expect(validate({ ...state, guests: [g] }, withDessert)).toHaveProperty(['guests.0.dessert'])
+    expect(validate({ ...state, guests: [{ ...g, dessert_option_id: 51 }] }, withDessert)).toEqual({})
+    expect(toPayload({ ...state, guests: [{ ...g, dessert_option_id: 51 }] }, 'req-4', withDessert).guests[0].dessert_option_id).toBe(51)
+  })
+  it('sin postres cargados no lo pide', () => {
+    expect(guestCourses({ ...event, options: { entrada: [], principal: [] } }, emptyGuest()).dessert).toBeNull()
+  })
+})
