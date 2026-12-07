@@ -27,7 +27,7 @@
       {{ guest.starter }} · {{ guest.main }}{% if guest.extras %}<br><span style="font-size:12px;">{{ guest.extras }}</span>{% endif %}
     </div>
     {% endfor %}
-    <div style="font-size:12px;">Incluye {{ includes | join(', ') }}. El postre se elige en la cena.</div>
+    <div style="font-size:12px;">Incluye {{ includes | join(', ') }}.{% if dessert_at_dinner %} El postre se elige en la cena.{% endif %}</div>
   </td></tr>
   <tr><td style="background:#673b4c;color:#edece4;border-radius:0 0 24px 24px;padding:20px 24px;font-size:14px;">
     <table role="presentation" width="100%" style="color:#edece4;font-size:14px;">

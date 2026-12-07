@@ -13,7 +13,7 @@ KIDS_COURSES = ('infantil_entrada', 'infantil', 'infantil_postre')  # menú infa
 # Menú sin TACC: al marcarlo, el comensal elige entre estas opciones en lugar de las comunes (cada paso
 # solo si hay opciones cargadas; sin entradas/principales sin TACC se usan las comunes).
 GLUTEN_FREE_COURSES = ('sin_tacc_entrada', 'sin_tacc', 'sin_tacc_postre')
-EXTRA_COURSES = ('cortesia', 'vegetariano', 'postre')  # informativos: se muestran en la landing
+EXTRA_COURSES = ('cortesia', 'vegetariano', 'postre')  # cortesía y vegetariano informativos; postre a elegir si hay
 OPTION_COURSES = COURSES + KIDS_COURSES + GLUTEN_FREE_COURSES + EXTRA_COURSES
 
 

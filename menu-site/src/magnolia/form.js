@@ -11,6 +11,7 @@ export function resizeGuests(guests, count) {
 
 // Qué opciones elige cada comensal en cada paso. Niño: menú infantil (entrada y postre solo si hay cargados).
 // Sin TACC: las opciones sin TACC de cada paso si hay; si no, las comunes (y postre solo si hay sin TACC).
+// Menú común: entrada, principal y postre (si hay postres cargados).
 export function guestCourses(event, guest) {
   const has = (course) => (event.options?.[course]?.length ?? 0) > 0
   if (guest.is_child) {
@@ -21,7 +22,7 @@ export function guestCourses(event, guest) {
     return { starter: has('sin_tacc_entrada') ? 'sin_tacc_entrada' : 'entrada',
       main: has('sin_tacc') ? 'sin_tacc' : 'principal', dessert: has('sin_tacc_postre') ? 'sin_tacc_postre' : null }
   }
-  return { starter: 'entrada', main: 'principal', dessert: null }
+  return { starter: 'entrada', main: 'principal', dessert: has('postre') ? 'postre' : null }
 }
 
 export const slotFree = (event, slotId) => event.availability.slots.find((s) => s.id === slotId)?.free ?? 0

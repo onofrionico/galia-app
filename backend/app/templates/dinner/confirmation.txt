@@ -10,8 +10,8 @@ Comensales: {{ reservation.guests_count }}
 {% for guest in guests %}Comensal {{ guest.position }}: {{ guest.starter }} · {{ guest.main }}{% if guest.extras %} ({{ guest.extras }}){% endif %}
 {% endfor %}
 Incluye: {{ includes | join(', ') }}.
-El postre se elige en la cena.
-
+{% if dessert_at_dinner %}El postre se elige en la cena.
+{% endif %}
 Total: {{ total }}
 Seña pagada: {{ deposit }}
 Saldo a pagar en la cena: {{ balance }}

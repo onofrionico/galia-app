@@ -27,7 +27,8 @@ def _context(reservation):
     event = reservation.event
     return {'event': event, 'reservation': reservation, 'first_name': reservation.name.split()[0],
             'date': long_date(event.event_date), 'slot': reservation.slot.label, 'guests': _guest_lines(reservation),
-            'includes': event.includes or [], 'total': money(reservation.total),
+            'includes': event.includes or [], 'dessert_at_dinner': any(g.dessert is None for g in reservation.guests),
+            'total': money(reservation.total),
             'deposit': money(reservation.paid_amount or reservation.deposit),
             'balance': money(reservation.total - reservation.deposit),
             'address': event.address or 'Galia Café, Luján'}

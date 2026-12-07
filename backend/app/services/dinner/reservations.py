@@ -71,6 +71,12 @@ def _gluten_free_courses(event):
             'sin_tacc_postre' if 'sin_tacc_postre' in active else None)
 
 
+def _regular_courses(event):
+    """(entrada, principal, postre) del menú común: postre a elegir solo si hay opciones de postre activas."""
+    has_dessert = any(o.is_active and o.course == 'postre' for o in event.options)
+    return ('entrada', 'principal', 'postre' if has_dessert else None)
+
+
 def is_open(event, now=None):
     now = now or datetime.utcnow()
     closed_by_date = event.reservations_close_at is not None and now >= event.reservations_close_at
@@ -115,7 +121,7 @@ def _guests(event, raw):
         else:
             gluten_free = _bool(item.get('gluten_free'))
             starter_course, main_course, dessert_course = (_gluten_free_courses(event) if gluten_free
-                                                           else ('entrada', 'principal', None))
+                                                           else _regular_courses(event))
             suffix = ' sin TACC' if gluten_free else ''
             starter = options.get(item.get('starter_option_id'))
             if starter is None or starter.course != starter_course:

@@ -120,6 +120,9 @@ export default function MenuTab({ event }) {
           {course === 'sin_tacc_entrada' && (
             <p className="mt-1 text-xs text-gray-500">Al marcar "Menú sin TACC" en la reserva, el comensal elige entre estas opciones. Si un paso no tiene opciones sin TACC, se usan las comunes (y sin postre a elegir).</p>
           )}
+          {course === 'postre' && (
+            <p className="mt-1 text-xs text-gray-500">Si hay postres cargados, cada comensal elige el suyo al reservar. Si no, se elige en la cena.</p>
+          )}
           {course === 'infantil' && <div className="mt-3 border-t pt-3"><KidsMenuPrice event={event} /></div>}
         </div>
       ))}
