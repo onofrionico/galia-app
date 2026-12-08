@@ -101,6 +101,20 @@ def jobs_for_batch(sale, items, user):
     return jobs
 
 
+def jobs_for_note(sale, items, user):
+    """Una comanda de nota por estación para ítems ya confirmados a los que se les agregó una nota."""
+    jobs = _station_jobs('note', sale, items, user,
+                         lambda station, group: documents.note_document(sale, station, group))
+    unstationned = _items_without_station(items)
+    if unstationned:
+        printer = kitchen_printer()
+        if printer is not None:
+            jobs.append(add_job('note', printer, user,
+                                documents.note_document(sale, _KitchenStation(), unstationned),
+                                sale, station_id=None, batch=unstationned[0].batch))
+    return jobs
+
+
 def jobs_for_void(sale, items, user, reason):
     """Una comanda de anulación por estación con los ítems confirmados que se anularon."""
     jobs = _station_jobs('void', sale, items, user,
@@ -152,7 +166,7 @@ def _load_job(job_id, lock=True):
 
 def reprint(user, job_id):
     original = _load_job(job_id, lock=False)
-    if original.kind in ('order', 'void'):
+    if original.kind in ('order', 'void', 'note'):
         printer = station_printer(original.station_id)
         if printer is None:
             raise PosError('La estación no tiene una impresora activa')

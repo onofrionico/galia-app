@@ -8,19 +8,13 @@ import { groupHint, linePreview, selectionError, toggleOption } from '../utils/m
 export default function ProductDetailStep({ product, busy, onBack, onAdd }) {
   const [variantId, setVariantId] = useState(product.variants[0].id)
   const [selected, setSelected] = useState([])
-  const [note, setNote] = useState('')
   const [quantity, setQuantity] = useState(1)
   const variant = product.variants.find((v) => v.id === variantId)
   const groups = product.modifier_groups
   const error = selectionError(groups, selected)
 
-  const submit = () => onAdd({ variantId, quantity, optionIds: selected, note: note.trim() || null })
-  const onNoteKey = (event) => {
-    if (event.key === 'Enter' && !busy && !error) {
-      event.preventDefault()
-      submit()
-    }
-  }
+  // La nota no se carga acá: se agrega después, tocando el ítem en el detalle de la venta.
+  const submit = () => onAdd({ variantId, quantity, optionIds: selected })
 
   return (
     <div className="space-y-5">
@@ -57,12 +51,6 @@ export default function ProductDetailStep({ product, busy, onBack, onAdd }) {
           </div>
         </fieldset>
       ))}
-
-      <label className="block">
-        <span className="text-sm font-medium text-gray-700">Nota</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={onNoteKey} enterKeyHint="done" maxLength={255} placeholder="Ej.: bien caliente"
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-galia-plum focus:outline-none" />
-      </label>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">

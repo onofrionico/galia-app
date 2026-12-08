@@ -10,6 +10,7 @@ import AddProductsModal from '../modals/AddProductsModal'
 import CancelReasonModal from '../modals/CancelReasonModal'
 import DinnerDepositModal from '../modals/DinnerDepositModal'
 import DiscountModal from '../modals/DiscountModal'
+import ItemNoteModal from '../modals/ItemNoteModal'
 import PaymentModal from '../modals/PaymentModal'
 import SplitModal from '../modals/SplitModal'
 import VoucherRemoveModal from '../modals/VoucherRemoveModal'
@@ -128,6 +129,7 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
     remove: (item) => run(sale.id, () => posApi.deleteItem(sale.id, item.id)),
     discount: (item) => setModal({ type: 'discount', item }),
     cancel: (item) => setModal({ type: 'cancel-item', item }),
+    note: (item) => setModal({ type: 'note', item }),
     removeDiscount: (discount) => (discount.voucher_id
       ? setModal({ type: 'remove-voucher', discount })
       : run(sale.id, () => posApi.cancelDiscount(discount.id))),
@@ -196,6 +198,16 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
         <VoucherRemoveModal discount={modal.discount} busy={busy} onClose={closeModal}
           onConfirm={async (reason) => {
             if (await run(sale.id, () => posApi.cancelDiscount(modal.discount.id, reason))) closeModal()
+          }} />
+      )}
+      {modal?.type === 'note' && (
+        <ItemNoteModal item={modal.item} busy={busy} onClose={closeModal}
+          onSave={async (note) => {
+            if (note === (modal.item.note ?? null)) return closeModal()
+            const saved = await run(sale.id, () => posApi.setItemNote(sale.id, modal.item.id, note))
+            if (!saved) return
+            closeModal()
+            if (note && modal.item.status === 'confirmed') toast.success('Nota enviada a la comanda')
           }} />
       )}
       {modal?.type === 'cancel-item' && (

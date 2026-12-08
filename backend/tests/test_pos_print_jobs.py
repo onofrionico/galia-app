@@ -3,6 +3,7 @@ import pytest
 from app.extensions import db
 from app.models.pos import PrintJob, Printer
 from app.services.pos import payment_service, sale_service
+from app.services.pos.errors import PosError
 from pos_helpers import auth_headers, make_catalog, make_floor, make_user, pos_app  # noqa: F401
 from print_helpers import make_kitchen_product, make_printer, make_station
 
@@ -116,3 +117,49 @@ def test_cancelling_items_and_sales_prints_voids(ctx):
     assert 'Motivo: Error de carga' in voids[0].document['footer']
     sale_service.cancel_sale(user, sale.id, 'Se fueron')
     assert sorted(v.station_id for v in _jobs('void')[1:]) == sorted([cocina.id, barra.id])
+
+
+def test_note_on_confirmed_item_prints_note_to_its_station(ctx, pos_app):
+    user, cat, kitchen, t1, cocina, _barra = ctx
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale_service.add_item(user, sale.id, kitchen.variant.id)
+    sale = sale_service.confirm_batch(user, sale.id)
+    item = sale.items[0]
+    client = pos_app.test_client()
+    headers = auth_headers(client, make_user('mozo@test.com', modules=('Camarero',)))
+    response = client.put(f'/api/v1/pos/sales/{sale.id}/items/{item.id}/note', json={'note': ' sin sal '},
+                          headers=headers)
+    assert response.status_code == 200
+    assert response.get_json()['items'][0]['note'] == 'sin sal'
+    notes = _jobs('note')
+    assert [(j.station_id, j.batch, j.document['title']) for j in notes] == [(cocina.id, 1, 'NOTA · COCINA')]
+    assert notes[0].document['lines'][0]['details'] == ['Nota: sin sal']
+    # Repetir la misma nota no imprime de nuevo; borrarla tampoco imprime.
+    sale_service.set_item_note(user, sale.id, item.id, 'sin sal')
+    sale_service.set_item_note(user, sale.id, item.id, '')
+    assert len(_jobs('note')) == 1
+    assert item.note is None
+
+
+def test_note_on_pending_item_does_not_print_and_cancelled_is_rejected(ctx):
+    user, cat, _kitchen, t1, _cocina, _barra = ctx
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale = sale_service.add_item(user, sale.id, cat.unidad.id)
+    item = sale.items[0]
+    sale_service.set_item_note(user, sale.id, item.id, 'tibia')
+    assert item.note == 'tibia' and _jobs('note') == []
+    sale = sale_service.confirm_batch(user, sale.id)
+    assert _jobs()[0].document['lines'][0]['details'] == ['Nota: tibia']
+    sale_service.cancel_item(user, sale.id, item.id, 'Error de carga')
+    with pytest.raises(PosError, match='anulado'):
+        sale_service.set_item_note(user, sale.id, item.id, 'otra')
+
+
+def test_bill_and_receipt_do_not_show_notes(ctx):
+    from app.services.pos import print_documents
+    user, cat, _kitchen, t1, _cocina, _barra = ctx
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale_service.add_item(user, sale.id, cat.taza.id, modifier_option_ids=[cat.entera.id], note='bien caliente')
+    sale = sale_service.confirm_batch(user, sale.id)
+    assert print_documents.bill_document(sale)['lines'][0]['details'] == ['Entera']
+    assert print_documents.receipt_document(sale)['lines'][0]['details'] == ['Entera']

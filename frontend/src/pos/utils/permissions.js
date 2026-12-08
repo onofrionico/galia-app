@@ -66,5 +66,7 @@ export function itemActions(item, sale, perms) {
     remove: item.status === 'pending' && sale.status === 'open',
     discount: item.status === 'confirmed' && active,
     cancel: perms.cancel && item.status === 'confirmed' && active,
+    // La nota (para la comanda) se puede poner o cambiar aunque la tanda ya esté confirmada.
+    note: item.status !== 'cancelled' && active,
   }
 }

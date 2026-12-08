@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, X } from 'lucide-react'
 import { posApi } from '../api/posApi'
 import { useCatalog } from '../hooks/usePosQueries'
 import { useSaleMutation } from '../hooks/useSaleMutation'
@@ -7,7 +7,8 @@ import Chip from '../ui/Chip'
 import Modal from '../ui/Modal'
 import { useModalPresentation } from '../ui/ModalPresentation'
 import { btn } from '../ui/buttons'
-import { addedSummary, filterProducts, priceLabel } from '../utils/catalog'
+import { filterProducts, needsDetail, priceLabel } from '../utils/catalog'
+import { formatQuantity } from '../utils/money'
 import ProductDetailStep from './ProductDetailStep'
 
 export const saleTitle = (sale) => (sale.table ? sale.table.label : `Mostrador #${sale.number}`)
@@ -32,18 +33,38 @@ export default function AddProductsModal({ sale, onClose }) {
     if (!detail && autoFocus) inputRef.current?.focus()
   }, [detail, autoFocus])
 
-  const add = async (product, { variantId, quantity = 1, optionIds = [], note = null }) => {
+  const add = async (product, { variantId, quantity = 1, optionIds = [] }) => {
+    const before = new Set(sale.items.map((i) => i.id))
     const result = await run(sale.id, () => posApi.addItem(sale.id, {
-      product_variant_id: variantId, quantity, modifier_option_ids: optionIds, note,
+      product_variant_id: variantId, quantity, modifier_option_ids: optionIds,
     }))
     if (result) {
-      setAdded((list) => [...list, { name: product.name, quantity }])
+      const item = result.items.find((i) => !before.has(i.id))
+      if (item) setAdded((list) => [...list, { id: item.id, name: product.name, quantity: item.quantity }])
       setDetail(null)
     }
   }
 
-  // Siempre se abre el detalle, para poder poner nota y cantidad antes de agregar.
-  const choose = (product) => setDetail(product)
+  // Un toque agrega una unidad a la tanda. Solo se abre el detalle si hay variante o modificadores para elegir.
+  // La nota no se pide acá: se agrega después, tocando el ítem en el detalle de la venta.
+  const choose = (product) => {
+    if (needsDetail(product)) setDetail(product)
+    else add(product, { variantId: product.variants[0].id })
+  }
+
+  // Quitar algo tocado por error antes de confirmar la tanda.
+  const undo = async (entry) => {
+    if (await run(sale.id, () => posApi.deleteItem(sale.id, entry.id))) {
+      setAdded((list) => list.filter((e) => e.id !== entry.id))
+    }
+  }
+
+  // "Listo" confirma la tanda (manda la comanda) y cierra.
+  const pending = sale.items.filter((i) => i.status === 'pending').length
+  const done = async () => {
+    if (pending > 0 && !(await run(sale.id, () => posApi.confirm(sale.id)))) return
+    onClose()
+  }
 
   const onSearchKey = (event) => {
     if (event.key === 'Enter' && products[0] && !busy) {
@@ -90,8 +111,20 @@ export default function AddProductsModal({ sale, onClose }) {
 
   const footer = (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-gray-600">{addedSummary(added)}</span>
-      <button type="button" className={btn('primary')} onClick={onClose}>Listo</button>
+      <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="Agregados a la tanda">
+        {added.map((entry) => (
+          <li key={entry.id} className="flex items-center gap-1 rounded-full bg-galia-cream py-0.5 pl-2.5 pr-1 text-sm">
+            {formatQuantity(entry.quantity)} {entry.name}
+            <button type="button" aria-label={`Quitar ${entry.name}`} disabled={busy} onClick={() => undo(entry)}
+              className="rounded-full p-0.5 text-gray-600 hover:bg-gray-200 disabled:opacity-40">
+              <X size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={btn('primary', 'flex-shrink-0')} onClick={done} disabled={busy}>
+        {pending > 0 ? `Listo · confirmar (${pending})` : 'Listo'}
+      </button>
     </div>
   )
 
@@ -103,7 +136,7 @@ export default function AddProductsModal({ sale, onClose }) {
       ) : (
         <>
           <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onSearchKey}
-            placeholder="Buscar producto… (Enter abre el primero)" aria-label="Buscar producto"
+            placeholder="Buscar producto… (Enter agrega el primero)" aria-label="Buscar producto"
             className="w-full rounded-lg border border-gray-300 px-4 py-3 text-lg focus:border-galia-plum focus:outline-none" />
           {searching ? (
             <>

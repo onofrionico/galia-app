@@ -5,6 +5,7 @@ const LABELS = {
   item_added: 'Agregó',
   item_deleted: 'Borró un pendiente',
   item_cancelled: 'Anuló un ítem',
+  item_note: 'Cambió la nota',
   batch_confirmed: 'Confirmó una tanda',
   bill_requested: 'Pidió la cuenta',
   reopened: 'Reabrió',
@@ -32,6 +33,7 @@ export function eventDetail(event) {
   if (p.product) parts.push(p.quantity ? `${formatQuantity(p.quantity)} × ${p.product}` : p.product)
   if (p.method) parts.push(p.method)
   if (p.amount !== undefined && p.amount !== null) parts.push(formatMoney(p.amount))
+  if (p.note) parts.push(`Nota: ${p.note}`)
   if (p.reason) parts.push(`Motivo: ${p.reason}`)
   return parts.join(' · ')
 }

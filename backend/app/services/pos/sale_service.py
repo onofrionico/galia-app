@@ -172,6 +172,24 @@ def delete_item(user, sale_id, item_id):
     return sale
 
 
+def set_item_note(user, sale_id, item_id, note):
+    """Pone, cambia o borra la nota de un ítem. Si ya estaba confirmado, avisa a su estación."""
+    sale = load_sale(sale_id)
+    require_status(sale, ('open', 'billing'), 'Solo se cambian notas de una venta activa')
+    item = _find_item(sale, item_id)
+    if item.status == 'cancelled':
+        raise PosError('El ítem está anulado')
+    note = clean_str(note, 255)
+    if note == item.note:
+        return sale
+    item.note = note
+    audit.record(sale, user, 'item_note', item=item, product=item.product_name, note=note)
+    if item.status == 'confirmed' and note:
+        print_service.jobs_for_note(sale, [item], user)
+    db.session.commit()
+    return sale
+
+
 def confirm_pending(sale, user):
     """Confirma los ítems pendientes como una tanda nueva y descuenta su stock. No hace commit."""
     pending = [i for i in sale.items if i.status == 'pending']
