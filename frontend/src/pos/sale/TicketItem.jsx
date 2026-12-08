@@ -1,4 +1,4 @@
-import { Ban, Percent, Trash2, X } from 'lucide-react'
+import { Ban, MessageSquare, Percent, Trash2, X } from 'lucide-react'
 import { discountLabel, formatMoney, formatQuantity } from '../utils/money'
 import { itemActions } from '../utils/permissions'
 import { itemButtons } from '../utils/saleLayout'
@@ -14,11 +14,22 @@ export default function TicketItem({ item, sale, perms, discounts, handlers, bus
   return (
     <li className="py-1.5">
       <div className="flex w-full items-start justify-between gap-2 px-1 py-1">
-        <span className={`min-w-0 flex-1 ${cancelled ? 'text-gray-400 line-through' : ''}`}>
+        {/* Tocar el ítem abre la nota (para la comanda), aunque la tanda ya esté confirmada. */}
+        <button type="button" disabled={!actions.note || busy} onClick={() => handlers.note(item)}
+          title={actions.note ? (item.note ? 'Cambiar la nota' : 'Agregar una nota') : undefined}
+          className={`min-w-0 flex-1 rounded text-left enabled:hover:bg-gray-50 ${cancelled ? 'text-gray-400 line-through' : ''}`}>
           <span className="block break-words font-medium">{formatQuantity(item.quantity)} × {item.product_name}</span>
           <span className="block text-xs text-gray-500">{details}</span>
-          {item.note && <span className="block text-xs italic text-gray-600">“{item.note}”</span>}
-        </span>
+          {item.note ? (
+            <span className="flex items-center gap-1 text-xs italic text-gray-600">
+              <MessageSquare size={12} className="flex-shrink-0" /> “{item.note}”
+            </span>
+          ) : actions.note && (
+            <span className="flex items-center gap-1 text-xs text-gray-400">
+              <MessageSquare size={12} className="flex-shrink-0" /> Agregar nota
+            </span>
+          )}
+        </button>
         <span className="flex flex-shrink-0 items-center gap-1">
           <span className={`whitespace-nowrap ${cancelled ? 'text-gray-400 line-through' : 'font-medium'}`}>
             {formatMoney(item.line_total)}

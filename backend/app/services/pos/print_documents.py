@@ -70,8 +70,10 @@ def item_description(item):
     return f'{_text(item)} ({", ".join(modifiers)})' if modifiers else _text(item)
 
 
-def _line(item, amount=None, strike=False):
-    return {'qty': _qty(item.quantity), 'text': _text(item), 'amount': amount, 'details': _details(item),
+def _line(item, amount=None, strike=False, with_note=True):
+    """Renglón de un ítem. La nota es para cocina: va en comandas, no en precuenta ni ticket."""
+    details = _details(item) if with_note else [modifier.option_name for modifier in item.modifiers]
+    return {'qty': _qty(item.quantity), 'text': _text(item), 'amount': amount, 'details': details,
             'strike': strike}
 
 
@@ -90,6 +92,13 @@ def order_document(sale, station, batch, items):
                      [_line(item) for item in items], large_body=True)
 
 
+def note_document(sale, station, items):
+    """Aviso a la estación de una nota agregada a un ítem que ya se había mandado."""
+    return _document(_title(sale, f'NOTA · {station.name.upper()}'),
+                     _order_header(sale) + [f'Tanda {items[0].batch}', _when()],
+                     [_line(item) for item in items], large_body=True)
+
+
 def void_document(sale, station, items, reason):
     return _document(_title(sale, f'ANULACIÓN · {station.name.upper()}'), _order_header(sale) + [_when()],
                      [_line(item, strike=True) for item in items], footer=[f'Motivo: {reason}'], large_body=True)
@@ -104,7 +113,8 @@ def _sale_header(sale):
 
 
 def _sale_lines(sale):
-    return [_line(item, amount=_money(item.line_total)) for item in sale.items if item.status == 'confirmed']
+    return [_line(item, amount=_money(item.line_total), with_note=False)
+            for item in sale.items if item.status == 'confirmed']
 
 
 def _sale_totals(sale):

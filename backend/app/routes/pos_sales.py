@@ -114,6 +114,13 @@ def delete_item(current_user, sale_id, item_id):
     return _respond(lambda: sale_service.delete_item(current_user, sale_id, item_id))
 
 
+@bp.route('/sales/<int:sale_id>/items/<int:item_id>/note', methods=['PUT'])
+@token_required
+@module_required('POS', 'Camarero')
+def set_item_note(current_user, sale_id, item_id):
+    return _respond(lambda: sale_service.set_item_note(current_user, sale_id, item_id, _body().get('note')))
+
+
 @bp.route('/sales/<int:sale_id>/confirm', methods=['POST'])
 @token_required
 @module_required('POS', 'Camarero')
