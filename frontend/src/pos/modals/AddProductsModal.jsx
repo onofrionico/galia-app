@@ -42,6 +42,9 @@ export default function AddProductsModal({ sale, onClose }) {
       const item = result.items.find((i) => !before.has(i.id))
       if (item) setAdded((list) => [...list, { id: item.id, name: product.name, quantity: item.quantity }])
       setDetail(null)
+      // El buscador vuelve a cero para buscar el siguiente producto sin borrar a mano.
+      setQuery('')
+      if (autoFocus) inputRef.current?.focus()
     }
   }
 
@@ -59,12 +62,7 @@ export default function AddProductsModal({ sale, onClose }) {
     }
   }
 
-  // "Listo" confirma la tanda (manda la comanda) y cierra.
-  const pending = sale.items.filter((i) => i.status === 'pending').length
-  const done = async () => {
-    if (pending > 0 && !(await run(sale.id, () => posApi.confirm(sale.id)))) return
-    onClose()
-  }
+  // "Listo" solo cierra: la tanda queda pendiente en la venta, para agregar notas y confirmarla desde ahí.
 
   const onSearchKey = (event) => {
     if (event.key === 'Enter' && products[0] && !busy) {
@@ -122,9 +120,7 @@ export default function AddProductsModal({ sale, onClose }) {
           </li>
         ))}
       </ul>
-      <button type="button" className={btn('primary', 'flex-shrink-0')} onClick={done} disabled={busy}>
-        {pending > 0 ? `Listo · confirmar (${pending})` : 'Listo'}
-      </button>
+      <button type="button" className={btn('primary', 'flex-shrink-0')} onClick={onClose}>Listo</button>
     </div>
   )
 
