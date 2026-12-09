@@ -21,3 +21,12 @@ export function daySummary(sales) {
     total: Math.round(closed.reduce((sum, sale) => sum + Number(sale.total), 0) * 100) / 100,
   }
 }
+
+// Ventas en curso (abiertas o con cuenta pedida): todavía no se cobraron del todo.
+export function pendingSummary(sales) {
+  const pending = sales.filter((sale) => sale.status === 'open' || sale.status === 'billing')
+  return {
+    count: pending.length,
+    total: Math.round(pending.reduce((sum, sale) => sum + Number(sale.total), 0) * 100) / 100,
+  }
+}
