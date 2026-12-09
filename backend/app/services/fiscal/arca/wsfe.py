@@ -100,16 +100,19 @@ class WsfeClient:
 
     def _service(self):
         from zeep import Client
-        from zeep.transports import Transport
+        from app.services.fiscal.arca.transport import transport
         if self._client is None:
-            self._client = Client(URLS[self.environment], transport=Transport(timeout=10, operation_timeout=30))
+            self._client = Client(URLS[self.environment], transport=transport())
         return self._client.service
 
     def _call(self, name, **kwargs):
+        from zeep.exceptions import Fault
         from zeep.helpers import serialize_object
         try:
             response = getattr(self._service(), name)(**kwargs)
-        except Exception as exc:  # red, timeout, SOAP Fault
+        except Fault as fault:  # ARCA respondió con un error SOAP: no es falta de respuesta
+            raise ArcaRejected([{'code': 'wsfe', 'msg': str(fault.message or fault)}])
+        except Exception as exc:  # red, timeout, TLS
             raise ArcaUnavailable(str(exc))
         return serialize_object(response, dict) or {}
 
