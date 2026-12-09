@@ -127,6 +127,7 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
 
   const itemHandlers = {
     remove: (item) => run(sale.id, () => posApi.deleteItem(sale.id, item.id)),
+    quantity: (item, quantity) => run(sale.id, () => posApi.setItemQuantity(sale.id, item.id, quantity)),
     discount: (item) => setModal({ type: 'discount', item }),
     cancel: (item) => setModal({ type: 'cancel-item', item }),
     note: (item) => setModal({ type: 'note', item }),

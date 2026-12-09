@@ -102,3 +102,62 @@ def test_inactive_variant_is_rejected(pos_app):
     with pytest.raises(PosError) as exc:
         sale_service.add_item(cashier, sale.id, cat.unidad.id)
     assert exc.value.status == 400
+
+
+def test_same_product_without_note_groups_in_one_pending_line(pos_app):
+    cashier = make_user('caja@test.com', modules=('POS',))
+    cat = make_catalog()
+    sale = sale_service.open_sale(cashier, 'counter')
+    for _ in range(3):
+        sale = sale_service.add_item(cashier, sale.id, cat.unidad.id)
+    assert len(sale.items) == 1
+    item = sale.items[0]
+    assert item.quantity == Decimal('3') and item.line_total == item.unit_price * 3
+    assert sale.total == item.line_total
+
+
+def test_items_with_note_or_other_modifiers_stay_apart(pos_app):
+    cashier = make_user('caja@test.com', modules=('POS',))
+    cat = make_catalog()
+    sale = sale_service.open_sale(cashier, 'counter')
+    sale_service.add_item(cashier, sale.id, cat.taza.id, modifier_option_ids=[cat.almendras.id])
+    sale_service.add_item(cashier, sale.id, cat.taza.id, modifier_option_ids=[cat.almendras.id, cat.canela.id])
+    sale_service.add_item(cashier, sale.id, cat.taza.id, modifier_option_ids=[cat.almendras.id], note='tibio')
+    sale = sale_service.add_item(cashier, sale.id, cat.taza.id, modifier_option_ids=[cat.almendras.id])
+    assert sorted((len(i.modifiers), i.note or '', i.quantity) for i in sale.items) == [
+        (1, '', Decimal('2')), (1, 'tibio', Decimal('1')), (2, '', Decimal('1'))]
+
+
+def test_new_batch_does_not_group_with_confirmed_items(pos_app):
+    cashier = make_user('caja@test.com', modules=('POS',))
+    cat = make_catalog()
+    sale = sale_service.open_sale(cashier, 'counter')
+    sale_service.add_item(cashier, sale.id, cat.unidad.id)
+    sale_service.confirm_batch(cashier, sale.id)
+    sale = sale_service.add_item(cashier, sale.id, cat.unidad.id)
+    assert sorted(i.status for i in sale.items) == ['confirmed', 'pending']
+
+
+def test_set_quantity_of_pending_item(pos_app):
+    cashier = make_user('caja@test.com', modules=('POS',))
+    cat = make_catalog()
+    sale = sale_service.open_sale(cashier, 'counter')
+    sale = sale_service.add_item(cashier, sale.id, cat.unidad.id)
+    item = sale.items[0]
+    sale = sale_service.set_item_quantity(cashier, sale.id, item.id, 4)
+    assert item.quantity == Decimal('4') and sale.total == item.unit_price * 4
+    assert PosSaleEvent.query.filter_by(event_type='item_quantity').one().payload['quantity'] == '4.000'
+    sale_service.confirm_batch(cashier, sale.id)
+    with pytest.raises(PosError):
+        sale_service.set_item_quantity(cashier, sale.id, item.id, 2)
+
+
+def test_clearing_note_merges_back_into_twin(pos_app):
+    cashier = make_user('caja@test.com', modules=('POS',))
+    cat = make_catalog()
+    sale = sale_service.open_sale(cashier, 'counter')
+    sale_service.add_item(cashier, sale.id, cat.unidad.id, quantity=2)
+    sale = sale_service.add_item(cashier, sale.id, cat.unidad.id, note='calentita')
+    noted = next(i for i in sale.items if i.note)
+    sale = sale_service.set_item_note(cashier, sale.id, noted.id, '')
+    assert len(sale.items) == 1 and sale.items[0].quantity == Decimal('3')

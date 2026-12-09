@@ -106,10 +106,10 @@ describe('saleActions', () => {
 
 describe('itemActions', () => {
   it('pendiente: solo borrar', () => {
-    expect(itemActions({ status: 'pending' }, sale(), cashier)).toEqual({ remove: true, discount: false, cancel: false, note: true })
+    expect(itemActions({ status: 'pending' }, sale(), cashier)).toEqual({ remove: true, quantity: true, discount: false, cancel: false, note: true })
   })
   it('confirmado: descuento y anular con permiso', () => {
-    expect(itemActions({ status: 'confirmed' }, sale(), cashier)).toEqual({ remove: false, discount: true, cancel: true, note: true })
+    expect(itemActions({ status: 'confirmed' }, sale(), cashier)).toEqual({ remove: false, quantity: false, discount: true, cancel: true, note: true })
     expect(itemActions({ status: 'confirmed' }, sale(), waiter).cancel).toBe(false)
   })
   it('nota: en ítems vivos de una venta activa', () => {

@@ -47,11 +47,23 @@ def _effective_amounts(sale):
     return list(zip(items, amounts))
 
 
+def _grouped_lines(effective, describe):
+    """Un renglón por producto: el mismo (descripción y precio) pedido en varias tandas va junto,
+    con la cantidad y el importe sumados."""
+    groups = {}
+    for item, value in effective:
+        description = describe(item)
+        key = (description, getattr(item, 'unit_price', None), getattr(item, 'modifiers_total', None))
+        quantity, amount = groups.get(key, (ZERO, ZERO))
+        groups[key] = (quantity + Decimal(item.quantity), amount + value)
+    return [_line(quantity, key[0], amount) for key, (quantity, amount) in groups.items()]
+
+
 def build_lines(sale, amount, describe):
     """('items', renglones) si se factura el total de la venta; ('generic', [Consumo – Venta #N]) si es parcial."""
     amount = money(amount)
     if amount == money(sale.total) and any(i.status == 'confirmed' for i in sale.items):
-        return 'items', [_line(item.quantity, describe(item), value) for item, value in _effective_amounts(sale)]
+        return 'items', _grouped_lines(_effective_amounts(sale), describe)
     return 'generic', [_line(1, f'Consumo – Venta #{sale.number}', amount)]
 
 

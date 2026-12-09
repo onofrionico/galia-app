@@ -2,7 +2,7 @@ import pytest
 
 from app.extensions import db
 from app.models.pos import PrintJob, Printer
-from app.services.pos import payment_service, sale_service
+from app.services.pos import payment_service, print_documents, sale_service
 from app.services.pos.errors import PosError
 from pos_helpers import auth_headers, make_catalog, make_floor, make_user, pos_app  # noqa: F401
 from print_helpers import make_kitchen_product, make_printer, make_station
@@ -102,7 +102,7 @@ def test_cancelling_items_and_sales_prints_voids(ctx):
     sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
     sale_service.add_item(user, sale.id, kitchen.variant.id)
     sale_service.add_item(user, sale.id, cat.unidad.id)
-    sale_service.add_item(user, sale.id, cat.unidad.id)
+    sale_service.add_item(user, sale.id, cat.unidad.id, note='tibia')
     sale = sale_service.confirm_batch(user, sale.id)
     sale_service.add_item(user, sale.id, cat.unidad.id)
     pending = sale.items[-1]
@@ -163,3 +163,18 @@ def test_bill_and_receipt_do_not_show_notes(ctx):
     sale = sale_service.confirm_batch(user, sale.id)
     assert print_documents.bill_document(sale)['lines'][0]['details'] == ['Entera']
     assert print_documents.receipt_document(sale)['lines'][0]['details'] == ['Entera']
+
+
+def test_bill_groups_same_product_across_batches(ctx):
+    user, cat, kitchen, t1, cocina, barra = ctx
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=2)
+    sale_service.add_item(user, sale.id, cat.unidad.id, quantity=2)
+    sale_service.add_item(user, sale.id, kitchen.variant.id)
+    sale_service.confirm_batch(user, sale.id)
+    sale_service.add_item(user, sale.id, cat.unidad.id, note='tibia')
+    sale = sale_service.confirm_batch(user, sale.id)
+    unit_price = next(i for i in sale.items if i.product_name == 'Medialuna').unit_price
+    for document in (print_documents.bill_document(sale), print_documents.receipt_document(sale)):
+        medialunas = [line for line in document['lines'] if line['text'] == 'Medialuna']
+        assert len(medialunas) == 1 and len(document['lines']) == 2
+        assert medialunas[0]['qty'] == '3' and medialunas[0]['amount'] == f'{unit_price * 3:.2f}'

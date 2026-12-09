@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { footerChips, itemButtons } from './saleLayout'
+import { footerChips, groupTicketItems, itemButtons } from './saleLayout'
 
 describe('footerChips', () => {
   it('con todo habilitado devuelve las 6 acciones en orden y solo anular es peligrosa', () => {
@@ -35,5 +35,27 @@ describe('itemButtons', () => {
 
   it('sin acciones devuelve una lista vacía', () => {
     expect(itemButtons({})).toEqual([])
+  })
+})
+
+describe('groupTicketItems', () => {
+  const item = (id, extra = {}) => ({
+    id, product_variant_id: 1, modifiers: [], unit_price: 1000, modifiers_total: 0, note: null,
+    quantity: 1, line_total: 1000, status: 'confirmed', batch: 1, ...extra,
+  })
+
+  it('junta el mismo producto de tandas distintas', () => {
+    const groups = groupTicketItems([item(1, { quantity: 2, line_total: 2000 }), item(2, { batch: 2 })])
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({ quantity: 3, lineTotal: 3000 })
+    expect(groups[0].items.map((i) => i.id)).toEqual([1, 2])
+  })
+
+  it('separa por nota, modificadores, variante y anulados', () => {
+    const groups = groupTicketItems([
+      item(1), item(2, { note: 'tibio' }), item(3, { modifiers: [{ option_id: 5 }] }),
+      item(4, { product_variant_id: 2 }), item(5, { status: 'cancelled' }), item(6, { batch: 3 }),
+    ])
+    expect(groups.map((g) => g.items.map((i) => i.id))).toEqual([[1, 6], [2], [3], [4], [5]])
   })
 })

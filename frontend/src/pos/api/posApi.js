@@ -12,6 +12,7 @@ export const posApi = {
   openSale: (body) => data(api.post('/pos/sales', body)),
   addItem: (id, body) => data(api.post(`/pos/sales/${id}/items`, body)),
   deleteItem: (id, itemId) => data(api.delete(`/pos/sales/${id}/items/${itemId}`)),
+  setItemQuantity: (id, itemId, quantity) => data(api.put(`/pos/sales/${id}/items/${itemId}/quantity`, { quantity })),
   setItemNote: (id, itemId, note) => data(api.put(`/pos/sales/${id}/items/${itemId}/note`, { note })),
   confirm: (id) => data(api.post(`/pos/sales/${id}/confirm`)),
   cancelItem: (id, itemId, body) => data(api.post(`/pos/sales/${id}/items/${itemId}/cancel`, body)),

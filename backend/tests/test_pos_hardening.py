@@ -104,7 +104,8 @@ def test_cancelling_item_of_partially_paid_sale_closes_it_when_settled(pos_app):
     _s, t1, _t = make_floor()
     sale = sale_service.open_sale(boss, 'salon', table_id=t1.id, people=2)
     sale_service.add_item(boss, sale.id, cat.unidad.id, quantity=1)
-    sale_service.add_item(boss, sale.id, cat.unidad.id, quantity=1)
+    # Con nota, para que quede en otro renglón (sin nota se sumaría al anterior).
+    sale_service.add_item(boss, sale.id, cat.unidad.id, quantity=1, note='tibia')
     sale_service.confirm_batch(boss, sale.id)
     sale = sale_service.request_bill(boss, sale.id)
     sale = payment_service.add_payment(boss, sale.id, cat.efectivo.id, 900)
