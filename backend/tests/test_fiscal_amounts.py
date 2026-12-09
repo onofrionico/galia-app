@@ -71,3 +71,12 @@ def test_split_iva():
     assert split_iva(D('121'), D('21'), True) == (D('100.00'), D('21.00'))
     assert split_iva(D('1000'), D('21'), True) == (D('826.45'), D('173.55'))
     assert split_iva(D('1000'), D('21'), False) == (D('1000.00'), D('0.00'))
+
+
+def test_same_product_from_several_batches_goes_in_one_line():
+    items = [_item(1, 2, '6000'), _item(2, 1, '2000'), _item(3, 1, '3000')]
+    sale = _sale(items)
+    mode, lines = build_lines(sale, sale.total, lambda item: 'Medialuna' if item.id in (1, 3) else 'Café')
+    assert mode == 'items'
+    assert lines == [{'qty': '3', 'description': 'Medialuna', 'unit_price': '3000.00', 'amount': '9000.00'},
+                     {'qty': '1', 'description': 'Café', 'unit_price': '2000.00', 'amount': '2000.00'}]

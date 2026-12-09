@@ -28,7 +28,7 @@ function QuantityStepper({ item, busy, onChange }) {
   )
 }
 
-export default function TicketItem({ item, sale, perms, discounts, handlers, busy }) {
+export default function TicketItem({ item, sale, perms, discounts, handlers, busy, batchLabel = null }) {
   const actions = itemActions(item, sale, perms)
   // Con los +/−, el − de la última unidad ya borra: no hace falta otro tacho.
   const buttons = itemButtons(actions).filter(({ key }) => !(key === 'remove' && actions.quantity))
@@ -46,6 +46,7 @@ export default function TicketItem({ item, sale, perms, discounts, handlers, bus
             {actions.quantity ? item.product_name : `${formatQuantity(item.quantity)} × ${item.product_name}`}
           </span>
           <span className="block text-xs text-gray-500">{details}</span>
+          {batchLabel && <span className="block text-xs text-gray-400">{batchLabel}</span>}
           {item.note ? (
             <span className="flex items-center gap-1 text-xs italic text-gray-600">
               <MessageSquare size={12} className="flex-shrink-0" /> “{item.note}”
