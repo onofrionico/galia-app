@@ -6,6 +6,7 @@ import { posKeys } from '@/pos/hooks/keys'
 import { errorMessage } from '@/pos/utils/errors'
 import { formatMoney } from '@/pos/utils/money'
 
+const IVA_CONDITIONS = { consumidor_final: 'Consumidor final', monotributo: 'Monotributo', responsable_inscripto: 'Responsable inscripto', exento: 'Exento' }
 const STATUS = { authorized: 'Autorizado', pending: 'Sin confirmar', rejected: 'Rechazado' }
 
 // Finanzas → Comprobantes: facturas y notas de crédito del entorno activo de cada razón social.
@@ -110,7 +111,7 @@ export default function Invoices() {
             <button type="button" onClick={() => setDetail(null)}>Cerrar</button>
           </div>
           <p>Emitida por {detail.emitter_name}{detail.emitter_cuit ? ` (CUIT ${detail.emitter_cuit})` : ''}</p>
-          <p>Cliente: {detail.receiver.name} · CAE {detail.cae ?? '-'} {detail.cae_due ? `(vence ${new Date(`${detail.cae_due}T12:00:00`).toLocaleDateString('es-AR')})` : ''}</p>
+          <p>Cliente: {detail.receiver.name}{detail.receiver.iva_condition ? ` (${IVA_CONDITIONS[detail.receiver.iva_condition] ?? detail.receiver.iva_condition})` : ''} · CAE {detail.cae ?? '-'} {detail.cae_due ? `(vence ${new Date(`${detail.cae_due}T12:00:00`).toLocaleDateString('es-AR')})` : ''}</p>
           {detail.related_label && <p>Anula: {detail.related_label}</p>}
           {detail.credit_note_label && <p>Anulada por: {detail.credit_note_label}</p>}
           {detail.error && <p className="text-red-700">{detail.error}</p>}

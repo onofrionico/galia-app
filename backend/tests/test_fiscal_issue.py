@@ -55,7 +55,9 @@ def test_issue_authorized_prints_and_saves_customer(ctx):
     assert 'CAE ' + invoice.cae in job.document['footer']
     assert job.document['qr'].startswith('https://www.afip.gob.ar/fe/qr/?p=')
     assert 'SIN VALIDEZ FISCAL – PRUEBA' in job.document['footer']
+    assert 'Orientación al Consumidor Provincia de Buenos Aires Linea: 148' in job.document['footer']
     assert 'DNI 30123456' in job.document['header'] and 'Cliente: Ana' in job.document['header']
+    assert 'Condición frente al IVA: Consumidor Final' in job.document['header']
     assert invoice_service.active_invoice(sale.id).id == invoice.id
     with pytest.raises(PosError) as error:
         invoice_service.issue(user, sale.id, None)

@@ -62,3 +62,13 @@ def test_settings_to_dict_hides_secrets(pos_app):
     data = fs.settings_to_dict(configure_fiscal())
     assert data['cuit'] == '20123456786' and data['credentials']['homologacion']['has_certificate'] is True
     assert 'PRIVATE' not in str(data) and data['missing'] == []
+
+
+def test_consumer_legend_defaults_and_can_be_edited_or_cleared(pos_app):
+    settings = configure_fiscal()
+    assert fs.settings_to_dict(settings)['consumer_legend'] == \
+        'Orientación al Consumidor Provincia de Buenos Aires Linea: 148'
+    fs.update_settings({'consumer_legend': '  Defensa del Consumidor: 0800-222-9042  '}, settings)
+    assert settings.consumer_legend == 'Defensa del Consumidor: 0800-222-9042'
+    fs.update_settings({'consumer_legend': ''}, settings)
+    assert settings.consumer_legend is None

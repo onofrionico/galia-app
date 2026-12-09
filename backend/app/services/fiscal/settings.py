@@ -268,6 +268,7 @@ def settings_to_dict(settings):
         'environment': settings.environment,
         'cf_id_threshold': f'{settings.cf_id_threshold:.2f}' if settings.cf_id_threshold is not None else None,
         'default_iva_rate': f'{Decimal(settings.default_iva_rate):.2f}',
+        'consumer_legend': settings.consumer_legend,
         'credentials': {env: creds(env) for env in ENVIRONMENTS},
         'missing': missing(settings),
     }
@@ -296,7 +297,7 @@ def update_settings(data, settings=None):
         if not valid_cuit(cuit):
             raise bad_request('El CUIT es inválido')
         settings.cuit = cuit
-    for field, limit in (('business_name', 120), ('address', 200), ('gross_income', 40)):
+    for field, limit in (('business_name', 120), ('address', 200), ('gross_income', 40), ('consumer_legend', 300)):
         if field in data:
             setattr(settings, field, clean_str(data[field], limit))
     if 'activity_start' in data:
