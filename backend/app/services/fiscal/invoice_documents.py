@@ -32,7 +32,7 @@ def invoice_document(invoice, settings):
               f'Cliente: {invoice.receiver_name}']
     if invoice.receiver_doc_type in DOC_LABELS:
         header.append(f'{DOC_LABELS[invoice.receiver_doc_type]} {invoice.receiver_doc_number}')
-    header.append(CONDITION_LABELS[invoice.receiver_iva_condition])
+    header.append(f'Condición frente al IVA: {CONDITION_LABELS[invoice.receiver_iva_condition]}')
     if invoice.receiver_address:
         header.append(invoice.receiver_address)
     if invoice.related is not None:
@@ -45,6 +45,8 @@ def invoice_document(invoice, settings):
                    {'label': f'IVA {Decimal(invoice.iva_rate).normalize():f}%', 'amount': _money(invoice.iva)}]
     totals.append({'label': 'TOTAL', 'amount': _money(invoice.total)})
     footer = [f'CAE {invoice.cae}', f'Vto. CAE {invoice.cae_due:%d/%m/%Y}']
+    if settings.consumer_legend:
+        footer.append(settings.consumer_legend)
     if invoice.environment == 'homologacion':
         footer.append('SIN VALIDEZ FISCAL – PRUEBA')
     return {'title': title, 'header': [h for h in header if h], 'lines': lines, 'totals': totals,

@@ -26,6 +26,7 @@ function formFrom(emitter) {
     iva_condition: emitter.iva_condition, point_of_sale: emitter.point_of_sale ?? '',
     cf_id_threshold: emitter.cf_id_threshold ?? '', default_iva_rate: String(Number(emitter.default_iva_rate)),
     annual_limit: emitter.annual_limit ?? '', limit_warning_pct: String(emitter.limit_warning_pct ?? 80),
+    consumer_legend: emitter.consumer_legend ?? '',
   }
 }
 
@@ -172,6 +173,9 @@ function EmitterEditor({ emitter, act, onDeleted }) {
             </select>
           </label>
         </div>
+        <label className="block text-sm">Leyenda de Defensa del Consumidor (al pie de cada comprobante)
+          <textarea className={input} rows={2} maxLength={300} value={form.consumer_legend} onChange={set('consumer_legend')} />
+        </label>
         <p className="text-xs text-gray-500">El punto de venta se da de alta en ARCA como "RECE para aplicativo y web services".</p>
 
         <h3 className="pt-2 font-semibold">Tope de facturación (recategorización del monotributo)</h3>

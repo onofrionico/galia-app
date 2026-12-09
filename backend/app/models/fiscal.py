@@ -8,6 +8,8 @@ INVOICE_STATUSES = ('pending', 'authorized', 'rejected')
 ENVIRONMENTS = ('homologacion', 'produccion')
 EMITTER_CONDITIONS = ('monotributo', 'responsable_inscripto')
 RECEIVER_CONDITIONS = ('consumidor_final', 'monotributo', 'responsable_inscripto', 'exento')
+# Leyenda de Defensa del Consumidor que va al pie de cada comprobante (Provincia de Buenos Aires).
+DEFAULT_CONSUMER_LEGEND = 'Orientación al Consumidor Provincia de Buenos Aires Linea: 148'
 
 
 class FiscalSettings(db.Model):
@@ -42,6 +44,8 @@ class FiscalSettings(db.Model):
     environment = db.Column(db.String(15), nullable=False, default='homologacion')
     cf_id_threshold = db.Column(db.Numeric(14, 2), nullable=True)
     default_iva_rate = db.Column(db.Numeric(5, 2), nullable=False, default=21)
+    # Leyenda al pie del comprobante (Defensa del Consumidor). Vacía = sin leyenda.
+    consumer_legend = db.Column(db.String(300), nullable=True, default=DEFAULT_CONSUMER_LEGEND)
     homo_private_key = db.Column(db.Text, nullable=True)
     homo_csr = db.Column(db.Text, nullable=True)
     homo_certificate = db.Column(db.Text, nullable=True)
