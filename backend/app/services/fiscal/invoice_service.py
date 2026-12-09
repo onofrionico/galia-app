@@ -300,7 +300,7 @@ def _gateway_or_error(settings):
         return arca.get_gateway(settings)
     except ArcaUnavailable as exc:
         logger.warning('WSAA sin respuesta: %s', exc)
-        raise PosError(UNAVAILABLE)
+        raise PosError(f'{UNAVAILABLE} (detalle: {str(exc)[:300]})')
     except ArcaRejected as exc:
         raise PosError(f'ARCA rechazó el acceso: {exc.errors[0]["msg"]}')
 
@@ -533,8 +533,10 @@ def test_connection(emitter_id=None):
     try:
         gateway.dummy()
         last = gateway.last_authorized(settings.point_of_sale, voucher_type)
-    except ArcaUnavailable:
-        raise PosError(UNAVAILABLE)
+    except ArcaUnavailable as exc:
+        # En Ajustes se muestra el detalle técnico: sin él no hay forma de saber qué falló.
+        logger.warning('Prueba de conexión con ARCA sin respuesta: %s', exc)
+        raise PosError(f'{UNAVAILABLE} (detalle: {str(exc)[:300]})')
     except ArcaRejected as exc:
         raise PosError(f'ARCA respondió: {exc.errors[0]["msg"]}')
     letter = VOUCHER_TYPES[voucher_type][1]

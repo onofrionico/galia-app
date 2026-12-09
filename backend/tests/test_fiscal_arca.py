@@ -1,3 +1,4 @@
+import ssl
 import base64
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -128,3 +129,32 @@ def test_fake_gateway_only_with_sqlite_and_flag(pos_app, monkeypatch):
     result = fake.request_cae(5, 11, {'CbteDesde': 1, 'ImpTotal': 10.0, 'DocTipo': 99, 'DocNro': 0})
     assert result.result == 'A' and fake.last_authorized(5, 11) == 1
     assert fake.query(11, 5, 1)['cae'] == result.cae and fake.query(11, 5, 2) is None
+
+
+def test_transport_accepts_arca_dh_keys_and_still_verifies_certificates():
+    from app.services.fiscal.arca import transport
+    context = transport.ssl_context()
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+    assert context.security_level == 1
+    adapter = transport.session().get_adapter('https://servicios1.afip.gov.ar/wsfev1/service.asmx')
+    assert isinstance(adapter, transport.ArcaAdapter)
+
+
+def test_wsfe_soap_fault_is_a_rejection_and_network_errors_are_unavailable(monkeypatch):
+    from zeep.exceptions import Fault
+    client = wsfe.WsfeClient('produccion', '20123456786', 't', 's')
+
+    class Service:
+        def FEDummy(self):
+            raise Fault('Server was unable to process request')
+
+        def FECompUltimoAutorizado(self, **kwargs):
+            raise ConnectionError('[SSL: DH_KEY_TOO_SMALL] dh key too small')
+
+    monkeypatch.setattr(client, '_service', Service)
+    with pytest.raises(ArcaRejected) as rejected:
+        client.dummy()
+    assert 'unable to process' in rejected.value.errors[0]['msg']
+    with pytest.raises(arca.ArcaUnavailable) as unavailable:
+        client.last_authorized(1, 11)
+    assert 'DH_KEY_TOO_SMALL' in str(unavailable.value)

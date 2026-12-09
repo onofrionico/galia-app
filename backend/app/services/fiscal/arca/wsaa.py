@@ -56,9 +56,9 @@ def _soap_login(environment):
     def login(cms):
         from zeep import Client
         from zeep.exceptions import Fault
-        from zeep.transports import Transport
+        from app.services.fiscal.arca.transport import transport
         try:
-            client = Client(URLS[environment], transport=Transport(timeout=10, operation_timeout=30))
+            client = Client(URLS[environment], transport=transport())
             return client.service.loginCms(in0=cms)
         except Fault as fault:
             message = str(fault.message or fault)

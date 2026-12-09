@@ -128,3 +128,17 @@ def test_connection_test_endpoint(ctx):
     admin = auth_headers(client, make_user('admin@test.com', role='admin'))
     result = client.post(f'{BASE}/settings/test', headers=admin).get_json()
     assert result == {'ok': True, 'last_number': 0, 'label': 'Último comprobante: C 00005-00000000'}
+
+
+def test_connection_test_shows_why_arca_did_not_answer(ctx, monkeypatch):
+    client, *_rest = ctx
+    configure_fiscal()
+
+    def no_answer(self, pos, voucher_type):
+        raise arca.ArcaUnavailable('timeout (simulado)')
+
+    monkeypatch.setattr(FakeArca, 'last_authorized', no_answer)
+    admin = auth_headers(client, make_user('admin@test.com', role='admin'))
+    response = client.post(f'{BASE}/settings/test', headers=admin)
+    assert response.status_code == 409
+    assert response.get_json()['error'] == 'ARCA no responde, probá en unos minutos (detalle: timeout (simulado))'
