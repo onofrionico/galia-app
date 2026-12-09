@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Reel · Mis cafecitos · Galia Café</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  /* Sistema de diseño Galia (menu-site/tailwind.config.js, paleta mg). */
+  :root {
+    --plum: #673b4c; --plum-dark: #43203A; --plum-light: #8A5A72;
+    --cream: #edece4; --cream-ui: #F5F1EA; --sand: #e1ded0; --sand2: #d1cdba;
+    --terracotta: #dd8c76; --lime: #cbd159; --mustard: #c9ad5f;
+    --night: #3f2430; --nightbar: #2e1a23;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #111; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: 'DM Sans', system-ui, sans-serif; }
+  #wrap { width: 1080px; height: 1920px; transform-origin: top left; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--plum); color: var(--plum); }
+  .abs { position: absolute; }
+  .display { font-family: 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.5px; }
+  .layer { position: absolute; inset: 0; will-change: opacity, transform; }
+
+  /* Fondos */
+  #bgCream { background: var(--cream); clip-path: circle(0px at 540px 960px); }
+  #bgPlumEnd { background: var(--plum); clip-path: circle(0px at 540px 1300px); }
+  .blob { position: absolute; border-radius: 50%; background: var(--sand); }
+
+  .flower { position: absolute; width: 200px; height: 200px; }
+
+  /* Titulares */
+  .head { position: absolute; left: 60px; right: 60px; top: 270px; text-align: center; }
+  .head h1 { font-family: 'Anton', Impact, sans-serif; text-transform: uppercase; font-weight: 400; font-size: 128px; line-height: 0.95; color: var(--plum); }
+  .head h1 .w { display: inline-block; margin: 0 0.12em; will-change: transform, opacity; }
+  .head h1 .acc { color: var(--terracotta); }
+  .head p { margin-top: 28px; font-size: 40px; line-height: 1.25; font-weight: 500; color: var(--plum-light); will-change: transform, opacity; }
+  .pill { position: absolute; left: 50%; top: 160px; transform: translateX(-50%); background: var(--lime); color: var(--plum-dark); border: 4px solid var(--plum); border-radius: 999px; padding: 10px 34px; font-family: 'Anton', sans-serif; font-size: 44px; letter-spacing: 2px; box-shadow: 0 6px 0 var(--plum); white-space: nowrap; }
+
+  /* Teléfono */
+  #phone { position: absolute; left: 280px; top: 700px; width: 520px; height: 1060px; border-radius: 84px; background: var(--nightbar); padding: 16px; box-shadow: 0 40px 80px rgba(46,26,35,0.35); will-change: transform; }
+  #phone .notch { position: absolute; top: 30px; left: 50%; width: 150px; height: 34px; margin-left: -75px; background: var(--nightbar); border-radius: 20px; z-index: 5; }
+  #screen { position: relative; width: 100%; height: 100%; border-radius: 70px; overflow: hidden; background: var(--cream-ui); }
+  .scr { position: absolute; inset: 0; padding: 86px 28px 30px; will-change: transform, opacity; }
+  .logo-sm { display: block; margin: 0 auto; height: 110px; }
+  .card { background: rgba(255,255,255,0.75); border-radius: 34px; padding: 26px 24px; text-align: center; box-shadow: 0 2px 6px rgba(67,32,58,0.06); }
+  .card h2 { font-family: 'Anton', sans-serif; text-transform: uppercase; font-weight: 400; font-size: 46px; color: var(--plum); }
+  .muted { color: var(--plum-light); }
+  .t18 { font-size: 19px; line-height: 1.35; }
+  .t22 { font-size: 22px; line-height: 1.35; }
+  .btn-g { display: flex; align-items: center; justify-content: center; gap: 14px; background: #fff; border: 2px solid #dadce0; border-radius: 999px; height: 64px; font-size: 22px; font-weight: 500; color: #3c4043; }
+  .btn-p { display: flex; align-items: center; justify-content: center; background: var(--plum-dark); color: var(--cream-ui); border-radius: 999px; height: 62px; font-size: 22px; font-weight: 700; }
+  .field { background: #fff; border: 2px solid rgba(92,46,70,0.2); border-radius: 18px; height: 58px; display: flex; align-items: center; padding: 0 18px; font-size: 21px; color: var(--plum-dark); text-align: left; }
+  .field.ph { color: rgba(138,90,114,0.6); }
+  .divider { display: flex; align-items: center; gap: 12px; font-size: 18px; color: var(--plum-light); }
+  .divider span { height: 2px; flex: 1; background: rgba(92,46,70,0.15); }
+  .lbl { font-size: 18px; font-weight: 700; color: var(--plum); text-align: left; margin-bottom: 6px; }
+  .lbl i { font-style: normal; font-weight: 400; color: var(--plum-light); }
+  .check { display: flex; gap: 12px; align-items: flex-start; text-align: left; font-size: 17px; line-height: 1.3; }
+  .box { flex: none; width: 26px; height: 26px; border: 2px solid var(--plum); border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; font-weight: 700; }
+  .box.on { background: var(--plum); }
+  .row { display: flex; justify-content: space-between; font-size: 20px; padding: 4px 0; }
+  .caret { display: inline-block; width: 2px; height: 24px; background: var(--plum); margin-left: 2px; vertical-align: middle; }
+
+  /* Cámara */
+  #camView { background: #241519; }
+  .bracket { position: absolute; width: 70px; height: 70px; border: 8px solid var(--lime); }
+
+  /* Toque */
+  .tap { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 5px solid var(--plum-dark); background: rgba(203,209,89,0.55); pointer-events: none; z-index: 20; opacity: 0; }
+
+  /* Burbujas +1 */
+  .plus { position: absolute; padding: 14px 30px; border-radius: 999px; background: var(--lime); border: 4px solid var(--plum); color: var(--plum-dark); font-family: 'Anton', sans-serif; font-size: 52px; box-shadow: 0 6px 0 var(--plum); opacity: 0; white-space: nowrap; }
+
+  /* Tarjeta de papel */
+  #paper { position: absolute; left: 190px; top: 900px; width: 700px; height: 420px; background: #f3e9d6; border-radius: 26px; box-shadow: 0 30px 60px rgba(0,0,0,0.35); padding: 34px; }
+  #paper .stamps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 24px; }
+  #paper .st { height: 110px; border: 4px dashed rgba(103,59,76,0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 60px; }
+
+  /* Caja / POS */
+  #pos { position: absolute; left: 90px; top: 700px; width: 380px; background: #fff; border-radius: 34px; border: 4px solid var(--plum); box-shadow: 0 8px 0 var(--plum); padding: 26px; opacity: 0; }
+  #pos h3 { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 38px; text-transform: uppercase; color: var(--plum); }
+
+  #reward { position: absolute; left: 0; right: 0; top: 760px; text-align: center; opacity: 0; }
+  .stamp { display: inline-block; font-family: 'Anton', sans-serif; font-size: 96px; color: var(--cream); background: var(--terracotta); border: 6px solid var(--plum); border-radius: 30px; padding: 10px 44px; box-shadow: 0 10px 0 var(--plum); }
+
+  #progress { position: absolute; left: 90px; right: 90px; top: 1790px; height: 0; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- Fondo crema con manchas arena -->
+  <div class="layer" id="bgCream">
+    <div class="blob" style="width:760px;height:760px;left:-300px;top:1250px"></div>
+    <div class="blob" style="width:520px;height:520px;right:-220px;top:-120px;background:var(--sand2);opacity:.45"></div>
+  </div>
+
+  <!-- Flores decorativas -->
+  <img class="flower" id="fl1" src="assets/flower-coral.png" alt="" />
+  <img class="flower" id="fl2" src="assets/flower-lime.png" alt="" />
+  <img class="flower" id="fl3" src="assets/flower-lime.png" alt="" style="width:150px;height:150px" />
+  <img class="flower" id="fl4" src="assets/flower-coral.png" alt="" style="width:130px;height:130px" />
+
+  <!-- ESCENA 1: gancho -->
+  <div class="layer" id="s1">
+    <img id="s1logo" class="abs" src="assets/galia-crema.png" alt="" style="left:420px;top:130px;width:240px" />
+    <div class="head" style="top:330px"><h1 style="color:var(--cream);font-size:150px" data-split>¿Seguís con la tarjetita de <span class="acc">papel?</span></h1></div>
+    <div id="paper">
+      <div class="display" style="font-size:44px;color:var(--plum)">Galia · Tarjeta de sellos</div>
+      <div class="stamps">
+        <div class="st">☕</div><div class="st">☕</div><div class="st">☕</div><div class="st"></div>
+        <div class="st"></div><div class="st"></div><div class="st"></div><div class="st"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ESCENA 2: presentación -->
+  <div class="layer" id="s2">
+    <div class="head"><h1 data-split style="font-size:104px">Tus cafecitos, ahora en el <span class="acc">celu</span></h1><p>Sin descargar nada · Sin papelitos</p></div>
+  </div>
+
+  <!-- ESCENAS 3 a 7: un titular por paso -->
+  <div class="layer" id="s3"><div class="pill">PASO 1</div><div class="head"><h1 data-split>Escaneá el <span class="acc">QR</span></h1><p>Está en las mesas y en la caja.<br />O tocá ☕ Mis cafecitos en la carta.</p></div></div>
+  <div class="layer" id="s4"><div class="pill">PASO 2</div><div class="head"><h1 data-split style="font-size:104px">Entrá con Google o con tu <span class="acc">mail</span></h1><p>Sin contraseñas: te llega un código.</p></div></div>
+  <div class="layer" id="s5"><div class="pill">PASO 3</div><div class="head"><h1 data-split>Contanos de <span class="acc">vos</span></h1><p>Tu nombre, tu cumple y listo.<br />Tarda un minuto.</p></div></div>
+  <div class="layer" id="s6"><div class="pill">PASO 4</div><div class="head"><h1 data-split>Mostrá tu QR en la <span class="acc">caja</span></h1><p>Cada compra suma cafecitos.</p></div></div>
+  <div class="layer" id="s7"><div class="pill">PASO 5</div><div class="head"><h1 data-split>Canjeá tu <span class="acc">premio</span></h1><p>Con 8 ☕ el café va por nuestra cuenta.</p></div></div>
+
+  <!-- Caja (escenas 6 y 7) -->
+  <div id="pos">
+    <div class="t18 muted" style="font-weight:700;letter-spacing:1px">CAJA · VENTA</div>
+    <h3 style="margin-top:6px">Cliente: Sofi</h3>
+    <div class="row" style="margin-top:10px"><span>Flat white</span><span>1 ☕</span></div>
+    <div class="row"><span id="posLine2">Café gratis</span><span id="posLine2v">−8 ☕</span></div>
+    <div id="posBtn" class="btn-p" style="margin-top:18px;background:var(--terracotta);color:var(--plum-dark);border:3px solid var(--plum)">Canjear</div>
+  </div>
+
+  <!-- Teléfono -->
+  <div id="phone">
+    <div class="notch"></div>
+    <div id="screen">
+      <!-- Cámara -->
+      <div class="scr" id="camView" style="padding:0">
+        <div class="abs" id="camQR" style="left:94px;top:250px;width:300px;height:380px;background:var(--cream);border-radius:24px;padding:22px;text-align:center">
+          <div class="display" style="font-size:26px;color:var(--plum);line-height:1.05">¿Ya tenés tus cafecitos?</div>
+          <svg id="qrA" width="220" height="220" style="margin-top:14px"></svg>
+          <div style="font-size:16px;color:var(--plum-light);margin-top:6px">Escaneá y sumá</div>
+        </div>
+        <div class="bracket" style="left:64px;top:220px;border-right:0;border-bottom:0;border-radius:24px 0 0 0"></div>
+        <div class="bracket" style="right:64px;top:220px;border-left:0;border-bottom:0;border-radius:0 24px 0 0"></div>
+        <div class="bracket" style="left:64px;top:590px;border-right:0;border-top:0;border-radius:0 0 0 24px"></div>
+        <div class="bracket" style="right:64px;top:590px;border-left:0;border-top:0;border-radius:0 0 24px 0"></div>
+        <div class="abs" id="scanLine" style="left:80px;right:80px;height:6px;background:var(--lime);box-shadow:0 0 24px var(--lime);top:240px"></div>
+        <div class="abs" id="linkChip" style="left:40px;right:40px;top:740px;background:#fff;border-radius:24px;padding:18px 22px;font-size:20px;color:var(--plum-dark);opacity:0">
+          <b>☕ Mis cafecitos</b><br /><span class="muted">galia · /cafecitos</span>
+        </div>
+      </div>
+
+      <!-- Ingreso -->
+      <div class="scr" id="scrLogin">
+        <img class="logo-sm" src="assets/logo.png" alt="" />
+        <div class="card" style="margin-top:22px">
+          <h2>Mis cafecitos</h2>
+          <p class="muted t18" style="margin-top:8px">Cada compra en Galia suma cafecitos. Juntalos y canjealos por premios en la caja.</p>
+          <div id="loginStart">
+            <div class="btn-g" id="gBtn" style="margin-top:22px">
+              <svg width="28" height="28" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              Entrar con Google
+            </div>
+            <div class="divider" style="margin-top:20px"><span></span>o con tu mail<span></span></div>
+            <div class="field" id="mailField" style="margin-top:16px"><span id="mailTxt" class="muted">tu@mail.com</span><span class="caret" id="mailCaret"></span></div>
+            <div class="btn-p" id="sendBtn" style="margin-top:12px">Mandame un código</div>
+            <p class="muted" style="font-size:16px;margin-top:10px">Sin contraseñas: te llega un código de 6 números.</p>
+          </div>
+          <div id="loginCode" style="display:none">
+            <p class="t18" style="margin-top:18px;color:var(--plum)">Te mandamos un código a <b>sofi@mail.com</b></p>
+            <div class="field" style="margin-top:16px;justify-content:center;height:78px;font-family:'Anton',sans-serif;font-size:46px;letter-spacing:14px" id="codeTxt">······</div>
+            <div class="btn-p" id="enterBtn" style="margin-top:14px">Entrar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Perfil -->
+      <div class="scr" id="scrForm" style="padding-top:80px">
+        <div class="card" style="text-align:left;padding:24px 22px">
+          <h2 style="text-align:center">Mis cafecitos</h2>
+          <p style="font-size:20px;font-weight:500;margin:10px 0 14px">¡Hola, Sofi! Contanos un poco de vos:</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field"><span id="fName"></span></div>
+            <div class="field"><span id="fLast"></span></div>
+          </div>
+          <div class="lbl" style="margin-top:14px">Tu cumpleaños <i>(opcional)</i></div>
+          <div class="field"><span id="fBday" class="ph">dd/mm/aaaa</span></div>
+          <div class="lbl" style="margin-top:14px">¿Cómo nos conociste?</div>
+          <div class="field" style="justify-content:space-between"><span id="fRef" class="ph">Elegí una opción</span><span>▾</span></div>
+          <div class="check" style="margin-top:16px"><div class="box" id="chk1">✓</div><span>Acepto los términos del programa de cafecitos.</span></div>
+          <div class="check" style="margin-top:10px"><div class="box" id="chk2">✓</div><span>Quiero recibir promociones por mail (opcional).</span></div>
+          <div class="btn-p" id="createBtn" style="margin-top:18px">Crear mi cuenta</div>
+        </div>
+      </div>
+
+      <!-- Billetera -->
+      <div class="scr" id="scrWallet">
+        <img class="logo-sm" src="assets/logo.png" alt="" style="height:90px" />
+        <div class="card" style="margin-top:16px;padding:20px">
+          <p class="muted t22">Hola, Sofi</p>
+          <p class="display" style="font-size:96px;line-height:1;color:var(--plum)"><span id="bal">0</span> ☕</p>
+          <p class="muted t22">cafecitos</p>
+          <svg id="qrB" width="230" height="230" style="margin-top:12px;border-radius:14px;background:#fff"></svg>
+          <p class="muted" style="font-size:18px;margin-top:4px">Mostralo en la caja</p>
+        </div>
+        <div class="card" style="margin-top:16px;text-align:left;padding:18px 22px" id="reachCard">
+          <div style="font-weight:700;font-size:21px">Te alcanza para</div>
+          <div class="row" id="rowCafe"><span>Café gratis</span><span id="rowCafeV">8 ☕ · faltan 8</span></div>
+          <div class="row" id="rowFoc" style="opacity:.55"><span>Focaccia</span><span id="rowFocV">10 ☕ · faltan 10</span></div>
+        </div>
+      </div>
+      <div class="tap" id="tap"></div>
+    </div>
+  </div>
+
+  <!-- Burbujas +1 -->
+  <div class="plus" id="plus0">+1 ☕</div>
+  <div class="plus" id="plus1">+1 ☕</div>
+  <div class="plus" id="plus2">+1 ☕</div>
+  <div class="plus" id="plus3">+1 ☕</div>
+
+  <!-- Premio canjeado -->
+  <div id="reward">
+    <img src="assets/cup.png" alt="" style="height:420px" id="rewardCup" />
+    <div style="margin-top:20px"><span class="stamp" id="rewardStamp">¡Café gratis!</span></div>
+    <p style="margin-top:44px;font-size:40px;font-weight:500;color:var(--plum-light)" id="rewardFoc">Con 10 ☕ te llevás una focaccia</p>
+  </div>
+
+  <!-- ESCENA 8: cierre -->
+  <div class="layer" id="bgPlumEnd"></div>
+  <div class="layer" id="s8">
+    <div id="s8logo" class="abs" style="left:0;right:0;top:170px;text-align:center"><div style="display:inline-block;width:400px;height:400px;border-radius:50%;background:var(--cream);padding-top:40px"><img src="assets/cup.png" alt="" style="height:320px" /></div><br /><img src="assets/galia-crema.png" alt="" style="width:360px;margin-top:10px" /></div>
+    <div class="head" style="top:880px"><h1 style="color:var(--cream);font-size:150px" data-split>Sumá <span class="acc">cafecitos</span></h1></div>
+    <div class="abs" id="s8cta" style="left:110px;right:110px;top:1220px;text-align:center">
+      <div style="display:inline-block;background:var(--lime);color:var(--plum-dark);border:5px solid var(--cream);border-radius:999px;padding:18px 48px;font-size:46px;font-weight:700">Link en la bio → ☕ Mis cafecitos</div>
+    </div>
+    <p class="abs" id="s8note" style="left:120px;right:120px;top:1380px;text-align:center;font-size:38px;line-height:1.3;color:var(--cream);font-weight:500">¿Tenés la tarjeta de papel?<br />Traela y te pasamos los sellos.</p>
+  </div>
+
+</div></div>
+
+<script>
+// ---------- Utilidades de tiempo ----------
+const DUR = 30
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const prog = (t, a, b) => clamp((t - a) / (b - a))
+const lerp = (a, b, k) => a + (b - a) * k
+const eOut = (k) => 1 - Math.pow(1 - k, 3)
+const eIn = (k) => k * k * k
+const eIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+const eBack = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2) }
+const $ = (id) => document.getElementById(id)
+const css = (el, o) => { for (const k in o) el.style[k] = o[k] }
+
+// Escenas: [inicio, fin]
+const S = { s1: [0, 3.4], s2: [3.4, 6.2], s3: [6.2, 10.2], s4: [10.2, 14.8], s5: [14.8, 18.6], s6: [18.6, 23.4], s7: [23.4, 26.8], s8: [26.8, DUR] }
+
+// ---------- QR ilustrativo (no escaneable) ----------
+function fakeQR(svg, seed, dark) {
+  const n = 25, s = 220 / n
+  let r = seed, out = `<rect width="220" height="220" fill="#fff"/>`
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280)
+  const finder = (x, y) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (finder(x, y)) continue
+    if (rnd() > 0.52) out += `<rect x="${x * s}" y="${y * s}" width="${s + 0.3}" height="${s + 0.3}" fill="${dark}"/>`
+  }
+  for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+    out += `<rect x="${fx * s + s / 2}" y="${fy * s + s / 2}" width="${6 * s}" height="${6 * s}" fill="none" stroke="${dark}" stroke-width="${s}"/>`
+    out += `<rect x="${(fx + 2) * s}" y="${(fy + 2) * s}" width="${3 * s}" height="${3 * s}" fill="${dark}"/>`
+  }
+  svg.innerHTML = out
+}
+fakeQR($('qrA'), 7, '#673b4c')
+fakeQR($('qrB'), 31, '#43203A')
+
+// ---------- Titulares palabra por palabra ----------
+document.querySelectorAll('[data-split]').forEach((h) => {
+  const nodes = [...h.childNodes]; h.innerHTML = ''
+  nodes.forEach((nd) => {
+    if (nd.nodeType === 3) nd.textContent.split(/\s+/).filter(Boolean).forEach((w) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; h.appendChild(s); h.appendChild(document.createTextNode(' ')) })
+    else { nd.classList.add('w'); h.appendChild(nd); h.appendChild(document.createTextNode(' ')) }
+  })
+})
+
+function sceneHead(id, t) {
+  const [a, b] = S[id]
+  const layer = $(id)
+  const out = prog(t, b - 0.3, b)
+  layer.style.opacity = t < a || t > b ? 0 : 1
+  layer.style.transform = `translateY(${-eIn(out) * 80}px)`
+  if (t < a || t > b) return
+  layer.style.opacity = 1 - out
+  const words = layer.querySelectorAll('h1 .w')
+  words.forEach((w, i) => {
+    const k = prog(t, a + 0.1 + i * 0.08, a + 0.45 + i * 0.08)
+    css(w, { opacity: k > 0 ? 1 : 0, transform: `translateY(${(1 - eBack(k)) * 90}px) scale(${lerp(0.6, 1, eBack(k))})` })
+  })
+  const p = layer.querySelector('.head p')
+  if (p) { const k = prog(t, a + 0.5, a + 0.9); css(p, { opacity: k, transform: `translateY(${(1 - eOut(k)) * 30}px)` }) }
+  const pill = layer.querySelector('.pill')
+  if (pill) { const k = prog(t, a, a + 0.35); css(pill, { opacity: k, transform: `translateX(-50%) scale(${lerp(0.4, 1, eBack(k))}) rotate(${lerp(-12, -3, eOut(k))}deg)` }) }
+}
+
+function screenSlide(el, t, tin, tout) {
+  // entra desde la derecha en tin, sale hacia la izquierda en tout
+  const kin = tin == null ? 1 : eIO(prog(t, tin, tin + 0.45))
+  const kout = tout == null ? 0 : eIO(prog(t, tout, tout + 0.45))
+  const x = (1 - kin) * 100 - kout * 100
+  css(el, { transform: `translateX(${x}%)`, opacity: (tin != null && t < tin) || (tout != null && t > tout + 0.45) ? 0 : 1 })
+}
+
+function tapAt(t, taps) {
+  const tap = $('tap')
+  let shown = false
+  for (const [tt, x, y] of taps) {
+    const k = prog(t, tt - 0.15, tt + 0.35)
+    if (k > 0 && k < 1) {
+      shown = true
+      const press = k < 0.3 ? lerp(1.3, 0.85, k / 0.3) : lerp(0.85, 1.5, (k - 0.3) / 0.7)
+      css(tap, { left: x + 'px', top: y + 'px', opacity: k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7, transform: `scale(${press})` })
+    }
+  }
+  if (!shown) tap.style.opacity = 0
+}
+
+function typed(text, t, a, b) { return text.slice(0, Math.round(text.length * prog(t, a, b))) }
+
+// ---------- Render de un instante ----------
+function render(t) {
+  // Fondos
+  const kc = eIO(prog(t, 3.0, 3.7))
+  $('bgCream').style.clipPath = `circle(${kc * 2300}px at 540px 1100px)`
+  const kp = eIO(prog(t, 26.6, 27.3))
+  $('bgPlumEnd').style.clipPath = `circle(${kp * 2300}px at 540px 1200px)`
+
+  // Flores: giran y flotan todo el tiempo
+  const fl = [['fl1', 30, 1640, 1], ['fl2', 880, 30, -1], ['fl3', 900, 1580, 1], ['fl4', 50, 820, -1]]
+  fl.forEach(([id, x, y, d], i) => {
+    const appear = eBack(prog(t, 0.2 + i * 0.15, 0.8 + i * 0.15))
+    const bob = Math.sin(t * 1.6 + i) * 14
+    css($(id), { left: x + 'px', top: y + bob + 'px', transform: `rotate(${d * t * 28}deg) scale(${appear})`, opacity: t > 26.8 && i > 1 ? 0 : 1 })
+  })
+
+  // Escena 1: gancho
+  const s1out = prog(t, 3.0, 3.4)
+  $('s1').style.opacity = t > 3.4 ? 0 : 1 - s1out
+  const lg = eOut(prog(t, 0, 0.5))
+  css($('s1logo'), { opacity: lg, transform: `translateY(${(1 - lg) * -40}px)` })
+  {
+    const words = $('s1').querySelectorAll('h1 .w')
+    words.forEach((w, i) => { const k = prog(t, 0.15 + i * 0.09, 0.5 + i * 0.09); css(w, { opacity: k > 0 ? 1 : 0, transform: `translateY(${(1 - eBack(k)) * 90}px) scale(${lerp(0.6, 1, eBack(k))})` }) })
+    const kin = eBack(prog(t, 0.5, 1.1))
+    const shake = t > 1.4 && t < 2.2 ? Math.sin(t * 40) * 4 * (1 - prog(t, 1.4, 2.2)) : 0
+    const fly = eIn(prog(t, 2.3, 2.95))
+    css($('paper'), { transform: `translate(${fly * 900}px, ${(1 - kin) * 700 - fly * 300}px) rotate(${-6 + shake + fly * 40}deg) scale(${1 - fly * 0.4})`, opacity: 1 - fly })
+  }
+
+  // Escenas con titular
+  ;['s2', 's3', 's4', 's5', 's6', 's7'].forEach((id) => sceneHead(id, t))
+
+  // Teléfono: entra en escena 2, sale al comenzar el cierre
+  const pin = eOut(prog(t, 3.6, 4.4))
+  const pout = eIn(prog(t, 26.5, 27.0))
+  let px = 0, py = (1 - pin) * 1300 + pout * 1300, prot = (1 - pin) * 8, psc = 1
+  // escena 6 y 7: el teléfono se corre a la derecha para mostrar la caja
+  const toRight = eIO(prog(t, 19.0, 19.5)) * (1 - eIO(prog(t, 24.3, 24.8)))
+  px += toRight * 200
+  // escena 7 (premio): el teléfono baja para dejar lugar al premio
+  const down = eIO(prog(t, 24.3, 24.8))
+  py += down * 1300
+  css($('phone'), { transform: `translate(${px}px, ${py}px) rotate(${prot}deg) scale(${psc})` })
+
+  // Pantallas del teléfono
+  // Escena 2: billetera de muestra con saldo animado (presentación)
+  // Escena 3: cámara -> link
+  const cam = $('camView')
+  screenSlide(cam, t, 6.0, 9.7)
+  const sl = (Math.sin((t - 6.6) * 3.2) + 1) / 2
+  css($('scanLine'), { top: 240 + sl * 360 + 'px', opacity: t > 6.6 && t < 8.6 ? 1 : 0 })
+  const camZoom = eOut(prog(t, 6.3, 7.2))
+  css($('camQR'), { transform: `scale(${lerp(0.7, 1, camZoom)}) rotate(${lerp(-6, 0, camZoom)}deg)` })
+  const chip = eBack(prog(t, 8.5, 8.9))
+  css($('linkChip'), { opacity: prog(t, 8.5, 8.7), transform: `translateY(${(1 - chip) * 60}px)` })
+
+  // Escena 4: ingreso
+  screenSlide($('scrLogin'), t, 9.7, 14.6)
+  const useCode = t > 12.2
+  $('loginStart').style.display = useCode ? 'none' : 'block'
+  $('loginCode').style.display = useCode ? 'block' : 'none'
+  // primero se destaca Google, después el mail
+  const gGlow = prog(t, 10.7, 11.0) * (1 - prog(t, 11.3, 11.5))
+  $('gBtn').style.boxShadow = `0 0 0 ${gGlow * 8}px rgba(203,209,89,${gGlow})`
+  $('gBtn').style.transform = `scale(${1 + gGlow * 0.04})`
+  const mail = typed('sofi@mail.com', t, 11.4, 11.95)
+  $('mailTxt').textContent = mail || 'tu@mail.com'
+  $('mailTxt').className = mail ? '' : 'muted'
+  $('mailCaret').style.opacity = t > 11.3 && t < 12.2 && Math.floor(t * 4) % 2 === 0 ? 1 : 0
+  const code = typed('482915', t, 12.6, 13.4)
+  $('codeTxt').textContent = code.padEnd(6, '·')
+
+  // Escena 5: perfil
+  screenSlide($('scrForm'), t, 14.6, 18.2)
+  $('fName').textContent = typed('Sofía', t, 15.4, 15.8)
+  $('fLast').textContent = typed('Pérez', t, 15.8, 16.2)
+  const bd = typed('14/03', t, 16.3, 16.6)
+  $('fBday').textContent = bd || 'dd/mm/aaaa'; $('fBday').className = bd ? '' : 'ph'
+  const ref = t > 16.95
+  $('fRef').textContent = ref ? 'Instagram' : 'Elegí una opción'; $('fRef').className = ref ? '' : 'ph'
+  $('chk1').className = 'box' + (t > 17.25 ? ' on' : '')
+  $('chk2').className = 'box' + (t > 17.5 ? ' on' : '')
+
+  // Escena 2 y 6/7: billetera
+  // en la escena 2 se ve la billetera como adelanto; en la 3 la tapa la cámara
+  const w = $('scrWallet')
+  if (t < 18.2) screenSlide(w, t, null, 6.0)
+  else screenSlide(w, t, 18.2, null)
+  // saldo
+  let bal = 0
+  if (t < 7) bal = Math.round(lerp(0, 6, eOut(prog(t, 4.4, 5.6))))
+  else {
+    const hits = [19.9, 20.9, 21.6, 22.2, 22.6, 22.95, 23.25, 23.5]
+    bal = hits.filter((h) => t >= h).length
+    if (t >= 25.0) bal = 0
+  }
+  $('bal').textContent = bal
+  const pop = t >= 19.9 && t < 23.6 ? 1 + 0.12 * Math.max(0, 1 - ((t - 19.9) % 0.4) / 0.2) : 1
+  $('bal').parentElement.style.transform = `scale(${t >= 18.2 ? pop : 1})`
+  const miss = 8 - bal
+  $('rowCafeV').textContent = miss > 0 ? `8 ☕ · faltan ${miss}` : '8 ☕'
+  $('rowCafe').style.fontWeight = miss <= 0 ? 700 : 400
+  $('rowCafe').style.color = miss <= 0 ? 'var(--plum)' : 'var(--plum-light)'
+  $('rowCafe').style.background = miss <= 0 ? 'rgba(203,209,89,0.55)' : 'transparent'
+  $('rowCafe').style.borderRadius = '10px'; $('rowCafe').style.padding = '4px 8px'
+  $('rowFocV').textContent = `10 ☕ · faltan ${10 - bal}`
+  $('rowFoc').style.padding = '4px 8px'
+
+  // Toques
+  tapAt(t, [
+    [8.95, 244, 772],   // link de la cámara
+    [11.1, 244, 424],   // botón Google
+    [12.05, 244, 617],  // Mandame un código
+    [13.6, 244, 556],   // Entrar
+    [16.9, 244, 454],   // ¿Cómo nos conociste?
+    [17.25, 61, 507], [17.5, 61, 564],
+    [17.95, 244, 647],  // Crear mi cuenta
+  ])
+
+  // Escena 6: caja + burbujas
+  const posIn = eBack(prog(t, 19.1, 19.6))
+  const posOut = eIn(prog(t, 24.2, 24.6))
+  css($('pos'), { opacity: t > 19.1 && t < 24.6 ? 1 - posOut : 0, transform: `translateX(${(1 - posIn) * -500 - posOut * 500}px) rotate(-3deg)` })
+  const redeem = t > 23.6
+  $('posLine2').parentElement.style.visibility = redeem ? 'visible' : 'hidden'
+  $('posBtn').style.visibility = redeem ? 'visible' : 'hidden'
+  const btnPress = prog(t, 23.95, 24.1) * (1 - prog(t, 24.1, 24.25))
+  $('posBtn').style.transform = `translateY(${btnPress * 4}px) scale(${1 - btnPress * 0.05})`
+  const plusPos = [[110, 1120], [170, 1290], [80, 1440], [150, 1180]]
+  ;[19.9, 20.9, 21.6, 22.4].forEach((h, i) => {
+    const k = prog(t, h, h + 0.9)
+    const el = $('plus' + i)
+    css(el, { left: plusPos[i][0] + 'px', top: plusPos[i][1] - eOut(k) * 160 + 'px', opacity: k > 0 && k < 1 ? (k < 0.2 ? k / 0.2 : 1 - prog(k, 0.6, 1)) : 0, transform: `scale(${eBack(prog(k, 0, 0.3))}) rotate(-4deg)` })
+  })
+  // destello de escaneo sobre el QR del teléfono
+  const flash = t > 19.6 && t < 19.95 ? 1 - prog(t, 19.6, 19.95) : 0
+  $('qrB').style.boxShadow = `0 0 0 ${flash * 14}px rgba(203,209,89,${flash})`
+
+  // Escena 7: premio
+  const rin = eBack(prog(t, 24.5, 25.1))
+  css($('reward'), { opacity: t > 24.5 && t < 26.7 ? 1 - prog(t, 26.4, 26.7) : 0, transform: `scale(${lerp(0.5, 1, rin)})` })
+  const st = eBack(prog(t, 24.9, 25.3))
+  css($('rewardStamp'), { display: 'inline-block', transform: `scale(${lerp(2.2, 1, st)}) rotate(${lerp(-18, -4, st)}deg)`, opacity: prog(t, 24.9, 25.0) })
+  css($('rewardCup'), { transform: `rotate(${Math.sin(t * 3) * 4}deg)` })
+  css($('rewardFoc'), { opacity: prog(t, 25.5, 25.9) })
+
+  // Escena 8: cierre
+  $('s8').style.opacity = t >= 26.8 ? 1 : 0
+  const l8 = eBack(prog(t, 27.0, 27.6))
+  css($('s8logo'), { opacity: prog(t, 27.0, 27.2), transform: `scale(${l8}) rotate(${(1 - l8) * -20}deg)` })
+  $('s8').querySelectorAll('h1 .w').forEach((w, i) => { const k = prog(t, 27.4 + i * 0.12, 27.8 + i * 0.12); css(w, { opacity: k > 0 ? 1 : 0, transform: `translateY(${(1 - eBack(k)) * 90}px) scale(${lerp(0.6, 1, eBack(k))})` }) })
+  const cta = eBack(prog(t, 28.0, 28.5))
+  css($('s8cta'), { opacity: prog(t, 28.0, 28.1), transform: `scale(${cta})` })
+  const note = eOut(prog(t, 28.6, 29.1))
+  css($('s8note'), { opacity: note, transform: `translateY(${(1 - note) * 30}px)` })
+}
+
+// ---------- Reproducción ----------
+// En el navegador se reproduce en bucle; el render a video llama a window.seek(t).
+let playing = !/[?&]render/.test(location.search)
+window.seek = (t) => { playing = false; render(t) }
+window.DURATION = DUR
+function fit() { const s = Math.min(innerWidth / 1080, innerHeight / 1920); $('wrap').style.transform = `scale(${s})`; $('wrap').style.width = 1080 * s + 'px'; $('wrap').style.height = 1920 * s + 'px'; $('wrap').style.overflow = 'visible' }
+if (playing) { fit(); addEventListener('resize', fit) }
+document.fonts.ready.then(() => {
+  render(0)
+  if (!playing) return
+  const t0 = performance.now()
+  const loop = (now) => { if (playing) { render(((now - t0) / 1000) % DUR); requestAnimationFrame(loop) } }
+  requestAnimationFrame(loop)
+})
+</script>
+</body>
+</html>
