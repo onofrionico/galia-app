@@ -34,8 +34,11 @@ export default function MovementList({ session }) {
           <li key={m.id} className={`flex items-center gap-3 px-4 py-2 text-sm ${m.is_active ? '' : 'text-gray-400 line-through'}`}>
             <span className="w-12 text-gray-500">{timeLabel(m.created_at)}</span>
             <span className="w-24 font-medium">{LABELS[m.kind]}</span>
-            <span className="min-w-0 flex-1 truncate">{m.reason ?? ''}{m.created_by ? ` · ${m.created_by.name}` : ''}</span>
-            <span className="whitespace-nowrap font-medium">{SIGNS[m.kind]} {formatMoney(m.amount)}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {m.reason ?? ''}{m.created_by ? ` · ${m.created_by.name}` : ''}
+              {m.affects_cash === false && m.payment_method_name ? ` · ${m.payment_method_name} (no sale de caja)` : ''}
+            </span>
+            <span className="whitespace-nowrap font-medium">{m.affects_cash === false ? '' : SIGNS[m.kind]} {formatMoney(m.amount)}</span>
             {canCancel && m.is_active && m.kind !== 'opening_float' && (
               <button type="button" className="text-red-700 underline" onClick={() => setCancelling(m)}>Anular</button>
             )}
