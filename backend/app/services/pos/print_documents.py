@@ -113,8 +113,25 @@ def _sale_header(sale):
 
 
 def _sale_lines(sale):
-    return [_line(item, amount=_money(item.line_total), with_note=False)
-            for item in sale.items if item.status == 'confirmed']
+    """Renglones de precuenta y ticket. El mismo producto (variante, modificadores y precio) va en un
+    solo renglón aunque se haya pedido en tandas distintas o con notas distintas: la nota no se imprime acá."""
+    groups = {}
+    for item in sale.items:
+        if item.status != 'confirmed':
+            continue
+        key = (item.product_variant_id, tuple(sorted(m.option_id for m in item.modifiers)),
+               Decimal(item.unit_price), Decimal(item.modifiers_total))
+        if key in groups:
+            first, quantity, total = groups[key]
+            groups[key] = (first, quantity + Decimal(item.quantity), total + Decimal(item.line_total))
+        else:
+            groups[key] = (item, Decimal(item.quantity), Decimal(item.line_total))
+    lines = []
+    for first, quantity, total in groups.values():
+        line = _line(first, amount=_money(total), with_note=False)
+        line['qty'] = _qty(quantity)
+        lines.append(line)
+    return lines
 
 
 def _sale_totals(sale):
