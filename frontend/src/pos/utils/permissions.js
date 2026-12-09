@@ -64,6 +64,8 @@ export function itemActions(item, sale, perms) {
   const active = ACTIVE.includes(sale.status)
   return {
     remove: item.status === 'pending' && sale.status === 'open',
+    // Los +/− de unidades: solo en la tanda pendiente (un canje no cambia de cantidad).
+    quantity: item.status === 'pending' && sale.status === 'open' && !item.is_redemption,
     discount: item.status === 'confirmed' && active,
     cancel: perms.cancel && item.status === 'confirmed' && active,
     // La nota (para la comanda) se puede poner o cambiar aunque la tanda ya esté confirmada.

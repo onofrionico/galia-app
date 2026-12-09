@@ -20,11 +20,11 @@ def test_floor_counts_pending_items_per_sale(pos_app):
     sale_service.add_item(boss, first.id, cat.unidad.id)
     sale_service.confirm_batch(boss, first.id)
     sale_service.add_item(boss, first.id, cat.unidad.id)
-    sale_service.add_item(boss, first.id, cat.unidad.id)
+    sale_service.add_item(boss, first.id, cat.unidad.id, note='tibia')
     # Mesa 2: dos confirmados, uno anulado; ninguno pendiente.
     second = sale_service.open_sale(boss, 'salon', table_id=t2.id, people=1)
     sale_service.add_item(boss, second.id, cat.unidad.id)
-    sale_service.add_item(boss, second.id, cat.unidad.id)
+    sale_service.add_item(boss, second.id, cat.unidad.id, note='tibia')
     second = sale_service.confirm_batch(boss, second.id)
     sale_service.cancel_item(boss, second.id, second.items[0].id, 'Error de carga')
 
@@ -46,7 +46,7 @@ def test_floor_counts_each_account_of_a_split_table(pos_app):
     other = sale_service.split_sale(boss, original.id, [{'item_id': confirmed_id, 'quantity': 1}])
     sale_service.reopen(boss, other.id)
     sale_service.add_item(boss, other.id, cat.unidad.id)
-    sale_service.add_item(boss, other.id, cat.unidad.id)
+    sale_service.add_item(boss, other.id, cat.unidad.id, note='tibia')
 
     sales = _floor_sales(client, auth_headers(client, boss))
     assert sales[original.id]['pending_count'] == 1

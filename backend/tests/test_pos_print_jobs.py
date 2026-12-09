@@ -102,7 +102,7 @@ def test_cancelling_items_and_sales_prints_voids(ctx):
     sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
     sale_service.add_item(user, sale.id, kitchen.variant.id)
     sale_service.add_item(user, sale.id, cat.unidad.id)
-    sale_service.add_item(user, sale.id, cat.unidad.id)
+    sale_service.add_item(user, sale.id, cat.unidad.id, note='tibia')
     sale = sale_service.confirm_batch(user, sale.id)
     sale_service.add_item(user, sale.id, cat.unidad.id)
     pending = sale.items[-1]

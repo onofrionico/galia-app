@@ -130,11 +130,60 @@ def add_item(user, sale_id, product_variant_id, quantity=1, modifier_option_ids=
     quantity = _parse_quantity(quantity)
     note = clean_str(note, 255)
     options = _validate_modifiers(variant.product_id, modifier_option_ids)
-    item = build_item(user, variant, quantity, options, note)
-    sale.items.append(item)
+    # Sin nota, el mismo producto (variante y modificadores) se suma al renglón pendiente que ya está.
+    twin = None if note else _pending_twin(sale, variant.id, [o.id for o in options], variant.price)
+    if twin is not None:
+        _set_quantity(twin, twin.quantity + quantity)
+        item = twin
+    else:
+        item = build_item(user, variant, quantity, options, note)
+        sale.items.append(item)
     recalc(sale)
     audit.record(sale, user, 'item_added', item=item, product=item.product_name, variant=item.variant_name,
                  quantity=quantity, modifiers=[o.name for o in options], note=note)
+    db.session.commit()
+    return sale
+
+
+def _groupable(item):
+    """Renglón pendiente que puede sumar unidades iguales: sin nota y que no sea un canje."""
+    return item.status == 'pending' and not item.note and item.reward_id is None
+
+
+def _pending_twin(sale, variant_id, option_ids, unit_price, exclude=None):
+    """Renglón pendiente sin nota con la misma variante, modificadores y precio, o None."""
+    wanted = sorted(option_ids)
+    for item in sale.items:
+        if (item is not exclude and _groupable(item) and item.product_variant_id == variant_id
+                and item.unit_price == unit_price and sorted(m.option_id for m in item.modifiers) == wanted):
+            return item
+    return None
+
+
+def _set_quantity(item, quantity):
+    if quantity > MAX_QUANTITY:
+        raise bad_request('La cantidad es demasiado grande')
+    item.quantity = quantity
+    item.line_total = pricing.line_total(quantity, item.unit_price, item.modifiers_total)
+
+
+def set_item_quantity(user, sale_id, item_id, quantity):
+    """Cambia la cantidad de un renglón pendiente (los +/− de la tanda antes de confirmarla)."""
+    sale = load_sale(sale_id)
+    require_status(sale, ('open',), 'Solo se cambian cantidades de una venta abierta')
+    item = _find_item(sale, item_id)
+    if item.status != 'pending':
+        raise PosError('El ítem ya fue confirmado; la cantidad no se puede cambiar')
+    if item.reward_id is not None:
+        raise PosError('La cantidad de un canje no se puede cambiar')
+    quantity = _parse_quantity(quantity)
+    if quantity == item.quantity:
+        return sale
+    previous = item.quantity
+    _set_quantity(item, quantity)
+    recalc(sale)
+    audit.record(sale, user, 'item_quantity', item=item, product=item.product_name, variant=item.variant_name,
+                 previous=previous, quantity=quantity)
     db.session.commit()
     return sale
 
@@ -186,6 +235,16 @@ def set_item_note(user, sale_id, item_id, note):
     audit.record(sale, user, 'item_note', item=item, product=item.product_name, note=note)
     if item.status == 'confirmed' and note:
         print_service.jobs_for_note(sale, [item], user)
+    if _groupable(item):
+        # Sin la nota vuelve a ser igual a otro renglón pendiente: se juntan en uno.
+        twin = _pending_twin(sale, item.product_variant_id, [m.option_id for m in item.modifiers],
+                             item.unit_price, exclude=item)
+        if twin is not None:
+            _set_quantity(twin, twin.quantity + item.quantity)
+            audit.record(sale, user, 'item_merged', item=twin, merged_item_id=item.id, product=twin.product_name,
+                         quantity=item.quantity)
+            sale.items.remove(item)
+            recalc(sale)
     db.session.commit()
     return sale
 

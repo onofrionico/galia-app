@@ -33,14 +33,22 @@ export default function AddProductsModal({ sale, onClose }) {
     if (!detail && autoFocus) inputRef.current?.focus()
   }, [detail, autoFocus])
 
+  // Un chip por renglón de la venta: si el backend sumó la unidad a un renglón igual, el chip suma también.
+  const remember = (item, name, quantity) => setAdded((list) => (
+    list.some((e) => e.id === item.id)
+      ? list.map((e) => (e.id === item.id ? { ...e, quantity: e.quantity + quantity } : e))
+      : [...list, { id: item.id, name, quantity }]
+  ))
+
   const add = async (product, { variantId, quantity = 1, optionIds = [] }) => {
-    const before = new Set(sale.items.map((i) => i.id))
+    const before = new Map(sale.items.map((i) => [i.id, Number(i.quantity)]))
     const result = await run(sale.id, () => posApi.addItem(sale.id, {
       product_variant_id: variantId, quantity, modifier_option_ids: optionIds,
     }))
     if (result) {
       const item = result.items.find((i) => !before.has(i.id))
-      if (item) setAdded((list) => [...list, { id: item.id, name: product.name, quantity: item.quantity }])
+        ?? result.items.find((i) => i.status === 'pending' && Number(i.quantity) > before.get(i.id))
+      if (item) remember(item, product.name, Number(quantity))
       setDetail(null)
       // El buscador vuelve a cero para buscar el siguiente producto sin borrar a mano.
       setQuery('')
@@ -55,10 +63,22 @@ export default function AddProductsModal({ sale, onClose }) {
     else add(product, { variantId: product.variants[0].id })
   }
 
-  // Quitar algo tocado por error antes de confirmar la tanda.
+  // Quitar una unidad tocada por error antes de confirmar la tanda (la última borra el renglón).
   const undo = async (entry) => {
-    if (await run(sale.id, () => posApi.deleteItem(sale.id, entry.id))) {
+    const item = sale.items.find((i) => i.id === entry.id)
+    if (!item) {
       setAdded((list) => list.filter((e) => e.id !== entry.id))
+      return
+    }
+    const step = Math.min(1, entry.quantity)
+    const left = Number(item.quantity) - step
+    const result = await run(sale.id, () => (left > 0
+      ? posApi.setItemQuantity(sale.id, entry.id, left)
+      : posApi.deleteItem(sale.id, entry.id)))
+    if (result) {
+      setAdded((list) => list
+        .map((e) => (e.id === entry.id ? { ...e, quantity: e.quantity - step } : e))
+        .filter((e) => e.quantity > 0 && (left > 0 || e.id !== entry.id)))
     }
   }
 
@@ -113,7 +133,7 @@ export default function AddProductsModal({ sale, onClose }) {
         {added.map((entry) => (
           <li key={entry.id} className="flex items-center gap-1 rounded-full bg-galia-cream py-0.5 pl-2.5 pr-1 text-sm">
             {formatQuantity(entry.quantity)} {entry.name}
-            <button type="button" aria-label={`Quitar ${entry.name}`} disabled={busy} onClick={() => undo(entry)}
+            <button type="button" aria-label={`Quitar una unidad de ${entry.name}`} disabled={busy} onClick={() => undo(entry)}
               className="rounded-full p-0.5 text-gray-600 hover:bg-gray-200 disabled:opacity-40">
               <X size={14} />
             </button>

@@ -6,6 +6,8 @@ const LABELS = {
   item_deleted: 'Borró un pendiente',
   item_cancelled: 'Anuló un ítem',
   item_note: 'Cambió la nota',
+  item_quantity: 'Cambió la cantidad',
+  item_merged: 'Juntó renglones iguales',
   batch_confirmed: 'Confirmó una tanda',
   bill_requested: 'Pidió la cuenta',
   reopened: 'Reabrió',
