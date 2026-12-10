@@ -4,7 +4,7 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.models.loyalty import Customer, LoyaltyMovement, Reward
+from app.models.loyalty import Customer, LoyaltyMovement, LoyaltySettings, Reward
 from app.services.loyalty import customer_auth, email_login, wallet
 from app.services.loyalty.customer_auth import customer_required, issue_customer_token
 from app.services.loyalty.errors import LoyaltyError
@@ -24,6 +24,7 @@ def _body():
 def _me(customer):
     return {'first_name': customer.first_name, 'last_name': customer.last_name, 'email': customer.email,
             'phone': customer.phone, 'balance': wallet.balance(customer.id), 'qr_token': customer.qr_token,
+            'show_qr': LoyaltySettings.get().show_qr,
             'promo_opt_in': customer.promo_opt_in_at is not None,
             'birth_date': customer.birth_date.isoformat() if customer.birth_date else None,
             'referral_source': customer.referral_source, 'signup_method': customer.signup_method,
