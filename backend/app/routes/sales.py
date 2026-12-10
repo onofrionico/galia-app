@@ -36,6 +36,7 @@ def get_sales(current_user):
     tipo_venta = request.args.get('tipo_venta')
     origen = request.args.get('origen')
     facturacion = request.args.get('facturacion')
+    medio_pago = (request.args.get('medio_pago') or '').strip()
     
     query = Sale.query
     
@@ -68,6 +69,9 @@ def get_sales(current_user):
         query = query.filter(Sale.source == 'galia')
         query = query.filter(Sale.id_origen.in_(invoiced) if facturacion == 'con_factura'
                              else ~Sale.id_origen.in_(invoiced))
+
+    if medio_pago:
+        query = query.filter(_paid_with(medio_pago))
     
     total = query.count()
     sales = query.order_by(Sale.fecha.desc(), Sale.creacion.desc()).paginate(
@@ -91,6 +95,38 @@ def _invoiced_sale_ids():
                                                    credit.status == 'authorized').exists()
     return db.session.query(cast(Invoice.sale_id, String)).filter(
         Invoice.kind == 'invoice', Invoice.status == 'authorized', Invoice.sale_id.isnot(None), ~cancelled)
+
+
+MIXTO = 'Mixto'
+
+
+def _paid_with(method_name):
+    """Ventas en las que se usó `method_name`, solo o junto con otros medios.
+
+    Una venta con varios medios queda en `sales.medio_pago` como 'Mixto'; el detalle está en los pagos
+    de Fudo (`sale_payments`) o en los del POS (`pos_payments`, ligados por `id_origen`).
+    Elegir 'Mixto' trae solo las ventas pagadas con más de un medio.
+    """
+    from app.models import PosPayment, SalePayment
+    if method_name == MIXTO:
+        return Sale.medio_pago == MIXTO
+    fudo = db.session.query(SalePayment.id).filter(SalePayment.sale_id == Sale.id,
+                                                   SalePayment.method_name == method_name).exists()
+    pos = db.session.query(cast(PosPayment.sale_id, String)).filter(PosPayment.method_name == method_name,
+                                                                   PosPayment.cancelled_at.is_(None))
+    return db.or_(Sale.medio_pago == method_name, fudo,
+                  db.and_(Sale.source == 'galia', Sale.id_origen.in_(pos)))
+
+
+def _payment_method_options():
+    """Medios de pago para el filtro: los de las ventas y los de cada pago, con 'Mixto' al final."""
+    from app.models import PosPayment, SalePayment
+    names = {m for (m,) in db.session.query(Sale.medio_pago).distinct()}
+    names |= {m for (m,) in db.session.query(SalePayment.method_name).distinct()}
+    names |= {m for (m,) in db.session.query(PosPayment.method_name).filter(PosPayment.cancelled_at.is_(None)).distinct()}
+    has_mixed = MIXTO in names
+    names = sorted((n for n in names if n and n != MIXTO), key=str.lower)
+    return names + [MIXTO] if has_mixed else names
 
 
 def _with_billing(rows):
@@ -447,12 +483,11 @@ def get_filter_options(current_user):
     tipos_venta = db.session.query(Sale.tipo_venta).distinct().all()
     origenes = db.session.query(Sale.origen).distinct().all()
     salas = db.session.query(Sale.sala).distinct().all()
-    medios_pago = db.session.query(Sale.medio_pago).distinct().all()
     
     return jsonify({
         'estados': [e[0] for e in estados if e[0]],
         'tipos_venta': [t[0] for t in tipos_venta if t[0]],
         'origenes': [o[0] for o in origenes if o[0]],
         'salas': [s[0] for s in salas if s[0]],
-        'medios_pago': [m[0] for m in medios_pago if m[0]]
+        'medios_pago': _payment_method_options()
     }), 200
