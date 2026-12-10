@@ -1,5 +1,6 @@
 from app.extensions import db
 from app.models.loyalty import LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings
+from app.models.product_category import ProductCategory
 from loyalty_helpers import auth_headers, make_catalog, make_customer, make_reward, make_user, pos_app  # noqa: F401
 
 BASE = '/api/v1/loyalty/admin'
@@ -34,7 +35,23 @@ def test_set_variant_cafecitos_logs_old_and_new(pos_app):
                       json={'variant_ids': [cat.taza.id], 'cafecitos': -1}).status_code == 400
     listed = client.get(f'{BASE}/variants?q=cortado', headers=headers).get_json()
     assert listed == [{'id': cat.taza.id, 'product_id': cat.cortado.id, 'product_name': 'Cortado',
+                       'category_id': cat.category.id, 'category_name': 'Cafetería',
                        'variant_name': 'Taza', 'cafecitos': 2}]
+
+
+def test_list_variants_filters_by_category(pos_app):
+    client, headers, _ = _admin(pos_app)
+    cat = make_catalog()
+    otra = ProductCategory(name='Panadería')
+    db.session.add(otra)
+    db.session.flush()
+    cat.medialuna.category_id = otra.id
+    db.session.commit()
+    todas = client.get(f'{BASE}/variants', headers=headers).get_json()
+    assert {(v['product_name'], v['category_name']) for v in todas} == {
+        ('Cortado', 'Cafetería'), ('Medialuna', 'Panadería')}
+    panaderia = client.get(f'{BASE}/variants?category_id={otra.id}', headers=headers).get_json()
+    assert [v['product_name'] for v in panaderia] == ['Medialuna']
 
 
 def test_unchanged_variant_does_not_log(pos_app):

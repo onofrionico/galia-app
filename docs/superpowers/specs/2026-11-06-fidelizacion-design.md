@@ -46,7 +46,7 @@ Hoy la fidelización es una tarjeta de sellos de papel (8 cafés = 1 gratis). No
 
 ## 4. Cafecitos y wallet
 
-- Cada **variante de producto** (`product_variants`, que es donde vive el precio) tiene un campo `cafecitos` entero ≥ 0, default 0. *Decisión mía:* va en la variante porque un café chico y uno grande pueden valer distinto; la pantalla de configuración permite cargar el mismo valor a todas las variantes de un producto de una vez.
+- Cada **variante de producto** (`product_variants`, que es donde vive el precio) tiene un campo `cafecitos` entero ≥ 0, default 0. *Decisión mía:* va en la variante porque un café chico y uno grande pueden valer distinto; la pantalla de configuración permite cargar el mismo valor a todas las variantes de un producto de una vez. La pantalla (Cafecitos → Cafecitos por producto) tiene un buscador por nombre y un filtro por categoría de producto ("Todas las categorías" por defecto); los dos se combinan.
 - No hace falta que sean cafés: cualquier producto puede dar cafecitos.
 - **Wallet = libro de movimientos.** El saldo es la suma de los movimientos del cliente (se puede cachear en el cliente, pero el libro es la verdad). Tipos de movimiento:
   - `earn` — acreditación por venta cerrada.
