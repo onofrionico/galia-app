@@ -100,7 +100,12 @@ def list_variants(current_user):
     q = normalize_search(request.args.get('q', ''))
     if q:
         rows = [v for v in rows if q in normalize_search(f'{v.product.name} {v.name}')]
+    category_id = request.args.get('category_id', type=int)
+    if category_id:
+        rows = [v for v in rows if v.product.category_id == category_id]
     return jsonify([{'id': v.id, 'product_id': v.product_id, 'product_name': v.product.name,
+                     'category_id': v.product.category_id,
+                     'category_name': v.product.category.name if v.product.category else None,
                      'variant_name': v.name, 'cafecitos': v.cafecitos} for v in rows])
 
 
