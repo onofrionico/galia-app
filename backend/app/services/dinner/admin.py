@@ -162,6 +162,49 @@ def cancel(user, reservation_id, reason, refund_deposit=None):
     return reservation
 
 
+MOVABLE_STATUSES = ('confirmada', 'pendiente', 'pagada_sin_lugar')
+
+
+def change_slot(user, reservation_id, slot_id, notify=True, now=None):
+    """Pasa la reserva a otro horario de la misma cena, solo si ahí hay lugar para todos sus comensales.
+
+    Una `pagada_sin_lugar` que entra en el horario nuevo queda confirmada y recibe el mail de confirmación.
+    A una confirmada se le avisa el cambio por mail si `notify`.
+    """
+    now = now or datetime.utcnow()
+    found = db.session.get(DinnerReservation, reservation_id)
+    if found is None:
+        raise DinnerError('La reserva no existe', 404)
+    event = capacity.lock_event(found.event_id)  # serializa contra las reservas que compiten por lugar
+    reservation = _reservation(reservation_id)
+    if reservation.status not in MOVABLE_STATUSES:
+        raise DinnerError('Solo se cambia el horario de una reserva confirmada, pendiente o pagada sin lugar', 409)
+    if reservation.status == 'pendiente' and reservation.hold_expires_at <= now:
+        raise DinnerError('El apartado de la reserva ya venció', 409)
+    new_slot = next((s for s in event.slots if s.id == slot_id), None)
+    if new_slot is None:
+        raise DinnerError('Ese horario no es de esta cena')
+    if new_slot.id == reservation.slot_id:
+        raise DinnerError('La reserva ya está en ese horario')
+    free = capacity.slot_free(event, new_slot.id, now, exclude_id=reservation.id)
+    if reservation.guests_count > free:
+        raise DinnerError(f'En las {new_slot.label} quedan {free} lugares y la reserva es de '
+                          f'{reservation.guests_count} comensales', 409)
+    previous_slot, previous_status = reservation.slot.label, reservation.status
+    reservation.slot_id = new_slot.id
+    reservation.slot = new_slot
+    if previous_status == 'pagada_sin_lugar':
+        reservation.status = 'confirmada'
+    _log(event, user, 'reservation_slot_changed', code=reservation.code, previous=previous_slot, slot=new_slot.label,
+         previous_status=previous_status, notify=bool(notify))
+    db.session.commit()
+    if previous_status == 'pagada_sin_lugar':
+        emails.send_confirmation(reservation, force=True)
+    elif previous_status == 'confirmada' and notify:
+        emails.send_confirmation(reservation, force=True, slot_changed=True)
+    return reservation
+
+
 def resend_email(user, reservation_id):
     reservation = _reservation(reservation_id)
     if reservation.status != 'confirmada':

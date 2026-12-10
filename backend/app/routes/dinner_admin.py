@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import admin, editions, reservations
+from app.services.dinner import admin, editions, invites, reservations
 from app.services.pos.errors import PosError
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -69,12 +69,35 @@ def list_reservations(current_user, slug):
                                            _slot_arg()))
 
 
+@bp.route('/events/<slug>/loyalty-invites', methods=['GET'])
+@_guard
+def loyalty_invites(current_user, slug):
+    return jsonify(invites.summary(reservations.get_event(slug)))
+
+
+@bp.route('/events/<slug>/loyalty-invites', methods=['POST'])
+@_guard
+def send_loyalty_invites(current_user, slug):
+    return jsonify(invites.send(current_user, reservations.get_event(slug)))
+
+
 @bp.route('/reservations/<int:reservation_id>/cancel', methods=['POST'])
 @_guard
 def cancel_reservation(current_user, reservation_id):
     body = _body()
     return jsonify(admin.reservation_dict(admin.cancel(current_user, reservation_id, body.get('reason'),
                                                        refund_deposit=body.get('refund_deposit'))))
+
+
+@bp.route('/reservations/<int:reservation_id>/slot', methods=['POST'])
+@_guard
+def change_slot(current_user, reservation_id):
+    body = _body()
+    slot_id = body.get('slot_id')
+    if not isinstance(slot_id, int) or isinstance(slot_id, bool):
+        return jsonify({'error': 'Elegí el horario nuevo'}), 400
+    return jsonify(admin.reservation_dict(admin.change_slot(current_user, reservation_id, slot_id,
+                                                            notify=body.get('notify', True) is not False)))
 
 
 @bp.route('/reservations/<int:reservation_id>/resend-email', methods=['POST'])

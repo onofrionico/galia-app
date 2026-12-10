@@ -107,6 +107,8 @@ class DinnerReservation(db.Model):
     deposit_refunded = db.Column(db.Boolean, nullable=True)
     cancel_email_sent_at = db.Column(db.DateTime, nullable=True)
     cancel_email_error = db.Column(db.String(255), nullable=True)
+    # Invitación a Mis cafecitos (una sola vez por mail, aunque reserve en varias ediciones).
+    loyalty_invite_sent_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     event = db.relationship('DinnerEvent')

@@ -5,8 +5,39 @@ import { formatMoney } from '../../pos/utils/money'
 import { ErrorText, button, input } from '../loyalty/shared'
 import { STATUS_LABEL, STATUS_STYLE, dinnerKeys, guestNotes, statusLabel, useDinnerMutation } from './dinnerUtils'
 
-function Reservation({ row }) {
+// Estados en los que el admin puede pasar la reserva a otro horario (el backend valida el cupo).
+const MOVABLE = ['confirmada', 'pendiente', 'pagada_sin_lugar']
+
+function ChangeSlot({ row, slots, onDone }) {
+  const [slotId, setSlotId] = useState('')
+  const [notify, setNotify] = useState(true)
+  const confirmed = row.status === 'confirmada'
+  const change = useDinnerMutation(() => dinnerService.changeSlot(row.id, Number(slotId), confirmed ? notify : undefined))
+  const others = slots.filter((s) => s.id !== row.slot_id)
+  return (
+    <div className="space-y-2 rounded border p-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <select className={input} value={slotId} onChange={(e) => setSlotId(e.target.value)} aria-label="Horario nuevo">
+          <option value="">Elegí el horario nuevo</option>
+          {others.map((s) => (
+            <option key={s.id} value={s.id}>{s.label} · {s.free} {s.free === 1 ? 'lugar libre' : 'lugares libres'}</option>
+          ))}
+        </select>
+        <button type="button" className={button(true)} disabled={!slotId || change.isPending} onClick={() => change.mutate(undefined, { onSuccess: onDone })}>Cambiar horario</button>
+        <button type="button" className={button()} onClick={onDone}>Volver</button>
+      </div>
+      {confirmed && (
+        <label className="flex items-center gap-1"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Avisarle al cliente por mail</label>
+      )}
+      {row.status === 'pagada_sin_lugar' && <p className="text-gray-500">Si entra en el horario nuevo, queda confirmada y le llega el mail de confirmación.</p>}
+      <ErrorText>{change.errorText}</ErrorText>
+    </div>
+  )
+}
+
+function Reservation({ row, slots }) {
   const [open, setOpen] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
   const [refund, setRefund] = useState(null)
@@ -54,10 +85,14 @@ function Reservation({ row }) {
             {row.status === 'confirmada' && (
               <button type="button" className={button()} disabled={resend.isPending} onClick={() => resend.mutate()}>Reenviar mail</button>
             )}
-            {row.status !== 'cancelada' && !row.applied_payment_id && !cancelling && (
+            {MOVABLE.includes(row.status) && !moving && !cancelling && (
+              <button type="button" className={button()} onClick={() => setMoving(true)}>Cambiar horario</button>
+            )}
+            {row.status !== 'cancelada' && !row.applied_payment_id && !cancelling && !moving && (
               <button type="button" className={button()} onClick={() => setCancelling(true)}>Cancelar reserva</button>
             )}
           </div>
+          {moving && <ChangeSlot row={row} slots={slots} onDone={() => setMoving(false)} />}
           {cancelling && paid && (
             <fieldset className="flex flex-wrap items-center gap-3">
               <legend className="mb-1">¿Se devuelve la seña de {formatMoney(row.paid_amount)}? Se le avisa al cliente por mail.</legend>
@@ -101,7 +136,7 @@ export default function ReservationsTab({ event }) {
       </div>
       {isLoading && <p className="text-sm text-gray-500">Cargando…</p>}
       {!isLoading && rows.length === 0 && <p className="text-sm text-gray-500">No hay reservas.</p>}
-      <ul className="divide-y">{rows.map((row) => <Reservation key={row.id} row={row} />)}</ul>
+      <ul className="divide-y">{rows.map((row) => <Reservation key={row.id} row={row} slots={event.summary.by_slot} />)}</ul>
     </div>
   )
 }

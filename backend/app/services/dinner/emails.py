@@ -56,12 +56,16 @@ def send_cancellation(reservation):
     return True
 
 
-def send_confirmation(reservation, force=False):
-    """True si se mandó. Sin `force`, no reenvía una reserva que ya tiene el mail mandado."""
+def send_confirmation(reservation, force=False, slot_changed=False):
+    """True si se mandó. Sin `force`, no reenvía una reserva que ya tiene el mail mandado.
+
+    Con `slot_changed` es el mismo mail con el aviso de que cambiamos el horario.
+    """
     if reservation.email_sent_at is not None and not force:
         return False
-    context = _context(reservation)
-    subject = f'Tu reserva para {reservation.event.name} está confirmada — {reservation.code}'
+    context = {**_context(reservation), 'slot_changed': slot_changed}
+    subject = (f'Cambiamos el horario de tu reserva para {reservation.event.name} — {reservation.code}'
+               if slot_changed else f'Tu reserva para {reservation.event.name} está confirmada — {reservation.code}')
     try:
         mailer.send_mail(reservation.email, subject, render_template('dinner/confirmation.html', **context),
                          render_template('dinner/confirmation.txt', **context))
