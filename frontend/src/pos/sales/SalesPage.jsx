@@ -6,7 +6,7 @@ import SalePanel from '../sale/SalePanel'
 import StatusBadge from '../ui/StatusBadge'
 import { useToast } from '../ui/Toasts'
 import { btn } from '../ui/buttons'
-import { argentinaToday, daySummary, isToday, shiftDay } from '../utils/daySales'
+import { argentinaToday, daySummary, isToday, pendingSummary, shiftDay } from '../utils/daySales'
 import { formatMoney } from '../utils/money'
 import { timeLabel } from '../utils/time'
 
@@ -59,6 +59,9 @@ export default function SalesPage() {
   const select = (id) => setParams(id ? { sale: String(id) } : {})
   const selected = [...(inProgress.data ?? []), ...(daySales.data ?? [])].find((sale) => sale.id === saleId)
   const summary = daySummary(daySales.data ?? [])
+  const pending = pendingSummary(inProgress.data ?? [])
+  // Las ventas en curso son de hoy (o siguen abiertas desde antes): solo se suman al día actual.
+  const showPending = isToday(day) && pending.count > 0
 
   // Mover de mesa necesita el plano: se abre la venta en su salón y se elige ahí la mesa libre.
   const startMove = () => {
@@ -84,7 +87,14 @@ export default function SalesPage() {
         </div>
 
         {view === 'in-progress' ? (
-          <Section query={inProgress} empty="No hay ventas en curso." selectedId={saleId} onSelect={select} />
+          <>
+            {pending.count > 0 && (
+              <p className="mb-3 text-sm text-gray-700">
+                {pending.count} sin cobrar · pendiente <span className="font-semibold">{formatMoney(pending.total)}</span>
+              </p>
+            )}
+            <Section query={inProgress} empty="No hay ventas en curso." selectedId={saleId} onSelect={select} />
+          </>
         ) : (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -103,6 +113,13 @@ export default function SalesPage() {
               <p className="text-sm text-gray-700">
                 {summary.closed} cerradas · cobrado <span className="font-semibold">{formatMoney(summary.total)}</span>
                 {summary.cancelled > 0 && ` · ${summary.cancelled} anuladas`}
+                {showPending && (
+                  <>
+                    {' · '}{pending.count} sin cobrar <span className="font-semibold">{formatMoney(pending.total)}</span>
+                    {' · '}total con pendientes{' '}
+                    <span className="font-semibold">{formatMoney(Math.round((summary.total + pending.total) * 100) / 100)}</span>
+                  </>
+                )}
               </p>
             </div>
             <Section query={daySales} empty="No hay ventas cerradas ese día." selectedId={saleId} onSelect={select} />

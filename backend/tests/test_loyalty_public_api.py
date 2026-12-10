@@ -3,7 +3,7 @@ from datetime import datetime
 import pytest
 
 from app.extensions import db
-from app.models.loyalty import Customer, LoyaltyMovement
+from app.models.loyalty import Customer, LoyaltyMovement, LoyaltySettings
 from app.services.loyalty import customer_auth
 from app.services.loyalty.customer_auth import issue_customer_token
 from app.services.loyalty.errors import LoyaltyError
@@ -68,6 +68,11 @@ def test_me_returns_balance_and_qr(pos_app):
     db.session.commit()
     me = client.get('/api/public/loyalty/me', headers=_bearer(issue_customer_token(customer))).get_json()
     assert me['balance'] == 14 and me['qr_token'] == customer.qr_token and me['first_name'] == 'Lucía'
+    assert me['show_qr'] is False
+    LoyaltySettings.get().show_qr = True
+    db.session.commit()
+    me = client.get('/api/public/loyalty/me', headers=_bearer(issue_customer_token(customer))).get_json()
+    assert me['show_qr'] is True
 
 
 def test_movements_labels(pos_app):
