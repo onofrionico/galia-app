@@ -1,7 +1,7 @@
 """Medio de pago de los gastos de caja
 
 Revision ID: c6a4_cash_movement_pay_method
-Revises: c6a3_fiscal_consumer_legend
+Revises: c6a4_loyalty_show_qr
 Create Date: 2026-12-09 15:00:00.000000
 
 Un gasto anotado desde el POS puede pagarse con otro medio que no sea efectivo (transferencia, tarjeta): en ese
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 revision = 'c6a4_cash_movement_pay_method'
-down_revision = 'c6a3_fiscal_consumer_legend'
+down_revision = 'c6a4_loyalty_show_qr'
 branch_labels = None
 depends_on = None
 
