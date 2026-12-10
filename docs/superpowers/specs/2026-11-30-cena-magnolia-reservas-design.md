@@ -198,6 +198,15 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
       `confirmada` y le llega el mail de confirmación de siempre.
     - Given un horario sin lugar suficiente, When el admin intenta pasarla, Then 409 y la reserva no cambia.
     - Canceladas y vencidas no se mueven.
+  - **Invitar a Mis cafecitos** (agregado 2026-12-10, decidido por Agustin): en el Resumen, un botón
+    manda un mail de invitación a sumarse a Mis cafecitos a quienes tienen una reserva `confirmada`
+    de esa edición. No se crean cuentas: la persona se registra si quiere (sus datos de la reserva no
+    alcanzan como consentimiento para fidelización ni promos).
+    - Una sola vez por mail (sin distinguir mayúsculas), aunque reserve varias veces o en varias
+      ediciones: se marca `loyalty_invite_sent_at` en sus reservas.
+    - No va a quien ya tiene cuenta en Mis cafecitos con ese mail.
+    - Si un mail falla, sigue con los demás y ese queda pendiente para el próximo envío.
+    - El envío queda en el historial (`loyalty_invites_sent`, con enviados y fallidos).
 - **Menú editable desde Galia:** los platos todavía no están definidos, así que la pantalla permite
   cargar y editar las opciones de entrada y de principal (nombre, descripción, orden, activa) y la
   descripción de la bebida incluida. Una opción que ya fue elegida en alguna reserva no se borra: se

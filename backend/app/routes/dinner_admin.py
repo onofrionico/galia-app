@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import admin, editions, reservations
+from app.services.dinner import admin, editions, invites, reservations
 from app.services.pos.errors import PosError
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -67,6 +67,18 @@ def kitchen(current_user, slug):
 def list_reservations(current_user, slug):
     return jsonify(admin.list_reservations(reservations.get_event(slug), request.args.get('status') or None,
                                            _slot_arg()))
+
+
+@bp.route('/events/<slug>/loyalty-invites', methods=['GET'])
+@_guard
+def loyalty_invites(current_user, slug):
+    return jsonify(invites.summary(reservations.get_event(slug)))
+
+
+@bp.route('/events/<slug>/loyalty-invites', methods=['POST'])
+@_guard
+def send_loyalty_invites(current_user, slug):
+    return jsonify(invites.send(current_user, reservations.get_event(slug)))
 
 
 @bp.route('/reservations/<int:reservation_id>/cancel', methods=['POST'])

@@ -1,0 +1,9 @@
+¡Hola, {{ first_name }}! Gracias por venir a {{ event.name }}.
+
+En Galia tenemos Mis cafecitos: sumás cafecitos con cada compra y los cambiás por premios.
+
+Sumate acá: {{ signup_url }}
+
+Si no te interesa, ignorá este mail: no te vamos a volver a escribir por esto.
+
+Galia Café · Un lugar para todos
