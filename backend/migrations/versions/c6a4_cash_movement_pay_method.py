@@ -1,6 +1,6 @@
 """Medio de pago de los gastos de caja
 
-Revision ID: c6a4_cash_movement_payment_method
+Revision ID: c6a4_cash_movement_pay_method
 Revises: c6a3_fiscal_consumer_legend
 Create Date: 2026-12-09 15:00:00.000000
 
@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'c6a4_cash_movement_payment_method'
+revision = 'c6a4_cash_movement_pay_method'
 down_revision = 'c6a3_fiscal_consumer_legend'
 branch_labels = None
 depends_on = None
