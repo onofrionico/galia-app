@@ -10,20 +10,20 @@
 
 | Tiempo | Escena | Texto en pantalla | Animación |
 |---|---|---|---|
-| 0–3,4 s | **Gancho** | "¿Seguís con la tarjetita de papel?" | Fondo ciruela, tarjeta de sellos de papel que tiembla y sale volando |
-| 3,4–6,2 s | Presentación | "Tus cafecitos, ahora en el celu" · "Sin descargar nada · Sin papelitos" | Barrido a crema; entra el celu con la billetera y el saldo sube hasta 6 |
+| 0–3,4 s | **Gancho** | "¿Juntás sellos en Galia?" · "Ahora también los podés sumar en el celu ☕" | Fondo ciruela; la tarjeta de sellos de papel entra, recibe dos sellos nuevos y queda flotando. La tarjeta se celebra, no se descarta: hay clientes que la van a seguir usando |
+| 3,4–6,2 s | Presentación | "Tus cafecitos, ahora en el celu" · "Sin descargar nada · Gratis" | Barrido a crema; entra el celu con la billetera y el saldo sube hasta 6 |
 | 6,2–10,2 s | **Paso 1** | "Escaneá el QR" · "Está en las mesas y en la caja. O tocá ☕ Mis cafecitos en la carta." | Vista de cámara sobre el display del mostrador, línea de escaneo y aparece el link |
 | 10,2–14,8 s | **Paso 2** | "Entrá con Google o con tu mail" · "Sin contraseñas: te llega un código." | Se destaca "Entrar con Google"; después se escribe el mail, "Mandame un código" y el código de 6 números |
 | 14,8–18,6 s | **Paso 3** | "Contanos de vos" · "Tu nombre, tu cumple y listo. Tarda un minuto." | Se completan nombre, cumpleaños y "¿Cómo nos conociste?", se tildan las casillas y "Crear mi cuenta" |
 | 18,6–23,4 s | **Paso 4** | "Mostrá tu QR en la caja" · "Cada compra suma cafecitos." | Aparece la caja con la clienta asociada, destello sobre el QR, burbujas "+1 ☕", el saldo sube de 0 a 8 y "Café gratis" se marca como disponible |
 | 23,4–26,8 s | **Paso 5** | "Canjeá tu premio" · "Con 8 ☕ el café va por nuestra cuenta." | En la caja se toca "Canjear", el saldo vuelve a 0 y aparece el sello "¡Café gratis!" con la taza de Galia. "Con 10 ☕ te llevás una focaccia" |
-| 26,8–30 s | **Cierre / CTA** | "Sumá cafecitos" · "Link en la bio → ☕ Mis cafecitos" · "¿Tenés la tarjeta de papel? Traela y te pasamos los sellos." | Barrido a ciruela, logo con la taza, botón lima |
+| 26,8–30 s | **Cierre / CTA** | "Sumá cafecitos" · "Link en la bio → ☕ Mis cafecitos" · "¿Tenés la tarjeta de papel? Traela y te pasamos los sellos." | Barrido a ciruela; la taza con la flor (sin fondo, con trazos crema para que se lea sobre ciruela), el logo y un botón lima |
 
 Las pantallas del celu copian las de la página real (`menu-site/src/cafecitos/CafecitosApp.jsx`), con los mismos textos de los botones. El QR que se ve es ilustrativo y no se puede escanear.
 
 ## Texto sugerido para la publicación
 
-> Chau tarjetita de papel ☕ Ahora tus cafecitos viven en el celu.
+> ¿Juntás sellos en Galia? ☕ Ahora también podés sumar tus cafecitos en el celu.
 > 1. Escaneá el QR de la mesa o de la caja (o entrá desde el link de la bio).
 > 2. Entrá con Google o con tu mail, sin contraseñas.
 > 3. Mostrá tu QR cada vez que pagás y sumá.
