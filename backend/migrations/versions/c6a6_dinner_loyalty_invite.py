@@ -1,7 +1,7 @@
 """Invitación a Mis cafecitos desde las reservas de la cena
 
-Revision ID: c6a5_dinner_loyalty_invite
-Revises: c6a4_cash_movement_pay_method
+Revision ID: c6a6_dinner_loyalty_invite
+Revises: c6a5_loyalty_reward_items
 Create Date: 2026-12-10 19:00:00.000000
 
 Marca cuándo se le mandó a quien reservó la invitación a sumarse a Mis cafecitos, para no mandarla dos veces.
@@ -10,8 +10,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'c6a5_dinner_loyalty_invite'
-down_revision = 'c6a4_cash_movement_pay_method'
+revision = 'c6a6_dinner_loyalty_invite'
+down_revision = 'c6a5_loyalty_reward_items'
 branch_labels = None
 depends_on = None
 
