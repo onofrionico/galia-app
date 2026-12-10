@@ -40,8 +40,8 @@ export const posLoyaltyApi = {
   searchCustomers: (q) => data(api.get('/loyalty/customers/search', { params: { q } })),
   getRewards: () => data(api.get('/loyalty/rewards')),
   setSaleCustomer: (saleId, customerId) => data(api.put(`/loyalty/pos-sales/${saleId}/customer`, { customer_id: customerId })),
-  addRedemption: (saleId, rewardId, modifierOptionIds) => data(api.post(`/loyalty/pos-sales/${saleId}/redemptions`, {
-    reward_id: rewardId, modifier_option_ids: modifierOptionIds,
+  addRedemption: (saleId, rewardId, variantId, modifierOptionIds) => data(api.post(`/loyalty/pos-sales/${saleId}/redemptions`, {
+    reward_id: rewardId, product_variant_id: variantId, modifier_option_ids: modifierOptionIds,
   })),
 }
 

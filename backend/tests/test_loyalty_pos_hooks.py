@@ -185,3 +185,35 @@ def test_serialized_sale_includes_customer_and_preview(pos_app):
     assert data['customer'] == {'id': customer.id, 'full_name': 'Lucía Pérez', 'balance': 14}
     assert data['cafecitos_preview'] == 2
     assert data['items'][0]['is_redemption'] is False
+
+
+def test_category_reward_redeems_the_chosen_product(pos_app):
+    cashier, cat, customer = _setup()
+    reward = make_reward(None, 8, name='Café gratis', categories=[cat.category])
+    _seed(customer, 8)
+    sale = _open_with(cashier, cat, customer, medialunas=0)
+    with pytest.raises(LoyaltyError, match='Elegí qué producto'):
+        pos_hooks.add_redemption(cashier, sale.id, reward.id, None)
+    sale = pos_hooks.add_redemption(cashier, sale.id, reward.id, [cat.entera.id], cat.taza.id)
+    item = sale.items[-1]
+    assert item.product_variant_id == cat.taza.id and item.is_redemption and item.line_total == 0
+    movement = LoyaltyMovement.query.filter_by(kind='redeem').one()
+    assert movement.pesos_value == Decimal('2000') and balance_of(customer) == 0
+
+
+def test_reward_rejects_product_outside_its_list(pos_app):
+    cashier, cat, customer = _setup()
+    reward = make_reward(cat.taza, 1)
+    _seed(customer, 5)
+    sale = _open_with(cashier, cat, customer, medialunas=0)
+    with pytest.raises(LoyaltyError, match='no entra en el premio'):
+        pos_hooks.add_redemption(cashier, sale.id, reward.id, None, cat.unidad.id)
+
+
+def test_reward_with_variants_and_category_lists_each_variant_once(pos_app):
+    _cashier, cat, _customer = _setup()
+    reward = make_reward(None, 3, variants=[cat.taza], categories=[cat.category])
+    assert [v.id for v in reward.eligible_variants()] == [cat.taza.id, cat.unidad.id]
+    cat.medialuna.is_active = False
+    db.session.commit()
+    assert [v.id for v in reward.eligible_variants()] == [cat.taza.id]

@@ -89,17 +89,19 @@ El buscador:
 
 - Lo hace **siempre el empleado en el POS**, con el cliente ya asociado a la venta. Botón "Canjear" junto al cliente.
 - Lista los premios activos; los que no alcanzan aparecen deshabilitados con "faltan N".
-- Al confirmar: entra a la venta un ítem del producto del premio a **$0**, marcado como ítem de canje, y se registra un `redeem` por el costo del premio. El resto del saldo queda en el wallet.
+- Si el premio entrega más de un producto, la caja elige cuál se lleva el cliente (con buscador si son muchos). Si entrega uno solo, se salta ese paso. Cualquiera de los productos del premio sale gratis entero, sin importar su precio (decisión del 2026-12-10).
+- Al confirmar: entra a la venta un ítem del producto elegido a **$0**, marcado como ítem de canje, y se registra un `redeem` por el costo del premio. El resto del saldo queda en el wallet.
 - El canje se descuenta **al agregarlo** (no al cerrar), para que el saldo no se pueda gastar dos veces en dos ventas abiertas a la vez.
 - Si se cancela el ítem de canje o la venta, se genera `redeem_reversal`.
 - El ítem de canje sigue el circuito normal del POS (comanda, stock), pero no suma cafecitos.
-- Cada canje guarda: premio, costo en cafecitos vigente en ese momento, **valor en pesos** (precio de la variante del premio en ese momento), venta, empleado, fecha.
+- Cada canje guarda: premio, costo en cafecitos vigente en ese momento, **valor en pesos** (precio de la variante entregada en ese momento), venta, empleado, fecha.
 - Canje siempre total: un premio se paga entero con cafecitos, no se combina con pesos.
 - **Modificadores:** el ítem de canje pide los modificadores obligatorios como cualquier ítem, pero los recargos **se regalan**: la línea queda en $0 con modificadores incluidos. El valor en pesos del canje (5.2) es el precio de la variante más los recargos de los modificadores elegidos.
 
 ## 7. Premios y configuración
 
-- **Premio:** nombre, variante de producto que entrega, costo en cafecitos, activo/inactivo. Ejemplos iniciales: café gratis = 8, focaccia = 10.
+- **Premio:** nombre, qué entrega, costo en cafecitos, activo/inactivo. Ejemplos iniciales: café gratis = 8, focaccia = 10.
+- **Qué entrega un premio:** una o más **categorías enteras** y/o **variantes sueltas** (al menos una de las dos). Ej.: "Café gratis" = toda la categoría Cafetería; "Focaccia" = la variante Focaccia · Porción. Una categoría incluye lo que se le agregue después; los productos o variantes inactivos no se ofrecen. Los cambios de la lista quedan en el historial (campos `categories` y `variants`, con los nombres de antes y después). Tablas `loyalty_reward_categories` y `loyalty_reward_variants`; los premios anteriores (una sola variante) se migraron a su variante como única opción.
 - Cambiar el costo de un premio no afecta canjes ya hechos (quedan congelados). No hay "canjes alcanzados" pendientes: el saldo es el saldo y el costo vigente es el que se cobra al canjear.
 - **Configuración del módulo:** período de cliente activo (días, default 30).
 - **Permisos:** nuevo módulo `Fidelizacion` en `modules`. Asociar clientes y canjear es **solo de la caja** (permiso `POS`); los mozos (`Camarero`) y el permiso `Cobrar` no ven el botón "Cliente" ni "Canjear", y las rutas nuevas lo validan con `module_required('POS')`. Los cafecitos se acreditan igual al cerrar, aunque la venta la haya abierto un mozo, si la caja asoció al cliente. Configurar cafecitos por producto, premios, período, y hacer ajustes manuales: solo usuarios con permiso del módulo Fidelización (usa `module_required`).

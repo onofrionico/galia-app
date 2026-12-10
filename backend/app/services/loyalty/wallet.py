@@ -81,12 +81,12 @@ def reverse_sale_credits(sale, user):
     return total
 
 
-def redeem(sale, item, reward, user):
+def redeem(sale, item, reward, user, variant):
     lock_customer(sale.customer_id)
     available = balance(sale.customer_id)
     if available < reward.cost:
         raise LoyaltyError(f'Le faltan {reward.cost - available} cafecitos')
-    pesos = Decimal(reward.variant.price) + sum((Decimal(m.price_delta or 0) for m in item.modifiers), Decimal('0'))
+    pesos = Decimal(variant.price) + sum((Decimal(m.price_delta or 0) for m in item.modifiers), Decimal('0'))
     movement = LoyaltyMovement(customer_id=sale.customer_id, kind='redeem', amount=-reward.cost,
                                pos_sale_id=sale.id, pos_sale_item=item, reward_id=reward.id,
                                reward_cost=reward.cost, pesos_value=pesos, user_id=user.id)

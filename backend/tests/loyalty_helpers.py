@@ -17,8 +17,10 @@ def make_customer(first='Lucía', last='Pérez', email='lu@test.com', phone=None
     return customer
 
 
-def make_reward(variant, cost, name=None):
-    reward = Reward(name=name or variant.product.name, product_variant_id=variant.id, cost=cost, is_active=True)
+def make_reward(variant, cost, name=None, variants=None, categories=None):
+    reward = Reward(name=name or (variant.product.name if variant else 'Premio'), cost=cost, is_active=True,
+                    variants=variants if variants is not None else ([variant] if variant else []),
+                    categories=categories or [])
     db.session.add(reward)
     db.session.commit()
     return reward
