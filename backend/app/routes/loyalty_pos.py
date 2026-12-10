@@ -27,8 +27,8 @@ def search_customers(current_user):
 @module_required('POS')
 def list_rewards(current_user):
     rewards = Reward.query.filter_by(is_active=True).order_by(Reward.position, Reward.cost, Reward.id).all()
-    return jsonify([{'id': r.id, 'name': r.name, 'cost': r.cost, 'product_variant_id': r.product_variant_id,
-                     'product_id': r.variant.product_id} for r in rewards])
+    return jsonify([{'id': r.id, 'name': r.name, 'cost': r.cost,
+                     'variant_ids': [v.id for v in r.eligible_variants()]} for r in rewards])
 
 
 @bp.route('/pos-sales/<int:sale_id>/customer', methods=['PUT'])
@@ -45,5 +45,5 @@ def add_redemption(current_user, sale_id):
     def action():
         body = _body()
         return pos_hooks.add_redemption(current_user, sale_id, body.get('reward_id'),
-                                        body.get('modifier_option_ids'))
+                                        body.get('modifier_option_ids'), body.get('product_variant_id'))
     return _respond(action)

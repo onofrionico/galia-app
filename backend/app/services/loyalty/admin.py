@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from app.extensions import db
-from app.models import ProductVariant
+from app.models import ProductCategory, ProductVariant
 from app.models.loyalty import Customer, LoyaltyChangeLog, LoyaltySettings, Reward, new_qr_token
 from app.services.loyalty.errors import LoyaltyError
 
@@ -46,11 +46,6 @@ def _reward_fields(data, partial):
         if not name:
             raise LoyaltyError('El premio necesita un nombre')
         fields['name'] = name[:100]
-    if 'product_variant_id' in data or not partial:
-        variant = db.session.get(ProductVariant, data.get('product_variant_id') or 0)
-        if variant is None:
-            raise LoyaltyError('Elegí el producto que entrega el premio')
-        fields['product_variant_id'] = variant.id
     if 'cost' in data or not partial:
         fields['cost'] = _int(data.get('cost'), 'El costo', 1, 100000)
     if 'is_active' in data:
@@ -60,8 +55,53 @@ def _reward_fields(data, partial):
     return fields
 
 
+def _ids(value, label):
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise LoyaltyError(f'{label} tiene que ser una lista')
+    try:
+        return sorted({int(v) for v in value if not isinstance(v, bool)})
+    except (TypeError, ValueError):
+        raise LoyaltyError(f'{label} tiene que ser una lista de números')
+
+
+def _reward_items(data, partial, reward=None):
+    """Variantes y categorías que entrega el premio. Devuelve solo las listas que vienen en `data`."""
+    items = {}
+    if 'variant_ids' in data or not partial:
+        ids = _ids(data.get('variant_ids'), 'Los productos')
+        variants = ProductVariant.query.filter(ProductVariant.id.in_(ids)).all() if ids else []
+        if len(variants) != len(ids):
+            raise LoyaltyError('Algún producto no existe', 404)
+        items['variants'] = variants
+    if 'category_ids' in data or not partial:
+        ids = _ids(data.get('category_ids'), 'Las categorías')
+        categories = ProductCategory.query.filter(ProductCategory.id.in_(ids)).all() if ids else []
+        if len(categories) != len(ids):
+            raise LoyaltyError('Alguna categoría no existe', 404)
+        items['categories'] = categories
+    variants = items.get('variants', reward.variants if reward else [])
+    categories = items.get('categories', reward.categories if reward else [])
+    if not variants and not categories:
+        raise LoyaltyError('Elegí al menos un producto o una categoría que entregue el premio')
+    return items
+
+
+def _variant_label(v):
+    return f'{v.product.name} · {v.name}'
+
+
+def _items_label(field, rows):
+    names = sorted(_variant_label(r) if field == 'variants' else r.name for r in rows)
+    return ', '.join(names) or None
+
+
 def create_reward(user, data):
-    reward = Reward(**_reward_fields(data or {}, partial=False))
+    data = data or {}
+    fields = _reward_fields(data, partial=False)
+    items = _reward_items(data, partial=False)
+    reward = Reward(**fields, **items)
     db.session.add(reward)
     db.session.flush()
     _log(user, 'reward', reward.id, 'created', None, reward.name)
@@ -70,13 +110,19 @@ def create_reward(user, data):
 
 
 def update_reward(user, reward_id, data):
+    data = data or {}
     reward = db.session.get(Reward, reward_id)
     if reward is None:
         raise LoyaltyError('El premio no existe', 404)
-    for field, value in _reward_fields(data or {}, partial=True).items():
+    for field, value in _reward_fields(data, partial=True).items():
         if getattr(reward, field) != value:
             _log(user, 'reward', reward.id, field, getattr(reward, field), value)
             setattr(reward, field, value)
+    for field, rows in _reward_items(data, partial=True, reward=reward).items():
+        current = getattr(reward, field)
+        if {r.id for r in current} != {r.id for r in rows}:
+            _log(user, 'reward', reward.id, field, _items_label(field, current), _items_label(field, rows))
+            setattr(reward, field, rows)
     db.session.commit()
     return reward
 

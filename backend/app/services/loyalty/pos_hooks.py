@@ -34,7 +34,24 @@ def set_customer(user, sale_id, customer_id):
     return sale
 
 
-def add_redemption(user, sale_id, reward_id, modifier_option_ids):
+def _redemption_variant(reward, product_variant_id):
+    """La variante que entrega el canje: la elegida en la caja, o la única que tiene el premio."""
+    if product_variant_id is None:
+        eligible = reward.eligible_variants()
+        if len(eligible) == 1:
+            return eligible[0]
+        if not eligible:
+            raise LoyaltyError('El producto del premio no está disponible')
+        raise LoyaltyError('Elegí qué producto entrega el premio')
+    variant = db.session.get(ProductVariant, parse_id(product_variant_id, 'El producto'))
+    if variant is None or not variant.is_active or not variant.product.is_active:
+        raise LoyaltyError('El producto del premio no está disponible')
+    if not reward.is_eligible(variant):
+        raise LoyaltyError('Ese producto no entra en el premio')
+    return variant
+
+
+def add_redemption(user, sale_id, reward_id, modifier_option_ids, product_variant_id=None):
     sale = load_sale(sale_id)
     require_status(sale, ('open',), 'Solo se canjea en una venta abierta')
     if not sale.customer_id:
@@ -44,13 +61,11 @@ def add_redemption(user, sale_id, reward_id, modifier_option_ids):
     reward = db.session.get(Reward, parse_id(reward_id, 'El premio'))
     if reward is None or not reward.is_active:
         raise LoyaltyError('El premio no está disponible', 404)
-    variant = db.session.get(ProductVariant, reward.product_variant_id)
-    if variant is None or not variant.is_active or not variant.product.is_active:
-        raise LoyaltyError('El producto del premio no está disponible')
+    variant = _redemption_variant(reward, product_variant_id)
     options = sale_service._validate_modifiers(variant.product_id, modifier_option_ids)
     item = sale_service.build_item(user, variant, Decimal('1'), options, free=True, reward_id=reward.id)
     sale.items.append(item)
-    movement = wallet.redeem(sale, item, reward, user)
+    movement = wallet.redeem(sale, item, reward, user, variant)
     recalc(sale)
     audit.record(sale, user, 'redemption_added', item=item, reward_id=reward.id, cost=reward.cost,
                  pesos_value=str(movement.pesos_value), modifiers=[o.name for o in options])

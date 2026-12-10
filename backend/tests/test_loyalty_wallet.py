@@ -100,7 +100,7 @@ def test_redeem_rejects_when_short(pos_app):
     sale = _sale(cashier, customer, cat, cortados=0, medialunas=1)
     item = _redemption_item(cashier, sale, cat, reward, cat.entera)
     with pytest.raises(LoyaltyError, match='Le faltan 3 cafecitos'):
-        wallet.redeem(sale, item, reward, cashier)
+        wallet.redeem(sale, item, reward, cashier, cat.taza)
 
 
 def test_redeem_records_cost_and_pesos_value(pos_app):
@@ -109,7 +109,7 @@ def test_redeem_records_cost_and_pesos_value(pos_app):
     _credit(customer, 10)
     sale = _sale(cashier, customer, cat, cortados=0, medialunas=1)
     item = _redemption_item(cashier, sale, cat, reward, cat.almendras)
-    movement = wallet.redeem(sale, item, reward, cashier)
+    movement = wallet.redeem(sale, item, reward, cashier, cat.taza)
     db.session.commit()
     assert movement.kind == 'redeem' and movement.amount == -8
     assert movement.reward_cost == 8 and movement.pesos_value == Decimal('2300')
@@ -122,7 +122,7 @@ def test_reverse_redemption_refunds_once(pos_app):
     _credit(customer, 8)
     sale = _sale(cashier, customer, cat, cortados=0, medialunas=1)
     item = _redemption_item(cashier, sale, cat, reward, cat.entera)
-    wallet.redeem(sale, item, reward, cashier)
+    wallet.redeem(sale, item, reward, cashier, cat.taza)
     db.session.commit()
     assert wallet.reverse_redemption(item, cashier).amount == 8
     assert wallet.reverse_redemption(item, cashier) is None
@@ -160,7 +160,7 @@ def test_earn_reversal_may_leave_negative_balance(pos_app):
     sale_service.add_item(cashier, other.id, cat.unidad.id, quantity=1)
     item = other.items[-1]
     item.reward_id = reward.id
-    wallet.redeem(other, item, reward, cashier)
+    wallet.redeem(other, item, reward, cashier, cat.unidad)
     wallet.reverse_sale_credits(sale, cashier)
     db.session.commit()
     assert balance_of(customer) == -7
