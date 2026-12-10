@@ -3,6 +3,7 @@ import { useAuth } from '@/context/AuthContext'
 import api from '@/services/api'
 import { posCashApi } from '../api/posApi'
 import { useCashMutation, useExpenseCategories } from '../hooks/useCash'
+import { useLookup } from '../hooks/usePosQueries'
 import Modal from '../ui/Modal'
 import { btn } from '../ui/buttons'
 import { argentinaDate, openedBeforeToday } from '../utils/cashMath'
@@ -17,6 +18,11 @@ export default function MovementModal({ session, kind, onClose }) {
   const isExpense = kind === 'expense'
   const canPickSupplier = isExpense && hasModuleAccess('Suppliers')
   const { data: categories = [] } = useExpenseCategories(isExpense)
+  const { data: methods = [] } = useLookup('payment-methods', isExpense)
+  const [methodId, setMethodId] = useState('')
+  // Por defecto, el primer medio de efectivo (el gasto sale de la caja).
+  const selectedMethodId = methodId || String(methods.find((m) => m.kind === 'cash')?.id ?? methods[0]?.id ?? '')
+  const selectedMethod = methods.find((m) => String(m.id) === selectedMethodId)
   const [suppliers, setSuppliers] = useState([])
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
@@ -43,6 +49,7 @@ export default function MovementModal({ session, kind, onClose }) {
     if (isExpense) {
       body.category_id = Number(categoryId)
       if (supplierId) body.supplier_id = Number(supplierId)
+      if (selectedMethodId) body.payment_method_id = Number(selectedMethodId)
       if (pickDate) {
         if (!expenseDate) return setError('Indicá la fecha del gasto')
         body.expense_date = expenseDate
@@ -74,6 +81,16 @@ export default function MovementModal({ session, kind, onClose }) {
               <option value="">Elegí una categoría</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
+          </label>
+        )}
+        {isExpense && methods.length > 0 && (
+          <label className="block text-sm font-medium text-gray-700">Medio de pago
+            <select value={selectedMethodId} onChange={(e) => { setMethodId(e.target.value); setError('') }} className={field}>
+              {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            {selectedMethod && selectedMethod.kind !== 'cash' && (
+              <span className="mt-1 block text-xs font-normal text-gray-500">No descuenta del efectivo de la caja.</span>
+            )}
           </label>
         )}
         {pickDate && (

@@ -56,6 +56,9 @@ class CashMovement(db.Model):
     amount = db.Column(db.Numeric(12, 2), nullable=False)
     reason = db.Column(db.String(255), nullable=True)
     expense_id = db.Column(db.Integer, db.ForeignKey('expenses.id'), nullable=True)
+    # Medio con el que se pagó un gasto. Vacío o de efectivo: sale de la caja; otro medio (transferencia, tarjeta)
+    # queda registrado en la caja pero no mueve el efectivo.
+    payment_method_id = db.Column(db.Integer, db.ForeignKey('payment_methods.id'), nullable=True)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False)
     cancelled_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
@@ -64,10 +67,15 @@ class CashMovement(db.Model):
 
     session = db.relationship('CashSession', back_populates='movements')
     creator = db.relationship('User', foreign_keys=[created_by])
+    payment_method = db.relationship('PaymentMethod')
 
     @property
     def is_active(self):
         return self.cancelled_at is None
+
+    @property
+    def affects_cash(self):
+        return self.payment_method is None or self.payment_method.kind == 'cash'
 
 
 class CashSessionCount(db.Model):

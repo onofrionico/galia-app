@@ -9,7 +9,9 @@ def person(user):
 
 def movement_to_dict(movement):
     return {'id': movement.id, 'kind': movement.kind, 'amount': _money(movement.amount), 'reason': movement.reason,
-            'expense_id': movement.expense_id, 'created_by': person(movement.creator),
+            'expense_id': movement.expense_id, 'payment_method_id': movement.payment_method_id,
+            'payment_method_name': movement.payment_method.name if movement.payment_method else None,
+            'affects_cash': movement.affects_cash, 'created_by': person(movement.creator),
             'created_at': _iso(movement.created_at), 'cancelled_at': _iso(movement.cancelled_at),
             'cancel_reason': movement.cancel_reason, 'is_active': movement.is_active}
 

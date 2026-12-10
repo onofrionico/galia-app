@@ -185,7 +185,18 @@ def _expense_date(session, value):
     return day
 
 
-def _create_expense(user, session, amount, reason, category_id, supplier_id, fecha):
+def _expense_method(payment_method_id):
+    """Medio de pago del gasto: el elegido (activo) o, si no se indica, el primer medio de efectivo."""
+    if payment_method_id is None or payment_method_id == '':
+        return (PaymentMethod.query.filter_by(kind='cash', is_active=True)
+                .order_by(PaymentMethod.position, PaymentMethod.id).first())
+    method = db.session.get(PaymentMethod, parse_id(payment_method_id, 'El medio de pago'))
+    if method is None or not method.is_active:
+        raise bad_request('El medio de pago no existe')
+    return method
+
+
+def _create_expense(user, session, amount, reason, category_id, supplier_id, fecha, method):
     category = db.session.get(ExpenseCategory, parse_id(category_id, 'La categoría'))
     if category is None or not category.is_active:
         raise bad_request('La categoría de gasto no existe')
@@ -197,14 +208,16 @@ def _create_expense(user, session, amount, reason, category_id, supplier_id, fec
     expense = Expense(fecha=fecha, importe=amount, comentario=reason,
                       category_id=category.id, supplier_id=supplier.id if supplier else None,
                       proveedor=supplier.name[:200] if supplier else None, de_caja=True,
-                      caja=session.register.name[:100], medio_pago='Efectivo', estado_pago='Pagado',
+                      caja=session.register.name[:100],
+                      medio_pago=method.name[:100] if method else 'Efectivo', estado_pago='Pagado',
                       creado_por=user.email[:100], cancelado=False)
     db.session.add(expense)
     db.session.flush()
     return expense
 
 
-def add_movement(user, session_id, kind, amount, reason, category_id=None, supplier_id=None, expense_date=None):
+def add_movement(user, session_id, kind, amount, reason, category_id=None, supplier_id=None, expense_date=None,
+                 payment_method_id=None):
     if kind not in MOVEMENT_KINDS:
         raise bad_request('El tipo de movimiento es inválido')
     session = load_session(session_id, lock=True)
@@ -213,14 +226,17 @@ def add_movement(user, session_id, kind, amount, reason, category_id=None, suppl
     amount = _money(amount, 'El monto', Decimal('0.01'))
     reason = require_reason(reason)
     fecha = _expense_date(session, expense_date) if kind == 'expense' else None
+    method = _expense_method(payment_method_id) if kind == 'expense' else None
     movement = CashMovement(session_id=session.id, kind=kind, amount=amount, reason=reason, created_by=user.id,
-                            created_at=now())
+                            created_at=now(), payment_method_id=method.id if method else None)
     if kind == 'expense' and not session.is_practice:  # un gasto de práctica no crea un gasto real
-        movement.expense_id = _create_expense(user, session, amount, reason, category_id, supplier_id, fecha).id
+        movement.expense_id = _create_expense(user, session, amount, reason, category_id, supplier_id, fecha,
+                                              method).id
     db.session.add(movement)
     db.session.flush()
+    extra = {'payment_method': method.name} if method else {}
     _event(session.register_id, session.id, user, 'movement_added', movement_id=movement.id, kind=kind,
-           amount=amount, reason=reason)
+           amount=amount, reason=reason, **extra)
     db.session.commit()
     db.session.refresh(session)
     return session
@@ -258,9 +274,10 @@ def _payments_by_method(session_id, column):
 
 
 def _movement_totals(session):
+    """Totales que mueven el efectivo: un gasto pagado con otro medio no sale de la caja."""
     totals = {kind: ZERO for kind in CASH_SIGN}
     for movement in session.movements:
-        if movement.cancelled_at is None:
+        if movement.cancelled_at is None and movement.affects_cash:
             totals[movement.kind] += movement.amount
     return totals
 

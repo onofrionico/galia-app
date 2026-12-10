@@ -125,7 +125,7 @@ def add_movement(current_user, session_id):
         return _payload(cash_service.add_movement(
             current_user, session_id, data.get('kind'), data.get('amount'), data.get('reason'),
             category_id=data.get('category_id'), supplier_id=data.get('supplier_id'),
-            expense_date=data.get('expense_date')))
+            expense_date=data.get('expense_date'), payment_method_id=data.get('payment_method_id')))
     return _run(action)
 
 
