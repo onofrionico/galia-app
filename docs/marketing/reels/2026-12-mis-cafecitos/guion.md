@@ -19,7 +19,16 @@
 | 23,4–26,8 s | **Paso 5** | "Canjeá tu premio" · "Con 8 ☕ el café va por nuestra cuenta." | En la caja se toca "Canjear", el saldo vuelve a 0 y aparece el sello "¡Café gratis!" con la taza de Galia. "Con 10 ☕ te llevás una focaccia" |
 | 26,8–30 s | **Cierre / CTA** | "Sumá cafecitos" · "Link en la bio → ☕ Mis cafecitos" · "¿Tenés la tarjeta de papel? Traela y te pasamos los sellos." | Barrido a ciruela; la taza con la flor (sin fondo, con trazos crema para que se lea sobre ciruela), el logo y un botón lima |
 
-Las pantallas del celu copian las de la página real (`menu-site/src/cafecitos/CafecitosApp.jsx`), con los mismos textos de los botones. El QR que se ve es ilustrativo y no se puede escanear.
+Las pantallas del celu copian las de la página real (`menu-site/src/cafecitos/CafecitosApp.jsx`), con los mismos textos de los botones. El QR del cartel del mostrador (paso 1) es real y lleva a https://galia-carta.onrender.com/cafecitos. El QR del celu de la clienta (paso 4) es ilustrativo, porque en la vida real es el código personal de cada cliente.
+
+## Versión historia (15 s)
+
+`historia-mis-cafecitos.mp4`: la misma animación con otro ritmo, pensada para historias. Se abre con `reel.html?story`.
+
+- Saca el titular de presentación y el paso del perfil ("Contanos de vos"); los pasos quedan en 4: QR, ingreso, caja y canje.
+- Los carteles de PASO y los titulares bajan un poco para que no los tape el encabezado de las historias.
+- El cierre dice "Tocá el link ☕ Mis cafecitos": al subirla, agregar el sticker de link a https://galia-carta.onrender.com/cafecitos debajo del texto de la tarjeta de papel.
+- Los cortes están en la constante `STORY_CUTS` del script.
 
 ## Texto sugerido para la publicación
 
@@ -32,6 +41,6 @@ Las pantallas del celu copian las de la página real (`menu-site/src/cafecitos/C
 ## Cómo editarlo y volver a exportarlo
 
 `reel.html` es la animación: se abre en el navegador y se reproduce en bucle. Los textos están en el HTML y los tiempos de cada escena en la constante `S` del script.
-Para volver a exportar el MP4: `node docs/marketing/reels/2026-12-mis-cafecitos/render.js` (necesita Playwright con Chromium y ffmpeg). Renderiza cuadro a cuadro con `window.seek(t)` y arma el video a 30 fps.
+Para volver a exportar el MP4: `node docs/marketing/reels/2026-12-mis-cafecitos/render.js` (y con `--story` la versión historia) (necesita Playwright con Chromium y ffmpeg). Renderiza cuadro a cuadro con `window.seek(t)` y arma el video a 30 fps.
 
 Usa el sistema de diseño Galia: paleta `mg` (ciruela `#673b4c`, crema `#edece4`, arena, terracota `#dd8c76`, lima `#cbd159`), Anton para titulares y DM Sans para el texto, con el logo y las flores de `menu-site/public`.
