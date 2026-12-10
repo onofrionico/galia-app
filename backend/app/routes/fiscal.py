@@ -79,7 +79,8 @@ def preview(current_user, sale_id):
 @module_required('POS')
 def issue(current_user, sale_id):
     body = _body()
-    return _issued(lambda: invoice_service.issue(current_user, sale_id, body.get('customer'), body.get('emitter_id')))
+    return _issued(lambda: invoice_service.issue(current_user, sale_id, body.get('customer'), body.get('emitter_id'),
+                                                 print_ticket=body.get('print') is not False))
 
 
 @bp.route('/sales/<int:sale_id>/invoices', methods=['GET'])
