@@ -19,7 +19,7 @@ import { BILLING, canInvoice } from '../components/sales/billing';
 // La vista inicial muestra las ventas de hoy.
 const initialFilters = () => {
   const { from, to } = defaultRange();
-  return { fecha_desde: from, fecha_hasta: to, estado: '', tipo_venta: '', origen: '', facturacion: '' };
+  return { fecha_desde: from, fecha_hasta: to, estado: '', tipo_venta: '', origen: '', facturacion: '', medio_pago: '' };
 };
 
 const Sales = () => {
@@ -88,6 +88,7 @@ const Sales = () => {
       if (filters.tipo_venta) params.append('tipo_venta', filters.tipo_venta);
       if (filters.origen) params.append('origen', filters.origen);
       if (filters.facturacion) params.append('facturacion', filters.facturacion);
+      if (filters.medio_pago) params.append('medio_pago', filters.medio_pago);
       
       const response = await api.get(`/sales?${params.toString()}`);
       setSales(response.data.sales);
@@ -467,7 +468,7 @@ const Sales = () => {
           >
             <Filter className="w-4 h-4" />
             Filtros
-            {[filters.estado, filters.tipo_venta, filters.origen, filters.facturacion].some(v => v) && (
+            {[filters.estado, filters.tipo_venta, filters.origen, filters.facturacion, filters.medio_pago].some(v => v) && (
               <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full">
                 Activos
               </span>
@@ -484,7 +485,7 @@ const Sales = () => {
         </div>
         
         {showFilters && (
-          <div className="p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Estado</label>
               <select
@@ -539,8 +540,23 @@ const Sales = () => {
                 <option value="con_factura">Con factura (POS)</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Medio de pago</label>
+              <select
+                value={filters.medio_pago}
+                onChange={(e) => handleFilterChange('medio_pago', e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Todos</option>
+                {filterOptions.medios_pago.map(m => (
+                  <option key={m} value={m}>{m === 'Mixto' ? 'Mixto (varios medios)' : m}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">Incluye las ventas en las que se usó junto con otros medios.</p>
+            </div>
             
-            <div className="md:col-span-4 flex justify-end">
+            <div className="col-span-full flex justify-end">
               <button
                 onClick={clearFilters}
                 className="text-sm text-gray-600 hover:text-gray-800"
