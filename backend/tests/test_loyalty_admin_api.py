@@ -67,13 +67,23 @@ def test_reward_crud_logs_and_cost_change_does_not_touch_past_redemptions(pos_ap
 
 def test_settings_validates_range(pos_app):
     client, headers, _ = _admin(pos_app)
-    assert client.get(f'{BASE}/settings', headers=headers).get_json() == {'active_days': 30}
+    assert client.get(f'{BASE}/settings', headers=headers).get_json() == {'active_days': 30, 'show_qr': False}
     assert client.put(f'{BASE}/settings', headers=headers, json={'active_days': 0}).status_code == 400
     assert client.put(f'{BASE}/settings', headers=headers, json={'active_days': 366}).status_code == 400
-    assert client.put(f'{BASE}/settings', headers=headers, json={'active_days': 45}).get_json() == {'active_days': 45}
+    assert client.put(f'{BASE}/settings', headers=headers, json={'active_days': 45}).get_json() == {'active_days': 45, 'show_qr': False}
     assert LoyaltySettings.get().active_days == 45
     log = LoyaltyChangeLog.query.filter_by(entity='settings').one()
     assert (log.field, log.old_value, log.new_value) == ('active_days', '30', '45')
+
+
+def test_settings_toggle_show_qr(pos_app):
+    client, headers, _ = _admin(pos_app)
+    assert client.put(f'{BASE}/settings', headers=headers, json={'show_qr': 'si'}).status_code == 400
+    assert client.put(f'{BASE}/settings', headers=headers, json={'show_qr': True}).get_json() == \
+        {'active_days': 30, 'show_qr': True}
+    assert LoyaltySettings.get().show_qr is True
+    log = LoyaltyChangeLog.query.filter_by(entity='settings').one()
+    assert (log.field, log.old_value, log.new_value) == ('show_qr', 'False', 'True')
 
 
 def test_adjustment_endpoint_requires_reason(pos_app):

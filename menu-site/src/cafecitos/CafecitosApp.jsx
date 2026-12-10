@@ -240,7 +240,9 @@ function Wallet({ onLogout }) {
     try {
       const [me, movements, rewards] = await Promise.all([cafecitosApi.me(), cafecitosApi.movements(), cafecitosApi.rewards()])
       setState({ status: 'ready', me, movements, rewards })
-      setQr(await QRCode.toDataURL(me.qr_token, { margin: 1, width: 240, color: { dark: '#43203A', light: '#FFFFFF' } }))
+      setQr(me.show_qr
+        ? await QRCode.toDataURL(me.qr_token, { margin: 1, width: 240, color: { dark: '#43203A', light: '#FFFFFF' } })
+        : '')
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) onLogout()
       else setState({ status: 'error', message: err.message })
@@ -260,8 +262,14 @@ function Wallet({ onLogout }) {
         <p className="text-plum-light">Hola, {me.first_name || 'cliente'}</p>
         <p className="font-display text-6xl text-plum">{me.balance} <span aria-hidden="true">☕</span></p>
         <p className="text-plum-light">cafecitos</p>
-        {qr && <img src={qr} alt="Tu código QR para la caja" className="mx-auto mt-4 h-56 w-56 rounded-xl" />}
-        <p className="mt-2 text-sm text-plum-light">Mostralo en la caja</p>
+        {qr ? (
+          <>
+            <img src={qr} alt="Tu código QR para la caja" className="mx-auto mt-4 h-56 w-56 rounded-xl" />
+            <p className="mt-2 text-sm text-plum-light">Mostralo en la caja</p>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-plum-light">Para sumar o canjear, decí tu nombre, teléfono o mail en la caja.</p>
+        )}
       </section>
 
       <section className="rounded-3xl bg-white/70 p-5">

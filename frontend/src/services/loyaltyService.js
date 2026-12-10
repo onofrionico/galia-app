@@ -24,7 +24,7 @@ const report = (name, range) => data(api.get(reportsUrl(name, range).slice(API_P
 
 const loyaltyService = {
   getSettings: () => data(api.get(`${ADMIN}/settings`)),
-  updateSettings: (activeDays) => data(api.put(`${ADMIN}/settings`, { active_days: activeDays })),
+  updateSettings: (changes) => data(api.put(`${ADMIN}/settings`, changes)),
   listRewards: () => data(api.get(`${ADMIN}/rewards`)),
   createReward: (body) => data(api.post(`${ADMIN}/rewards`, body)),
   updateReward: (id, body) => data(api.put(`${ADMIN}/rewards/${id}`, body)),

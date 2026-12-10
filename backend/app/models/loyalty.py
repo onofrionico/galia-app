@@ -116,6 +116,8 @@ class LoyaltySettings(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     active_days = db.Column(db.Integer, nullable=False, default=30)
+    # El QR de "Mis cafecitos" sólo sirve si la caja tiene lector; sin lector confunde al cliente.
+    show_qr = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     updated_at = db.Column(db.DateTime, nullable=True)
     updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
@@ -123,7 +125,7 @@ class LoyaltySettings(db.Model):
     def get(cls):
         row = cls.query.order_by(cls.id).first()
         if row is None:
-            row = cls(active_days=30)
+            row = cls(active_days=30, show_qr=False)
             db.session.add(row)
             db.session.commit()
         return row

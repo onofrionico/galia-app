@@ -52,6 +52,10 @@ def _customer(c):
             'created_at': c.created_at.isoformat()}
 
 
+def _settings(s):
+    return {'active_days': s.active_days, 'show_qr': s.show_qr}
+
+
 def _guard(f):
     """token + módulo Fidelizacion, en ese orden."""
     return token_required(module_required('Fidelizacion')(f))
@@ -60,13 +64,14 @@ def _guard(f):
 @bp.route('/settings', methods=['GET'])
 @_guard
 def get_settings(current_user):
-    return jsonify({'active_days': LoyaltySettings.get().active_days})
+    return jsonify(_settings(LoyaltySettings.get()))
 
 
 @bp.route('/settings', methods=['PUT'])
 @_guard
 def put_settings(current_user):
-    return jsonify({'active_days': admin.update_settings(current_user, _body().get('active_days')).active_days})
+    body = _body()
+    return jsonify(_settings(admin.update_settings(current_user, body.get('active_days'), body.get('show_qr'))))
 
 
 @bp.route('/rewards', methods=['GET'])

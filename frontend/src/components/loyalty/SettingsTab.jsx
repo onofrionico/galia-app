@@ -6,15 +6,30 @@ import { ErrorText, button, input, loyaltyKeys, useLoyaltyMutation } from './sha
 export default function SettingsTab() {
   const { data: settings } = useQuery({ queryKey: loyaltyKeys.settings, queryFn: loyaltyService.getSettings })
   const [days, setDays] = useState('')
-  useEffect(() => { if (settings) setDays(String(settings.active_days)) }, [settings])
-  const save = useLoyaltyMutation(() => loyaltyService.updateSettings(Number(days)))
+  const [showQr, setShowQr] = useState(false)
+  useEffect(() => {
+    if (settings) {
+      setDays(String(settings.active_days))
+      setShowQr(Boolean(settings.show_qr))
+    }
+  }, [settings])
+  const save = useLoyaltyMutation(() => loyaltyService.updateSettings({ active_days: Number(days), show_qr: showQr }))
   return (
-    <form className="max-w-md space-y-2" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+    <form className="max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <label className="block">
         <span className="font-medium">Período de cliente activo</span>
         <span className="block text-sm text-gray-600">Un cliente es activo si vino al menos una vez en estos días.</span>
         <span className="mt-1 flex items-center gap-2">
           <input className={`${input} w-24`} type="number" min="1" max="365" value={days} onChange={(e) => setDays(e.target.value)} /> días
+        </span>
+      </label>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" className="mt-1" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />
+        <span>
+          <span className="font-medium">Mostrar el QR al cliente en "Mis cafecitos"</span>
+          <span className="block text-sm text-gray-600">
+            Activalo sólo si la caja tiene lector de QR. Apagado, el cliente ve que en la caja lo buscan por nombre, teléfono o mail.
+          </span>
         </span>
       </label>
       <button type="submit" className={button(true)} disabled={save.isPending}>Guardar</button>

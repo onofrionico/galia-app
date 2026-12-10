@@ -81,14 +81,22 @@ def update_reward(user, reward_id, data):
     return reward
 
 
-def update_settings(user, active_days):
-    active_days = _int(active_days, 'El período de activos', 1, 365)
+def update_settings(user, active_days=None, show_qr=None):
+    """Actualiza sólo los campos que vienen (None = no tocar)."""
     settings = LoyaltySettings.get()
-    if settings.active_days != active_days:
-        _log(user, 'settings', settings.id, 'active_days', settings.active_days, active_days)
-        settings.active_days = active_days
-        settings.updated_at = datetime.utcnow()
-        settings.updated_by = user.id
+    changes = {}
+    if active_days is not None:
+        changes['active_days'] = _int(active_days, 'El período de activos', 1, 365)
+    if show_qr is not None:
+        if not isinstance(show_qr, bool):
+            raise LoyaltyError('Mostrar QR tiene que ser sí o no')
+        changes['show_qr'] = show_qr
+    for field, value in changes.items():
+        if getattr(settings, field) != value:
+            _log(user, 'settings', settings.id, field, getattr(settings, field), value)
+            setattr(settings, field, value)
+            settings.updated_at = datetime.utcnow()
+            settings.updated_by = user.id
     db.session.commit()
     return settings
 
