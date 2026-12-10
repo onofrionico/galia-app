@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argentinaToday, daySummary, isToday, shiftDay } from './daySales'
+import { argentinaToday, daySummary, isToday, pendingSummary, shiftDay } from './daySales'
 
 describe('argentinaToday', () => {
   it('usa la fecha de Argentina (UTC-3), no la del reloj UTC', () => {
@@ -36,5 +36,21 @@ describe('daySummary', () => {
 
   it('sin ventas devuelve ceros', () => {
     expect(daySummary([])).toEqual({ closed: 0, cancelled: 0, total: 0 })
+  })
+})
+
+describe('pendingSummary', () => {
+  it('suma las abiertas y con cuenta pedida, sin cerradas ni anuladas', () => {
+    const sales = [
+      { status: 'open', total: 1200.1 },
+      { status: 'billing', total: 800.2 },
+      { status: 'closed', total: 5000 },
+      { status: 'cancelled', total: 9999 },
+    ]
+    expect(pendingSummary(sales)).toEqual({ count: 2, total: 2000.3 })
+  })
+
+  it('sin ventas en curso devuelve ceros', () => {
+    expect(pendingSummary([])).toEqual({ count: 0, total: 0 })
   })
 })
