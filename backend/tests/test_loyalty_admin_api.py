@@ -65,7 +65,7 @@ def test_reward_crud_logs_and_cost_change_does_not_touch_past_redemptions(pos_ap
     client, headers, _ = _admin(pos_app)
     cat = make_catalog()
     created = client.post(f'{BASE}/rewards', headers=headers,
-                          json={'name': 'Café gratis', 'product_variant_id': cat.taza.id, 'cost': 8})
+                          json={'name': 'Café gratis', 'variant_ids': [cat.taza.id], 'cost': 8})
     assert created.status_code == 201
     reward_id = created.get_json()['id']
     customer = make_customer()
@@ -79,7 +79,7 @@ def test_reward_crud_logs_and_cost_change_does_not_touch_past_redemptions(pos_ap
     assert ('created', None, 'Café gratis') in fields
     assert ('cost', '8', '10') in fields and ('is_active', 'True', 'False') in fields
     assert client.post(f'{BASE}/rewards', headers=headers,
-                       json={'name': 'X', 'product_variant_id': cat.taza.id, 'cost': 0}).status_code == 400
+                       json={'name': 'X', 'variant_ids': [cat.taza.id], 'cost': 0}).status_code == 400
 
 
 def test_settings_validates_range(pos_app):
@@ -131,3 +131,26 @@ def test_change_log_lists_newest_first(pos_app):
     client.put(f'{BASE}/settings', headers=headers, json={'active_days': 50})
     rows = client.get(f'{BASE}/change-log?entity=settings', headers=headers).get_json()
     assert [r['new_value'] for r in rows] == ['50', '40'] and rows[0]['user'] == 'fide@test.com'
+
+
+def test_reward_with_category_and_variants_logs_changes(pos_app):
+    client, headers, _ = _admin(pos_app)
+    cat = make_catalog()
+    assert client.post(f'{BASE}/rewards', headers=headers,
+                       json={'name': 'Nada', 'cost': 5, 'variant_ids': [], 'category_ids': []}).status_code == 400
+    created = client.post(f'{BASE}/rewards', headers=headers,
+                          json={'name': 'Café gratis', 'cost': 8, 'category_ids': [cat.category.id]})
+    assert created.status_code == 201
+    body = created.get_json()
+    assert body['category_ids'] == [cat.category.id] and body['variant_ids'] == []
+    assert body['categories'] == [{'id': cat.category.id, 'name': 'Cafetería'}]
+    updated = client.put(f"{BASE}/rewards/{body['id']}", headers=headers,
+                         json={'variant_ids': [cat.unidad.id], 'category_ids': []}).get_json()
+    assert updated['variants'] == [{'id': cat.unidad.id, 'product_name': 'Medialuna', 'variant_name': 'Unidad'}]
+    assert client.put(f"{BASE}/rewards/{body['id']}", headers=headers,
+                      json={'variant_ids': []}).status_code == 400
+    fields = {(l.field, l.old_value, l.new_value) for l in LoyaltyChangeLog.query.filter_by(entity='reward')}
+    assert ('categories', 'Cafetería', None) in fields
+    assert ('variants', None, 'Medialuna · Unidad') in fields
+    assert client.post(f'{BASE}/rewards', headers=headers,
+                       json={'name': 'X', 'cost': 5, 'variant_ids': [99999]}).status_code == 404

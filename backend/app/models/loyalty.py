@@ -74,19 +74,52 @@ class CustomerLoginCode(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
 
+reward_variants = db.Table(
+    'loyalty_reward_variants',
+    db.Column('reward_id', db.Integer, db.ForeignKey('loyalty_rewards.id', ondelete='CASCADE'), primary_key=True),
+    db.Column('product_variant_id', db.Integer, db.ForeignKey('product_variants.id', ondelete='CASCADE'),
+              primary_key=True),
+)
+
+reward_categories = db.Table(
+    'loyalty_reward_categories',
+    db.Column('reward_id', db.Integer, db.ForeignKey('loyalty_rewards.id', ondelete='CASCADE'), primary_key=True),
+    db.Column('category_id', db.Integer, db.ForeignKey('product_categories.id', ondelete='CASCADE'),
+              primary_key=True),
+)
+
+
 class Reward(db.Model):
+    """Premio canjeable por cualquiera de sus productos: variantes sueltas y/o categorías enteras."""
     __tablename__ = 'loyalty_rewards'
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
-    product_variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id'), nullable=False)
     cost = db.Column(db.Integer, nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     position = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    variant = db.relationship('ProductVariant')
+    variants = db.relationship('ProductVariant', secondary=reward_variants)
+    categories = db.relationship('ProductCategory', secondary=reward_categories)
+
+    def eligible_variants(self):
+        """Variantes activas (de productos activos) que puede entregar hoy, sin repetir."""
+        from app.models import Product, ProductVariant
+        category_ids = [c.id for c in self.categories if c.is_active]
+        variant_ids = [v.id for v in self.variants]
+        if not category_ids and not variant_ids:
+            return []
+        query = ProductVariant.query.join(Product).filter(
+            ProductVariant.is_active.is_(True), Product.is_active.is_(True),
+            db.or_(Product.category_id.in_(category_ids), ProductVariant.id.in_(variant_ids)))
+        return query.order_by(Product.name, ProductVariant.name, ProductVariant.id).all()
+
+    def is_eligible(self, variant):
+        if variant.id in {v.id for v in self.variants}:
+            return True
+        return any(c.is_active and c.id == variant.product.category_id for c in self.categories)
 
 
 class LoyaltyMovement(db.Model):

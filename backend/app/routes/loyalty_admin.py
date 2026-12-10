@@ -38,10 +38,12 @@ def _date_arg(name):
 
 
 def _reward(r):
-    return {'id': r.id, 'name': r.name, 'product_variant_id': r.product_variant_id, 'cost': r.cost,
-            'is_active': r.is_active, 'position': r.position,
-            'product_name': r.variant.product.name if r.variant else None,
-            'variant_name': r.variant.name if r.variant else None}
+    return {'id': r.id, 'name': r.name, 'cost': r.cost, 'is_active': r.is_active, 'position': r.position,
+            'variant_ids': sorted(v.id for v in r.variants),
+            'category_ids': sorted(c.id for c in r.categories),
+            'variants': sorted(({'id': v.id, 'product_name': v.product.name, 'variant_name': v.name}
+                                for v in r.variants), key=lambda v: (v['product_name'], v['variant_name'])),
+            'categories': sorted(({'id': c.id, 'name': c.name} for c in r.categories), key=lambda c: c['name'])}
 
 
 def _customer(c):
