@@ -1,0 +1,62 @@
+# Galia App: contexto para Claude
+
+Sistema de gestión de **Galia**, cafetería con servicio a la mesa. Lo usan el dueño o admin, los empleados, los mozos (camarero) y la caja (POS). También tiene sitios públicos: la carta digital, Mis cafecitos (fidelización), la Cena Magnolia (reservas) y /links.
+
+Este archivo es la **memoria compartida entre sesiones**. Cada sesión de Claude arranca de cero desde `main` y solo sabe lo que está en el repo. Si una decisión no quedó acá, en `docs/` o en el código mergeado, la próxima sesión no la conoce.
+
+## Idioma y estilo
+
+- La UI, los textos, los commits, los títulos de PR y la documentación van en **español rioplatense** ("elegí", "cobrá").
+- Los montos se muestran en formato argentino (`1.234,56`): `frontend/src/utils/moneyFormat.js`, `MoneyFormat.jsx`, `MoneyInput.jsx`; en el backend, `app/utils/format_utils.py`.
+- La zona horaria del negocio es Argentina (`America/Argentina/Buenos_Aires`). Usá `app/utils/timezone_utils.py`.
+
+## Stack y estructura
+
+| Parte | Dónde | Tecnología |
+|---|---|---|
+| API | `backend/app` (`routes/`, `services/`, `models/`, `tasks/`) | Flask, SQLAlchemy, Alembic (`flask db`), PostgreSQL |
+| Admin + empleados | `frontend/src/pages`, `components` | React 18, Vite, Tailwind, React Query |
+| POS (caja) | `frontend/src/pos` | Impresión con QZ Tray |
+| Camarero (mozos) | `frontend/src/camarero` | |
+| Sitios públicos | `menu-site/src` (carta, `cafecitos/`, `magnolia/`, links) | Vite + React |
+| Worker de la carta | `backend/app/tasks/menu_tasks.py` | |
+
+Deploy en **Render** (`render.yaml`): `galia-backend`, `galia-frontend`, `galia-carta`, `galia-menu-sync` y la base `galia-db`. Cada PR genera un Preview Environment (ver `PREVIEW_ENVIRONMENTS.md`).
+
+Integraciones: **Fudo** (sincronización de ventas, gastos, productos y caja), **ARCA/AFIP WSFE** (facturación electrónica, `services/fiscal`, `docs/pos/facturacion-arca.md`), **Mercado Pago** (`services/mercadopago`), S3 (documentos), mail.
+
+## Comandos
+
+```bash
+# Backend
+cd backend && python -m pytest -q          # los tests *_pg necesitan POS_PG_TEST_URL (Postgres)
+cd backend && flask db upgrade              # migraciones
+# Frontend
+cd frontend && npm test && npm run build
+cd frontend && npm run lint
+```
+
+El CI (`.github/workflows/ci.yml`) exige:
+- **Un solo head de migraciones.** Además corre upgrade, downgrade y upgrade.
+- Los tests del backend.
+- Los tests y el build del frontend.
+
+## Cómo trabajamos (sesiones en paralelo)
+
+Hay muchas sesiones abiertas a la vez, cada una con un cambio chico o un feature. Para que el contexto se comparta:
+
+1. **Una sesión = una rama = un PR.** Arrancá siempre desde `main` actualizado. Al terminar, abrí el PR. Si un trabajo queda en una rama sin PR, las demás sesiones no lo ven y se pierde.
+2. **Antes de empezar, mirá los PRs abiertos** (`gh api "repos/onofrionico/galia-app/pulls?state=open"`). Puede haber otra sesión tocando los mismos archivos.
+3. **Migraciones:** si otra sesión mergeó una migración antes que vos, rebasá o mergeá `main` y re-encadená `down_revision` para que haya un solo head.
+4. **Specs y planes:** todo requisito funcional nuevo se documenta en `docs/superpowers/specs/AAAA-MM-DD-<tema>-design.md`. El plan de implementación va en `docs/superpowers/plans/AAAA-MM-DD-<tema>.md`. Si cambian los requisitos de algo existente, actualizá su spec.
+5. **Decisiones que valen para todo el proyecto** (convenciones, "esto no se hace así porque…", gotchas de integraciones) van en la sección de abajo de este archivo, en el mismo PR del cambio.
+6. Las guías operativas para el equipo van en `docs/pos/` y `docs/`.
+
+## Decisiones y gotchas
+
+Agregar acá lo que la próxima sesión necesita saber y no es obvio leyendo el código.
+
+- El backend valida los permisos con `@admin_required` y el sistema de permisos (`routes/permissions.py`). Ocultarlo en el frontend no alcanza.
+- ARCA es la fuente de verdad de lo facturado. Puede haber varias razones sociales, cada una con su tope por recategorización.
+- En el POS, los productos iguales se agrupan en la tanda, la precuenta, el ticket y la factura.
+- Los tests no salen a servicios externos (Fudo, AWS, ARCA, Anthropic, Gemini). Para eso están los fakes y helpers de `backend/tests/*_fakes.py` y `*_helpers.py`.
