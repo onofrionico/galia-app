@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { X, Calendar, Plus, Brain } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { format, addDays, startOfWeek, endOfWeek } from 'date-fns'
-import { es } from 'date-fns/locale'
 import api from '@/services/api'
 import MLRecommendations from './MLRecommendations'
 import { scheduleService } from '@/services/scheduleService'
+import { argentinaWeek } from '@/utils/argentinaWeek'
 
 const CreateScheduleModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient()
-  const [startDate, setStartDate] = useState(format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'))
-  const [endDate, setEndDate] = useState(format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'))
+  const [startDate, setStartDate] = useState(() => argentinaWeek(0).start)
+  const [endDate, setEndDate] = useState(() => argentinaWeek(0).end)
   const [error, setError] = useState('')
   const [showRecommendations, setShowRecommendations] = useState(false)
 
@@ -41,18 +40,11 @@ const CreateScheduleModal = ({ isOpen, onClose }) => {
     })
   }
 
-  const setWeekDates = () => {
-    const start = startOfWeek(new Date(), { weekStartsOn: 1 })
-    const end = endOfWeek(new Date(), { weekStartsOn: 1 })
-    setStartDate(format(start, 'yyyy-MM-dd'))
-    setEndDate(format(end, 'yyyy-MM-dd'))
-  }
-
-  const setNextWeekDates = () => {
-    const start = startOfWeek(addDays(new Date(), 7), { weekStartsOn: 1 })
-    const end = endOfWeek(addDays(new Date(), 7), { weekStartsOn: 1 })
-    setStartDate(format(start, 'yyyy-MM-dd'))
-    setEndDate(format(end, 'yyyy-MM-dd'))
+  const handleQuickFill = (period) => {
+    const { start, end } = argentinaWeek(period === 'next_week' ? 1 : 0)
+    setStartDate(start)
+    setEndDate(end)
+    setError('')
   }
 
   if (!isOpen) return null
