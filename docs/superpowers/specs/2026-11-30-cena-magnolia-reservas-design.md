@@ -186,6 +186,18 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
     alergias/sin TACC/vegetariano destacados; detalle por comensal. Filtros por estado y horario.
   - **Acciones:** cancelar con motivo obligatorio (libera los lugares; la devolución de la seña la hace
     el admin en Mercado Pago), reenviar mail. Las `pagada_sin_lugar` se destacan.
+  - **Cambiar horario** (agregado 2026-12-10): el admin pasa una reserva `confirmada`, `pendiente`
+    (con el apartado vigente) o `pagada_sin_lugar` a otro horario de la misma cena. Solo si en el
+    horario nuevo entran todos sus comensales (cupo del horario y total, sin contarse a sí misma); si no,
+    se rechaza con los lugares que quedan. Queda en el historial (`reservation_slot_changed`).
+    - Given una confirmada de 2 a las 21:00 y lugar a las 22:00, When el admin la pasa a las 22:00,
+      Then libera los 2 lugares de las 21:00, ocupa 2 de las 22:00 y, si el admin dejó tildado
+      "Avisarle al cliente por mail" (por defecto sí), le llega el mail de confirmación con el aviso
+      "Cambiamos el horario de tu reserva".
+    - Given una `pagada_sin_lugar`, When el admin la pasa a un horario con lugar, Then queda
+      `confirmada` y le llega el mail de confirmación de siempre.
+    - Given un horario sin lugar suficiente, When el admin intenta pasarla, Then 409 y la reserva no cambia.
+    - Canceladas y vencidas no se mueven.
 - **Menú editable desde Galia:** los platos todavía no están definidos, así que la pantalla permite
   cargar y editar las opciones de entrada y de principal (nombre, descripción, orden, activa) y la
   descripción de la bebida incluida. Una opción que ya fue elegida en alguna reserva no se borra: se

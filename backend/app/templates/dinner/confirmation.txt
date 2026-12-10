@@ -1,4 +1,4 @@
-¡Hola, {{ first_name }}! Tu reserva está confirmada.
+{% if slot_changed %}¡Hola, {{ first_name }}! Cambiamos el horario de tu reserva: ahora es a las {{ slot }}. El resto sigue igual.{% else %}¡Hola, {{ first_name }}! Tu reserva está confirmada.{% endif %}
 
 {{ event.name }} — Dos cocinas, una misma mesa
 Código de reserva: {{ reservation.code }}

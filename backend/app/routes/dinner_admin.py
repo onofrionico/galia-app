@@ -77,6 +77,17 @@ def cancel_reservation(current_user, reservation_id):
                                                        refund_deposit=body.get('refund_deposit'))))
 
 
+@bp.route('/reservations/<int:reservation_id>/slot', methods=['POST'])
+@_guard
+def change_slot(current_user, reservation_id):
+    body = _body()
+    slot_id = body.get('slot_id')
+    if not isinstance(slot_id, int) or isinstance(slot_id, bool):
+        return jsonify({'error': 'Elegí el horario nuevo'}), 400
+    return jsonify(admin.reservation_dict(admin.change_slot(current_user, reservation_id, slot_id,
+                                                            notify=body.get('notify', True) is not False)))
+
+
 @bp.route('/reservations/<int:reservation_id>/resend-email', methods=['POST'])
 @_guard
 def resend_email(current_user, reservation_id):
