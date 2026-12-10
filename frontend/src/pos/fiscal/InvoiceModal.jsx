@@ -14,7 +14,8 @@ const ALERT_STYLE = { danger: 'bg-red-50 text-red-800', warning: 'bg-amber-50 te
 
 // Facturar una venta cerrada: consumidor final o con datos (con sugerencias de clientes guardados).
 // Si los pagos van a distintas razones sociales, se emite una factura por cada una (en orden).
-export default function InvoiceModal({ saleId, onClose, onDone }) {
+// print false: no se imprime en caja (desde Ventas, para ventas pasadas).
+export default function InvoiceModal({ saleId, onClose, onDone, print = true }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [form, setForm] = useState(EMPTY)
@@ -50,7 +51,7 @@ export default function InvoiceModal({ saleId, onClose, onDone }) {
     const done = []
     for (const group of groups) {
       try {
-        const invoice = await posFiscalApi.issue(saleId, customerPayload(form), group.emitter_id)
+        const invoice = await posFiscalApi.issue(saleId, customerPayload(form), group.emitter_id, { print })
         done.push({ group, invoice })
         if (invoice.print_warning) toast.error(invoice.print_warning)
         if (invoice.status !== 'authorized') break
@@ -99,7 +100,8 @@ export default function InvoiceModal({ saleId, onClose, onDone }) {
                 <div className="text-center">
                   <p className="text-lg font-semibold">{invoice.label}</p>
                   <p className="text-sm text-gray-600">CAE {invoice.cae}</p>
-                  {!invoice.print_warning && <p className="text-sm text-gray-600">Se está imprimiendo en caja.</p>}
+                  {print && !invoice.print_warning && <p className="text-sm text-gray-600">Se está imprimiendo en caja.</p>}
+                  {!print && <p className="text-sm text-gray-600">No se imprimió: la podés reimprimir desde Comprobantes.</p>}
                 </div>
               )}
               {invoice?.status === 'pending' && (

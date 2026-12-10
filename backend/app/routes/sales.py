@@ -5,7 +5,7 @@ from app.services.pos.in_progress import in_progress_sales
 from app.utils.jwt_utils import token_required
 from app.utils.decorators import module_required
 from datetime import datetime, date, timedelta
-from sqlalchemy import func, extract
+from sqlalchemy import String, cast, func, extract
 import csv
 import io
 import logging
@@ -35,6 +35,7 @@ def get_sales(current_user):
     estado = request.args.get('estado')
     tipo_venta = request.args.get('tipo_venta')
     origen = request.args.get('origen')
+    facturacion = request.args.get('facturacion')
     
     query = Sale.query
     
@@ -60,6 +61,13 @@ def get_sales(current_user):
     
     if origen:
         query = query.filter(Sale.origen == origen)
+
+    if facturacion in ('sin_factura', 'con_factura'):
+        # Solo las ventas del POS se facturan desde Galia; id_origen es el id de la venta del POS.
+        invoiced = _invoiced_sale_ids()
+        query = query.filter(Sale.source == 'galia')
+        query = query.filter(Sale.id_origen.in_(invoiced) if facturacion == 'con_factura'
+                             else ~Sale.id_origen.in_(invoiced))
     
     total = query.count()
     sales = query.order_by(Sale.fecha.desc(), Sale.creacion.desc()).paginate(
@@ -67,12 +75,38 @@ def get_sales(current_user):
     )
     
     return jsonify({
-        'sales': [sale.to_dict() for sale in sales.items],
+        'sales': _with_billing(sales.items),
         'total': total,
         'page': page,
         'per_page': per_page,
         'pages': sales.pages
     }), 200
+
+
+def _invoiced_sale_ids():
+    """Ids (como texto, para comparar con id_origen) de ventas del POS con alguna factura vigente."""
+    from app.models import Invoice
+    credit = db.aliased(Invoice)
+    cancelled = db.session.query(credit.id).filter(credit.related_invoice_id == Invoice.id,
+                                                   credit.status == 'authorized').exists()
+    return db.session.query(cast(Invoice.sale_id, String)).filter(
+        Invoice.kind == 'invoice', Invoice.status == 'authorized', Invoice.sale_id.isnot(None), ~cancelled)
+
+
+def _with_billing(rows):
+    """Filas del listado con `pos_sale_id` y `factura` (estado de facturación) en las ventas del POS."""
+    from app.services.fiscal.invoice_service import billing_status
+    pos_ids = {row.id: int(row.id_origen) for row in rows
+               if row.source == 'galia' and row.id_origen and row.id_origen.isdigit()}
+    status = billing_status(pos_ids.values())
+    out = []
+    for row in rows:
+        data = row.to_dict()
+        pos_id = pos_ids.get(row.id)
+        data['pos_sale_id'] = pos_id
+        data['factura'] = status.get(pos_id) if pos_id else None
+        out.append(data)
+    return out
 
 
 @bp.route('/stats', methods=['GET'])

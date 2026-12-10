@@ -130,6 +130,42 @@ def preview(sale_id):
     return data
 
 
+BILLING_STATUSES = ('invoiced', 'partial', 'not_invoiced', 'pending', 'external')
+
+
+def billing_status(sale_ids):
+    """Estado de facturación de varias ventas del POS (para el listado de Ventas), sin bloquear filas.
+
+    {id_venta: {'status', 'invoices': [etiquetas vigentes], 'amount_left'}}. status: 'pending' (hay una
+    factura sin confirmar), 'invoiced' (todo lo facturable tiene factura vigente), 'partial' (una parte),
+    'not_invoiced' (nada) o 'external' (no hay nada que facturar: lo cobró un medio que factura otro sistema)."""
+    ids = [int(i) for i in sale_ids]
+    if not ids:
+        return {}
+    external = _external_ids()
+    sales = PosSale.query.filter(PosSale.id.in_(ids)).all()
+    documents = Invoice.query.filter(Invoice.sale_id.in_(ids)).order_by(Invoice.id).all()
+    cancelled = {d.related_invoice_id for d in documents if d.kind == 'credit_note' and d.status == 'authorized'}
+    result = {}
+    for sale in sales:
+        own = [d for d in documents if d.sale_id == sale.id and d.kind == 'invoice']
+        active = [d for d in own if d.status == 'authorized' and d.id not in cancelled]
+        pending = [d for d in own if d.status == 'pending']
+        covered = {p.payment_id for d in active + pending for p in d.payments}
+        invoiceable = amounts.invoiceable_payments(sale, external)
+        left = money(sum((p.amount for p in invoiceable if p.id not in covered), ZERO))
+        if pending:
+            status = 'pending'
+        elif not invoiceable:
+            status = 'external'
+        elif left <= ZERO:
+            status = 'invoiced'
+        else:
+            status = 'partial' if active else 'not_invoiced'
+        result[sale.id] = {'status': status, 'invoices': [d.label for d in active], 'amount_left': f'{left:.2f}'}
+    return result
+
+
 def _save_customer(receiver):
     if receiver['doc_type'] is None:
         return None
@@ -259,8 +295,9 @@ def _reserve(user, settings, gateway, sale, kind, voucher_type, receiver, mode, 
     return invoice
 
 
-def _request_cae(invoice, settings, gateway, user):
-    """Fase 2: pedido de CAE. Siempre deja el comprobante guardado (commit)."""
+def _request_cae(invoice, settings, gateway, user, print_ticket=True):
+    """Fase 2: pedido de CAE. Siempre deja el comprobante guardado (commit). `print_ticket` False: no se
+    imprime (facturas de ventas pasadas, desde Ventas): se reimprime desde Comprobantes si hace falta."""
     try:
         result = gateway.request_cae(invoice.point_of_sale, invoice.voucher_type, invoice.request)
     except ArcaUnavailable as exc:
@@ -284,8 +321,9 @@ def _request_cae(invoice, settings, gateway, user):
         invoice.error = None
         arca_sync.record_galia_invoice(invoice)
         db.session.commit()  # la autorización queda guardada antes de imprimir
-        print_invoice(invoice, user, settings)
-        db.session.commit()
+        if print_ticket:
+            print_invoice(invoice, user, settings)
+            db.session.commit()
         billing.notify_limits(settings)
     else:
         invoice.status = 'rejected'
@@ -323,9 +361,10 @@ def _nothing_left(sale, emitter):
     return PosError('Todo lo cobrado en esta venta lo factura otro sistema')
 
 
-def issue(user, sale_id, customer_data, emitter_id=None):
+def issue(user, sale_id, customer_data, emitter_id=None, print_ticket=True):
     """Factura los pagos de la venta que le tocan a una razón social (sin `emitter_id`, la del primer grupo
-    de invoice_groups). Si la venta tiene pagos para otras razones sociales, se factura cada una aparte."""
+    de invoice_groups). Si la venta tiene pagos para otras razones sociales, se factura cada una aparte.
+    `print_ticket` False: la factura no se manda a la impresora de caja."""
     target = db.session.get(PosSale, parse_id(sale_id, 'La venta'))
     if target is not None and target.is_practice:
         raise PosError('En modo práctica no se factura')
@@ -358,7 +397,7 @@ def issue(user, sale_id, customer_data, emitter_id=None):
     except ArcaRejected as exc:
         db.session.rollback()
         raise PosError(f'ARCA rechazó el pedido: {exc.errors[0]["msg"]}')
-    return _request_cae(invoice, settings, gateway, user)
+    return _request_cae(invoice, settings, gateway, user, print_ticket)
 
 
 def cancel(user, invoice_id):

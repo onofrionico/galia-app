@@ -115,7 +115,9 @@ export const posPrintApi = {
 
 export const posFiscalApi = {
   preview: (saleId) => data(api.get(`/fiscal/sales/${saleId}/preview`)),
-  issue: (saleId, customer, emitterId) => data(api.post(`/fiscal/sales/${saleId}/invoice`, { customer, emitter_id: emitterId ?? undefined })),
+  // print: false = no se manda a la impresora de caja (facturas de ventas pasadas, desde Ventas).
+  issue: (saleId, customer, emitterId, { print = true } = {}) =>
+    data(api.post(`/fiscal/sales/${saleId}/invoice`, { customer, emitter_id: emitterId ?? undefined, print })),
   saleInvoices: (saleId) => data(api.get(`/fiscal/sales/${saleId}/invoices`)).then((d) => d.invoices),
   verify: (id) => data(api.post(`/fiscal/invoices/${id}/verify`)),
   cancel: (id) => data(api.post(`/fiscal/invoices/${id}/cancel`)),

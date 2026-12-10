@@ -11,11 +11,15 @@ import { useCutover } from '@/pos/hooks/useCutover';
 import DateQuickFilter from '../components/common/DateQuickFilter';
 import InProgressSales from '../components/sales/InProgressSales';
 import { defaultRange } from '../utils/monthRange';
+import InvoiceModal from '@/pos/fiscal/InvoiceModal';
+import { ToastProvider } from '@/pos/ui/Toasts';
+import BulkInvoiceModal from '../components/sales/BulkInvoiceModal';
+import { BILLING, canInvoice } from '../components/sales/billing';
 
 // La vista inicial muestra las ventas de hoy.
 const initialFilters = () => {
   const { from, to } = defaultRange();
-  return { fecha_desde: from, fecha_hasta: to, estado: '', tipo_venta: '', origen: '' };
+  return { fecha_desde: from, fecha_hasta: to, estado: '', tipo_venta: '', origen: '', facturacion: '' };
 };
 
 const Sales = () => {
@@ -66,6 +70,10 @@ const Sales = () => {
   });
   const [saving, setSaving] = useState(false);
   const [showFudoSyncModal, setShowFudoSyncModal] = useState(false);
+  // Facturación desde Ventas: una venta (con el modal del POS) o varias seleccionadas.
+  const [invoiceSale, setInvoiceSale] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [showBulkInvoice, setShowBulkInvoice] = useState(false);
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -79,9 +87,11 @@ const Sales = () => {
       if (filters.estado) params.append('estado', filters.estado);
       if (filters.tipo_venta) params.append('tipo_venta', filters.tipo_venta);
       if (filters.origen) params.append('origen', filters.origen);
+      if (filters.facturacion) params.append('facturacion', filters.facturacion);
       
       const response = await api.get(`/sales?${params.toString()}`);
       setSales(response.data.sales);
+      setSelectedIds(new Set());
       setPagination(prev => ({
         ...prev,
         total: response.data.total,
@@ -314,6 +324,18 @@ const Sales = () => {
     });
   };
 
+  const invoiceable = sales.filter(canInvoice);
+
+  const toggleSelected = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const afterInvoicing = () => { fetchSales(); };
+
   const getStatusColor = (estado) => {
     switch (estado) {
       case 'Cerrada': return 'bg-green-100 text-green-800';
@@ -445,7 +467,7 @@ const Sales = () => {
           >
             <Filter className="w-4 h-4" />
             Filtros
-            {[filters.estado, filters.tipo_venta, filters.origen].some(v => v) && (
+            {[filters.estado, filters.tipo_venta, filters.origen, filters.facturacion].some(v => v) && (
               <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full">
                 Activos
               </span>
@@ -462,7 +484,7 @@ const Sales = () => {
         </div>
         
         {showFilters && (
-          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Estado</label>
               <select
@@ -505,7 +527,20 @@ const Sales = () => {
               </select>
             </div>
             
-            <div className="md:col-span-3 flex justify-end">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Facturación</label>
+              <select
+                value={filters.facturacion}
+                onChange={(e) => handleFilterChange('facturacion', e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Todas</option>
+                <option value="sin_factura">Sin factura (POS)</option>
+                <option value="con_factura">Con factura (POS)</option>
+              </select>
+            </div>
+            
+            <div className="md:col-span-4 flex justify-end">
               <button
                 onClick={clearFilters}
                 className="text-sm text-gray-600 hover:text-gray-800"
@@ -522,10 +557,38 @@ const Sales = () => {
 
       {/* Sales Table */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
+        {selectedIds.size > 0 && (
+          <div className="px-4 py-3 border-b bg-blue-50 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-blue-900">
+              {selectedIds.size} {selectedIds.size === 1 ? 'venta seleccionada' : 'ventas seleccionadas'}
+            </span>
+            <div className="flex gap-2">
+              <button onClick={() => setSelectedIds(new Set())} className="px-3 py-1.5 text-sm text-gray-700 hover:text-gray-900">
+                Quitar selección
+              </button>
+              <button
+                onClick={() => setShowBulkInvoice(true)}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              >
+                <FileText className="w-4 h-4" />
+                Facturar seleccionadas
+              </button>
+            </div>
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
+                <th className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Seleccionar las ventas por facturar de esta página"
+                    disabled={!invoiceable.length}
+                    checked={invoiceable.length > 0 && invoiceable.every(s => selectedIds.has(s.id))}
+                    onChange={(e) => setSelectedIds(e.target.checked ? new Set(invoiceable.map(s => s.id)) : new Set())}
+                  />
+                </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
@@ -534,25 +597,36 @@ const Sales = () => {
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Medio Pago</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Factura</th>
                 <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan="11" className="px-4 py-8 text-center text-gray-500">
                     Cargando...
                   </td>
                 </tr>
               ) : sales.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan="11" className="px-4 py-8 text-center text-gray-500">
                     No hay ventas registradas
                   </td>
                 </tr>
               ) : (
                 sales.map((sale) => (
                   <tr key={sale.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      {canInvoice(sale) && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar la venta ${sale.external_id || sale.id}`}
+                          checked={selectedIds.has(sale.id)}
+                          onChange={() => toggleSelected(sale.id)}
+                        />
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-sm text-gray-900">
                       {sale.external_id || sale.id}
                     </td>
@@ -582,8 +656,20 @@ const Sales = () => {
                     <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">
                       $<MoneyFormat amount={sale.total} />
                     </td>
+                    <td className="px-4 py-3 text-sm">
+                      <BillingCell sale={sale} />
+                    </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-1">
+                        {canInvoice(sale) && (
+                          <button
+                            onClick={() => setInvoiceSale(sale)}
+                            className="p-1 text-gray-500 hover:text-blue-600"
+                            title="Facturar"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                        )}
                         <button
                           onClick={() => { setSelectedSale(sale); setShowDetailModal(true); }}
                           className="p-1 text-gray-500 hover:text-blue-600"
@@ -1112,8 +1198,43 @@ const Sales = () => {
           fetchFilterOptions();
         }}
       />
+
+      {/* Fuera del POS no hay ToastProvider: el modal de facturación lo necesita. */}
+      {invoiceSale && (
+        <ToastProvider>
+          <InvoiceModal
+            saleId={invoiceSale.pos_sale_id}
+            print={false}
+            onClose={() => { setInvoiceSale(null); afterInvoicing(); }}
+          />
+        </ToastProvider>
+      )}
+
+      {showBulkInvoice && (
+        <ToastProvider>
+          <BulkInvoiceModal
+            sales={sales.filter(s => selectedIds.has(s.id))}
+            onClose={() => { setShowBulkInvoice(false); afterInvoicing(); }}
+          />
+        </ToastProvider>
+      )}
     </div>
   );
 };
+
+// Estado de facturación de una venta del POS, con los comprobantes vigentes. Las de Fudo no se facturan acá.
+function BillingCell({ sale }) {
+  const billing = sale.factura;
+  if (!billing) return <span className="text-gray-400">-</span>;
+  const style = BILLING[billing.status] ?? { label: billing.status, className: 'bg-gray-100 text-gray-600' };
+  return (
+    <div className="space-y-0.5">
+      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${style.className}`}>{style.label}</span>
+      {billing.invoices.map(label => (
+        <span key={label} className="block text-xs text-gray-500">{label}</span>
+      ))}
+    </div>
+  );
+}
 
 export default Sales;
