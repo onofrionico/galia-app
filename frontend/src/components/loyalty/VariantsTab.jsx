@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import loyaltyService from '../../services/loyaltyService'
 import { ErrorText, input, loyaltyKeys, useLoyaltyMutation } from './shared'
+import { groupVariantsByProduct } from '../../utils/loyaltyVariants'
 
 // Cafecitos por variante, agrupados por producto. "Todas" aplica el mismo valor a todas las variantes del producto.
 // El filtro de categoría se aplica en el cliente. Las opciones salen del listado sin búsqueda, para que no cambien al tipear.
@@ -16,14 +17,7 @@ export default function VariantsTab() {
     allVariants.forEach((v) => { if (v.category_id != null) map.set(String(v.category_id), v.category_name) })
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'))
   }, [allVariants])
-  const products = useMemo(() => {
-    const map = new Map()
-    variants.filter((v) => !categoryId || String(v.category_id) === categoryId).forEach((v) => {
-      if (!map.has(v.product_id)) map.set(v.product_id, { id: v.product_id, name: v.product_name, variants: [] })
-      map.get(v.product_id).variants.push(v)
-    })
-    return [...map.values()]
-  }, [variants])
+  const products = useMemo(() => groupVariantsByProduct(variants, categoryId), [variants, categoryId])
 
   const commit = (ids, raw, current) => {
     const value = Number(raw)
