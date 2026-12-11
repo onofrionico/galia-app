@@ -121,7 +121,14 @@ function RewardRow({ reward: r, variants, update, editing, onEdit, onDone }) {
   return (
     <>
       <tr className="border-t align-top">
-        <td className="py-2 font-medium">{r.name}</td>
+        <td className="py-1 pr-2">
+          <input key={r.name} className={`${input} w-full font-medium`} defaultValue={r.name} aria-label={`Nombre de ${r.name}`}
+            onBlur={(e) => {
+              const name = e.target.value.trim()
+              if (!name) { e.target.value = r.name; return }
+              if (name !== r.name) update.mutate({ id: r.id, body: { name } })
+            }} />
+        </td>
         <td className="py-2 pr-2">{rewardSummary(r)}</td>
         <td className="whitespace-nowrap py-1">
           <input className={`${input} w-24`} type="number" min="1" defaultValue={r.cost}

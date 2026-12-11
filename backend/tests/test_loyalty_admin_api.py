@@ -78,6 +78,11 @@ def test_reward_crud_logs_and_cost_change_does_not_touch_past_redemptions(pos_ap
     fields = {(l.field, l.old_value, l.new_value) for l in LoyaltyChangeLog.query.filter_by(entity='reward')}
     assert ('created', None, 'Café gratis') in fields
     assert ('cost', '8', '10') in fields and ('is_active', 'True', 'False') in fields
+    renamed = client.put(f'{BASE}/rewards/{reward_id}', headers=headers, json={'name': '  Café con leche gratis '})
+    assert renamed.status_code == 200 and renamed.get_json()['name'] == 'Café con leche gratis'
+    assert ('name', 'Café gratis', 'Café con leche gratis') in {
+        (l.field, l.old_value, l.new_value) for l in LoyaltyChangeLog.query.filter_by(entity='reward')}
+    assert client.put(f'{BASE}/rewards/{reward_id}', headers=headers, json={'name': '  '}).status_code == 400
     assert client.post(f'{BASE}/rewards', headers=headers,
                        json={'name': 'X', 'variant_ids': [cat.taza.id], 'cost': 0}).status_code == 400
 
