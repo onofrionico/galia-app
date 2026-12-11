@@ -1644,3 +1644,19 @@ def update_production_settings(current_user):
             db.session.add(part)
     db.session.commit()
     return jsonify(_production_settings_payload()), 200
+
+
+# ==================== VOUCHERS ====================
+
+@bp.route('/vouchers', methods=['GET'])
+@token_required
+@module_required('Reports')
+def vouchers_report(current_user):
+    """Campañas de vouchers canjeados en el período: gasto de los tickets y costo real."""
+    from app.services.vouchers import economics
+
+    start_date = parse_date(request.args.get('start_date'))
+    end_date = parse_date(request.args.get('end_date'))
+    if not start_date or not end_date:
+        start_date, end_date = get_period_dates('mensual')
+    return jsonify(economics.report(start_date, end_date)), 200

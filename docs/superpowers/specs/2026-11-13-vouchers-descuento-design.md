@@ -118,3 +118,35 @@ El voucher vuelve a estar disponible cuando su descuento se anula: porque la caj
 - Pruebas del servicio: canje feliz, código inexistente, vencido, anulado, ya canjeado, mínimo no alcanzado, venta cerrada, doble canje simultáneo, liberación al quitar el descuento y al cancelar la venta.
 - Pruebas de la migración en una base de test antes de producción (conteos y reversibilidad), según la regla de migraciones del proyecto.
 - Prueba del flujo real levantando la app: crear tanda, imprimir, canjear en una venta, intentar canjear de nuevo, cancelar la venta y ver que el voucher vuelve a estar disponible.
+
+## Resultado económico de cada campaña (agregado 2026-12-11)
+
+Pedido de Agustin: ver cuánto gastaron quienes canjearon un voucher contra lo que regalamos, y cuánto nos costó de verdad cada campaña.
+
+### Historias
+
+- **P1.** Como dueño, en el detalle de una tanda veo el gasto total de los tickets donde se canjeó, lo que pagaron aparte del voucher, el ticket promedio, el ticket de equilibrio y el costo real (o la ganancia) de la campaña.
+- **P1.** Como dueño, en Reportes > Vouchers veo, para el mes o rango elegido, las campañas con canjes en ese período y el total.
+- **P2.** En la lista de tandas veo el costo real de cada una, y en el detalle el ticket de cada canje.
+
+### Cálculo
+
+- Se cuentan los vouchers con descuento activo en ventas **cerradas** que no son de práctica. En Reportes, por la fecha de negocio de la venta.
+- Gasto del ticket = `subtotal` de la venta (precio de lista). Pagado aparte = `total` de la venta.
+- Costo real = gasto del ticket × % de costo de mercadería − pagado aparte. Negativo = la campaña dejó plata.
+- Ticket de equilibrio = monto del voucher ÷ (1 − % de costo de mercadería).
+- % de costo de mercadería = gastos directos no cancelados ÷ ventas cerradas (`sales`) de los **últimos 3 meses completos**. Es el mismo cociente que "Gastos directos (% ventas)" de Reportes. No hay costo por producto cargado, así que es un promedio. Sin ventas en esos meses, o si el cociente da 100 % o más, no se estima y el costo real se muestra como "—".
+- Una venta con vouchers de varias tandas reparte su ticket entre ellos según lo que descontó cada uno.
+
+### Escenarios
+
+- Given un voucher de $1.000 y un costo de mercadería del 30 %, When se canjea en un ticket de $2.700 y la venta se cierra, Then el costo real es 2.700 × 30 % − 1.700 = −$890 (ganancia de $890) y el equilibrio es $1.428,57.
+- Given un voucher de $5.000 en un ticket de $1.800, Then el cliente paga $0 y el costo real es $540 (solo la mercadería).
+- Given un voucher aplicado en una venta todavía abierta, Then no cuenta.
+- Given dos vouchers de $1.000 de tandas distintas en un ticket de $2.700, Then cada tanda suma $1.350 de ticket y $350 pagados.
+
+### Fuera de alcance
+
+- Si quien ganó el voucher volvió después: el canje no queda asociado a un cliente. Para medirlo hay que pedir el alta en Mis cafecitos al canjear.
+- El costo del sorteo (impresión, pauta). Se puede cargar como gasto.
+- Otros descuentos de la misma venta se restan de lo pagado y quedan dentro del costo de la campaña.

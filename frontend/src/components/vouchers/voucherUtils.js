@@ -62,3 +62,22 @@ export function useVoucherMutation(fn) {
   })
   return { ...mutation, errorText: mutation.error ? errorMessage(mutation.error) : '' }
 }
+
+// Costo real de una campaña (mercadería servida − lo que pagaron aparte). Negativo = la campaña dejó plata.
+export function realCost(value) {
+  if (value === null || value === undefined) return null
+  const amount = Number(value) || 0
+  return amount < 0
+    ? { label: 'Ganancia', amount: -amount, tone: 'text-green-700' }
+    : { label: 'Costo real', amount, tone: amount > 0 ? 'text-red-700' : 'text-gray-900' }
+}
+
+// '2026-09-01', '2026-11-30' → 'sept a nov 2026'
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic']
+export function monthSpan(from, to) {
+  if (!from || !to) return ''
+  const [fy, fm] = from.split('-').map(Number)
+  const [ty, tm] = to.split('-').map(Number)
+  const start = fy === ty ? MONTHS[fm - 1] : `${MONTHS[fm - 1]} ${fy}`
+  return `${start} a ${MONTHS[tm - 1]} ${ty}`
+}
