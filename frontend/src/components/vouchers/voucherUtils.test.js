@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRINT_CSS, STATUS_LABEL, availableKey, chunk, formatExpiry, printKey } from './voucherUtils'
+import { PRINT_CSS, STATUS_LABEL, availableKey, chunk, formatExpiry, monthSpan, printKey, realCost } from './voucherUtils'
 
 describe('PRINT_CSS', () => {
   it('oculta la app con display:none para no imprimir páginas en blanco', () => {
@@ -57,5 +57,26 @@ describe('STATUS_LABEL', () => {
     expect(STATUS_LABEL).toEqual({
       available: 'Disponible', in_use: 'En uso', redeemed: 'Canjeado', expired: 'Vencido', voided: 'Anulado',
     })
+  })
+})
+
+describe('realCost', () => {
+  it('sin dato de costo no muestra nada', () => {
+    expect(realCost(null)).toBeNull()
+  })
+  it('un costo negativo es ganancia', () => {
+    expect(realCost(-890)).toMatchObject({ label: 'Ganancia', amount: 890 })
+  })
+  it('un costo positivo es costo real', () => {
+    expect(realCost(2250)).toMatchObject({ label: 'Costo real', amount: 2250 })
+  })
+})
+
+describe('monthSpan', () => {
+  it('junta los meses del mismo año', () => {
+    expect(monthSpan('2026-09-01', '2026-11-30')).toBe('sept a nov 2026')
+  })
+  it('aclara el año cuando cruza de año', () => {
+    expect(monthSpan('2026-11-01', '2027-01-31')).toBe('nov 2026 a ene 2027')
   })
 })
