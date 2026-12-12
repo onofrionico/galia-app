@@ -6,7 +6,13 @@ import BatchForm from '../components/vouchers/BatchForm'
 import voucherService from '../services/voucherService'
 import { formatMoney } from '../pos/utils/money'
 import { button } from '../components/loyalty/shared'
-import { formatExpiry, voucherKeys } from '../components/vouchers/voucherUtils'
+import { formatExpiry, realCost, voucherKeys } from '../components/vouchers/voucherUtils'
+
+function RealCostCell({ value, redeemed }) {
+  const cost = realCost(value)
+  if (!redeemed || !cost) return '—'
+  return <span className={cost.tone}>{cost.label === 'Ganancia' ? '+' : ''}{formatMoney(cost.amount)}</span>
+}
 
 export default function Vouchers() {
   const [selected, setSelected] = useState(null)
@@ -29,7 +35,7 @@ export default function Vouchers() {
             {batches.length > 0 && (
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-gray-500">
-                  <th className="py-1">Concurso</th><th>Monto</th><th>Vence</th><th>Emitidos</th><th>Disponibles</th><th>Canjeados</th><th>Descuento dado</th>
+                  <th className="py-1">Concurso</th><th>Monto</th><th>Vence</th><th>Emitidos</th><th>Disponibles</th><th>Canjeados</th><th>Descuento dado</th><th>Costo real</th>
                 </tr></thead>
                 <tbody>
                   {batches.map((b) => (
@@ -41,6 +47,7 @@ export default function Vouchers() {
                       <td>{b.available}</td>
                       <td>{b.redeemed + b.in_use}</td>
                       <td>{formatMoney(b.discount_total)}</td>
+                      <td><RealCostCell value={b.real_cost} redeemed={b.redeemed} /></td>
                     </tr>
                   ))}
                 </tbody>

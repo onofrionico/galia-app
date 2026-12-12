@@ -4,6 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import voucherService from '../../services/voucherService'
 import { formatMoney } from '../../pos/utils/money'
 import { ErrorText, button, dateTime, input } from '../loyalty/shared'
+import CampaignResult from './CampaignResult'
 import PrintSheet from './PrintSheet'
 import { STATUS_LABEL, formatExpiry, printKey, useVoucherMutation, voucherKeys } from './voucherUtils'
 
@@ -68,6 +69,8 @@ export default function BatchDetail({ batchId, onBack }) {
         <Counter label="Descuento dado" value={formatMoney(batch.discount_total)} />
       </div>
 
+      <CampaignResult economics={batch.economics} amount={batch.amount} />
+
       <form className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => { e.preventDefault(); extend.mutate(undefined, { onSuccess: () => setNewExpiry('') }) }}>
         <label className="text-sm">Extender vencimiento hasta</label>
@@ -77,7 +80,7 @@ export default function BatchDetail({ batchId, onBack }) {
       </form>
 
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-gray-500"><th className="py-1">Código</th><th>Estado</th><th>Venta</th><th>Fecha</th><th /></tr></thead>
+        <thead><tr className="text-left text-gray-500"><th className="py-1">Código</th><th>Estado</th><th>Venta</th><th>Ticket</th><th>Fecha</th><th /></tr></thead>
         <tbody>
           {batch.vouchers.map((v) => (
             <tr key={v.id} className="border-t">
@@ -85,6 +88,9 @@ export default function BatchDetail({ batchId, onBack }) {
               <td><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[v.status]}`}>{STATUS_LABEL[v.status]}</span>
                 {v.void_reason ? <span className="ml-2 text-xs text-gray-500">{v.void_reason}</span> : null}</td>
               <td>{v.sale_number ? `#${v.sale_number} · ${formatExpiry(v.sale_date)}` : '—'}</td>
+              <td>{v.sale_subtotal !== null && v.sale_subtotal !== undefined
+                ? <>{formatMoney(v.sale_subtotal)} <span className="text-xs text-gray-500">(pagó {formatMoney(v.sale_paid)})</span></>
+                : '—'}</td>
               <td>{dateTime(v.redeemed_at)}</td>
               <td className="text-right">
                 {['available', 'expired'].includes(v.status) && voiding !== v.id && (

@@ -8,6 +8,7 @@ import {
 import { reportsService } from '@/services/reportsService'
 import ProductsTab from '@/components/reports/ProductsTab'
 import ProductionTab from '@/components/reports/ProductionTab'
+import VouchersTab from '@/components/reports/VouchersTab'
 
 // 'YYYY-MM-DD' → 'D/M/YYYY' sin pasar por Date (new Date('2026-10-01') es UTC y en Argentina muestra el 30/9)
 const formatISODate = (iso) => {
@@ -36,6 +37,9 @@ const Reports = () => {
   const [productsData, setProductsData] = useState(null)
   const [productsLoading, setProductsLoading] = useState(false)
   const [productsError, setProductsError] = useState(null)
+  const [vouchersData, setVouchersData] = useState(null)
+  const [vouchersLoading, setVouchersLoading] = useState(false)
+  const [vouchersError, setVouchersError] = useState(null)
 
   useEffect(() => {
     if (filterMode === 'period' || filterMode === 'month') loadActiveTab()
@@ -45,6 +49,7 @@ const Reports = () => {
     if (activeTab === 'dashboard') loadDashboard()
     else if (activeTab === 'time') loadTimeAnalysis()
     else if (activeTab === 'products') loadProducts()
+    else if (activeTab === 'vouchers') loadVouchers()
   }
 
   const loadDashboard = async () => {
@@ -164,6 +169,33 @@ const Reports = () => {
       setProductsError('Error al cargar las ventas por producto')
     } finally {
       setProductsLoading(false)
+    }
+  }
+
+  const loadVouchers = async () => {
+    let startStr, endStr
+    if (filterMode === 'range' && startDate && endDate) {
+      startStr = startDate
+      endStr = endDate
+    } else if (filterMode === 'month') {
+      const start = new Date(selectedMonth.year, selectedMonth.month - 1, 1)
+      const end = new Date(selectedMonth.year, selectedMonth.month, 0)
+      startStr = start.toISOString().split('T')[0]
+      endStr = end.toISOString().split('T')[0]
+    } else {
+      setVouchersData(null)
+      setVouchersError('El reporte de vouchers requiere seleccionar un mes o un rango de fechas específico.')
+      return
+    }
+    try {
+      setVouchersLoading(true)
+      setVouchersError(null)
+      setVouchersData(await reportsService.getVouchers({ start_date: startStr, end_date: endStr }))
+    } catch (err) {
+      console.error('Error loading vouchers report:', err)
+      setVouchersError('Error al cargar el reporte de vouchers')
+    } finally {
+      setVouchersLoading(false)
     }
   }
 
@@ -489,6 +521,16 @@ const Reports = () => {
           }`}
         >
           Producción
+        </button>
+        <button
+          onClick={() => setActiveTab('vouchers')}
+          className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+            activeTab === 'vouchers'
+              ? 'bg-white border border-b-white border-gray-200 text-blue-600'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Vouchers
         </button>
       </div>
 
@@ -902,6 +944,15 @@ const Reports = () => {
       )}
 
       {activeTab === 'production' && <ProductionTab />}
+
+      {activeTab === 'vouchers' && (
+        <VouchersTab
+          data={vouchersData}
+          loading={vouchersLoading}
+          error={vouchersError}
+          formatCurrency={formatCurrency}
+        />
+      )}
 
       {activeTab === 'time' && (
         <TimeAnalysisTab

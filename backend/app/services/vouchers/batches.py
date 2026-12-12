@@ -7,6 +7,7 @@ from app.models.pos import PosDiscount, PosSale
 from app.models.vouchers import Voucher, VoucherBatch, VoucherChangeLog
 from app.services.pos import pricing
 from app.services.pos.errors import PosError, bad_request, not_found
+from app.services.vouchers import economics
 from app.services.vouchers.codes import format_code, generate_code
 from app.utils.timezone_utils import get_current_date_argentina
 from app.utils.validation import clean_str, parse_decimal
@@ -123,14 +124,28 @@ def batch_detail(batch_id):
     if batch is None:
         raise not_found('La tanda no existe')
     summary, items = _summary(batch, active_discount_rows(batch_ids=[batch.id]), get_current_date_argentina())
-    return {**summary, 'vouchers': items}
+    redeemed = economics.redemptions(batch_ids=[batch.id])
+    tickets = {row['voucher_id']: row for row in redeemed}
+    for item in items:
+        row = tickets.get(item['id'])
+        item['sale_subtotal'] = float(row['sale_subtotal']) if row else None
+        item['sale_paid'] = float(row['sale_paid']) if row else None
+    return {**summary, 'economics': economics.batch_economics(batch, rows=redeemed), 'vouchers': items}
 
 
 def list_batches():
     all_batches = VoucherBatch.query.order_by(VoucherBatch.id.desc()).all()
     rows = active_discount_rows(batch_ids=[b.id for b in all_batches]) if all_batches else {}
     today = get_current_date_argentina()
-    return [_summary(batch, rows, today)[0] for batch in all_batches]
+    rate_info = economics.cost_rate(today)
+    redeemed = economics.redemptions(batch_ids=[b.id for b in all_batches]) if all_batches else []
+    result = []
+    for batch in all_batches:
+        batch_rows = [row for row in redeemed if row['batch_id'] == batch.id]
+        summary = _summary(batch, rows, today)[0]
+        summary['real_cost'] = economics.summarize(batch_rows, rate_info)['real_cost']
+        result.append(summary)
+    return result
 
 
 def extend_expiry(user, batch_id, new_date):
