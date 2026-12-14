@@ -2,7 +2,9 @@ from decimal import Decimal
 
 from app.extensions import db
 
-SALE_TYPES = ('salon', 'counter')
+SALE_TYPES = ('salon', 'counter', 'delivery')
+# Canales externos por los que puede entrar una venta (nulo: cargada en Galia).
+SALE_CHANNELS = ('pedidosya',)
 SALE_STATUSES = ('open', 'billing', 'closed', 'cancelled')
 ACTIVE_SALE_STATUSES = ('open', 'billing')
 ITEM_STATUSES = ('pending', 'confirmed', 'cancelled')
@@ -10,7 +12,8 @@ ITEM_STATUSES = ('pending', 'confirmed', 'cancelled')
 
 class PosSale(db.Model):
     __tablename__ = 'pos_sales'
-    __table_args__ = (db.UniqueConstraint('business_date', 'number', name='uq_pos_sales_day_number'),)
+    __table_args__ = (db.UniqueConstraint('business_date', 'number', name='uq_pos_sales_day_number'),
+                      db.UniqueConstraint('channel', 'external_id', name='uq_pos_sales_channel_external'))
 
     id = db.Column(db.Integer, primary_key=True)
     business_date = db.Column(db.Date, nullable=False)
@@ -40,6 +43,9 @@ class PosSale(db.Model):
     sale_id = db.Column(db.Integer, db.ForeignKey('sales.id', ondelete='SET NULL'), nullable=True)
     # Venta de práctica: no se proyecta, no mueve stock, no se factura ni se cobra con el Point.
     is_practice = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false(), index=True)
+    # Pedido de una app externa (PedidosYa): canal e id del pedido allá. Únicos juntos: un pedido, una venta.
+    channel = db.Column(db.String(20), nullable=True)
+    external_id = db.Column(db.String(80), nullable=True)
 
     table = db.relationship('PosTable')
     waiter = db.relationship('User', foreign_keys=[waiter_id])

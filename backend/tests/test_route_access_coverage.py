@@ -24,6 +24,9 @@ PUBLIC_ENDPOINTS = {
     'dinner_public.create_reservation',
     'dinner_public.reservation_status',
     'dinner_public.mp_notify',
+    # PedidosYa: avisos del middleware, verificados con su JWT firmado.
+    'pedidosya.dispatch_order',
+    'pedidosya.order_status',
 }
 
 

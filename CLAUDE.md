@@ -61,3 +61,4 @@ Agregar acá lo que la próxima sesión necesita saber y no es obvio leyendo el 
 - En el POS, los productos iguales se agrupan en la tanda, la precuenta, el ticket y la factura.
 - Los tests no salen a servicios externos (Fudo, AWS, ARCA, Anthropic, Gemini). Para eso están los fakes y helpers de `backend/tests/*_fakes.py` y `*_helpers.py`.
 - Mientras no haya costo por producto cargado, el **% de costo de mercadería** se estima como gastos directos sobre ventas cerradas de los últimos 3 meses completos (`services/vouchers/economics.cost_rate`). Usalo en vez de inventar otro promedio.
+- **PedidosYa** entra al POS por la POS Integration Middleware (flujo indirecto, `routes/pedidosya.py`). Todo lo que depende del formato del pedido está en `services/pedidosya/parsing.py`; hasta validarlo en el staging de PedidosYa, sus nombres de campos no son oficiales. Spec: `docs/superpowers/specs/2026-12-14-pedidosya-pos-design.md`.

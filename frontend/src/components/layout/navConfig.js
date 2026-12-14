@@ -54,6 +54,7 @@ import {
   FileCheck,
   CreditCard,
   Power,
+  Bike,
 } from 'lucide-react'
 
 export const homeItem = { to: '/dashboard', icon: LayoutDashboard, label: 'Inicio' }
@@ -169,6 +170,7 @@ export const navGroups = [
       { to: '/admin/pos-settings', icon: Printer, label: 'POS e impresión', adminOnly: true },
       { to: '/admin/fiscal', icon: FileCheck, label: 'Facturación ARCA', adminOnly: true },
       { to: '/admin/mercadopago', icon: CreditCard, label: 'Mercado Pago', adminOnly: true },
+      { to: '/admin/pedidosya', icon: Bike, label: 'PedidosYa', adminOnly: true },
       { to: '/admin/fudo-cutover', icon: Power, label: 'Corte con Fudo', adminOnly: true },
     ],
   },

@@ -1,7 +1,7 @@
 # Pedidos de PedidosYa directo en el POS de Galia: diseño
 
 **Fecha:** 2026-12-14
-**Estado:** borrador para validar con el dueño. No se implementa hasta tener las credenciales de PedidosYa (ver "Bloqueante").
+**Estado:** fase 1 implementada (flujo indirecto, sin llamadas salientes a PedidosYa). Falta validar el formato del pedido contra el staging de PedidosYa (ver "Bloqueante" y "Qué está hecho").
 
 ## Para qué
 
@@ -35,7 +35,7 @@ PedidosYa (Delivery Hero) ofrece la **POS Integration Middleware** para restaura
 No es una API abierta. Antes de escribir código hace falta:
 
 1. Firmar un **NDA** con PedidosYa y que el contacto comercial apruebe el desarrollo.
-2. Generar un par de claves PGP y pedir las **credenciales de agregador** con el formulario. Llegan cifradas por mail.
+2. Generar un par de claves PGP y pedir las **credenciales de agregador** con el formulario. Llegan cifradas por mail. La clave se genera desde **Ajustes → PedidosYa** del admin (botón "Generar clave PGP"): la privada queda cifrada en la base y el mail cifrado se pega ahí mismo para descifrarlo, sin instalar nada.
 3. Pasar a PedidosYa: nombre y código de la integración, **base URL del plugin con SSL** (el backend de Render), usuario del plugin, cadena, código de local, país, `remoteId` y flujo (Indirecto o Directo).
 4. Desarrollar y probar **en staging**, hacer una prueba de punta a punta con ellos y recién ahí pasar a producción.
 
@@ -112,6 +112,20 @@ Como cajero, quiero que cada pedido de PedidosYa que acepto en la tablet aparezc
 - Delivery propio o pedidos desde la carta digital.
 - Rappi u otras apps.
 - Sincronizar precios o stock hacia PedidosYa (más adelante, con Submit Catalog).
+
+## Qué está hecho (fase 1)
+
+- `pos_sales.channel` y `external_id` (único juntos), tipo de venta `delivery`; tablas `pedidosya_settings`, `pedidosya_product_maps` y `pedidosya_events` (migración `c6a7_pedidosya`).
+- Plugin API en `routes/pedidosya.py`, base URL `/api/v1/pedidosya/plugin`:
+  - `POST /order/<remoteId>`: crea la venta ya confirmada (comanda a cocina y stock), con el descuento de PedidosYa como descuento de monto, el cobro online o en efectivo según `payment.status` y la cierra. Responde `remoteResponse.remoteOrderId` = token del pedido.
+  - `PUT /remoteId/<remoteId>/remoteOrder/<remoteOrderId>/posOrderStatus`: `ORDER_CANCELLED` anula pagos y venta. Si llega antes que el pedido, se aplica cuando el pedido llega.
+  - Se verifica el JWT HS512 con el secreto compartido y el claim `service=middleware`. Cada aviso queda en `pedidosya_events` (con el error, si falló).
+- Pedidos de prueba (`test: true`) no entran al POS. Productos sin mapear entran con su nombre sobre un producto comodín inactivo ("Producto de PedidosYa sin mapear").
+- Proyección a `sales`: `tipo_venta='Delivery'`, `origen='PedidosYa'`.
+- Admin, **Ajustes → PedidosYa**: generar la clave PGP, descifrar y guardar la credencial, código de local y secreto, medios de pago, mapeo de productos, interruptor y últimos avisos.
+- ⚠️ Los nombres de campos del pedido (`services/pedidosya/parsing.py`) y los paths salen de la documentación pública y de integraciones abiertas: confirmarlos contra el esquema oficial en staging antes de prender en producción.
+
+**Pendiente:** anti-duplicado con la sync de ventas de Fudo al prender, aviso en la caja de pedidos nuevos o sin mapear, "Listo" (Mark Order as Prepared), disponibilidad del local, conciliación diaria y flujo directo.
 
 ## Pasos
 
