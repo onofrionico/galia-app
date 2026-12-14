@@ -103,6 +103,8 @@ def create_app(config_name='development'):
     app.register_blueprint(dinner_admin.bp)
     from app.routes import dinner_pos
     app.register_blueprint(dinner_pos.bp)
+    from app.routes import pedidosya as pedidosya_routes
+    app.register_blueprint(pedidosya_routes.bp)
     
     @app.route('/health')
     def health():

@@ -14,6 +14,7 @@ import Invoices from './pages/Invoices'
 import FiscalBilling from './pages/FiscalBilling'
 import FiscalSettings from './pages/admin/FiscalSettings'
 import MercadoPagoSettings from './pages/admin/MercadoPagoSettings'
+import PedidosYaSettings from './pages/admin/PedidosYaSettings'
 import FudoCutover from './pages/admin/FudoCutover'
 import MpReconciliation from './pages/MpReconciliation'
 import CashSessionDetail from './pages/CashSessionDetail'
@@ -149,6 +150,7 @@ function App() {
             <Route path="/admin/pos-settings" element={<RoleProtectedRoute adminOnly><PosSettings /></RoleProtectedRoute>} />
             <Route path="/admin/fiscal" element={<RoleProtectedRoute adminOnly><FiscalSettings /></RoleProtectedRoute>} />
             <Route path="/admin/mercadopago" element={<RoleProtectedRoute adminOnly><MercadoPagoSettings /></RoleProtectedRoute>} />
+            <Route path="/admin/pedidosya" element={<RoleProtectedRoute adminOnly><PedidosYaSettings /></RoleProtectedRoute>} />
             <Route path="/admin/fudo-cutover" element={<RoleProtectedRoute adminOnly><FudoCutover /></RoleProtectedRoute>} />
             <Route path="/mp/reconciliation" element={<RoleProtectedRoute moduleName="Conciliar"><MpReconciliation /></RoleProtectedRoute>} />
             <Route path="/profile" element={<Profile />} />

@@ -169,3 +169,15 @@ export const posMpApi = {
   setPdv: (id) => data(api.post(`/mp/settings/terminals/${id}/pdv`)),
   testConnection: () => data(api.post('/mp/settings/test')),
 }
+
+// PedidosYa (admin): configuración, clave PGP, credencial cifrada y mapeo de productos.
+export const pedidosyaApi = {
+  settings: () => data(api.get('/pedidosya/settings')),
+  saveSettings: (body) => data(api.put('/pedidosya/settings', body)),
+  generateKey: (replace = false) => data(api.post('/pedidosya/pgp-key', { replace })),
+  decryptCredential: (message) => data(api.post('/pedidosya/credential', { message })),
+  productMaps: () => data(api.get('/pedidosya/product-maps')),
+  saveProductMap: (body) => data(api.put('/pedidosya/product-maps', body)),
+  deleteProductMap: (id) => data(api.delete(`/pedidosya/product-maps/${id}`)),
+  events: () => data(api.get('/pedidosya/events')),
+}

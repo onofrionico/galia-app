@@ -5,6 +5,10 @@ from app.services.pos.common import active_payments, display_name
 from app.utils.timezone_utils import business_date
 
 
+TIPO_VENTA = {'salon': 'Local', 'counter': 'Mostrador', 'delivery': 'Delivery'}
+ORIGEN = {'pedidosya': 'PedidosYa'}
+
+
 def _fit(column, value, model=Sale):
     """Recorta `value` al largo de la columna de `model` (si tiene)."""
     length = getattr(model.__table__.c[column].type, 'length', None)
@@ -36,9 +40,9 @@ def project(sale):
         medio_pago=_fit('medio_pago', (methods[0] if len(methods) == 1 else 'Mixto') if methods else None),
         total=sale.total,
         fiscal=False,
-        tipo_venta=_fit('tipo_venta', 'Local' if sale.sale_type == 'salon' else 'Mostrador'),
+        tipo_venta=_fit('tipo_venta', TIPO_VENTA.get(sale.sale_type, 'Mostrador')),
         comentario=_fit('comentario', sale.comment),
-        origen=_fit('origen', 'Galia POS'),
+        origen=_fit('origen', ORIGEN.get(sale.channel, 'Galia POS')),
         id_origen=_fit('id_origen', str(sale.id)),
     )
     for item in sale.items:

@@ -114,3 +114,4 @@ __all__ = [
     'ProductComponent',
 ]
 from app.models.dinner import DinnerChangeLog, DinnerEvent, DinnerGuest, DinnerOption, DinnerReservation, DinnerSlot
+from app.models.pedidosya import PedidosYaEvent, PedidosYaProductMap, PedidosYaSettings
