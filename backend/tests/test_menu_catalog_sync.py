@@ -128,3 +128,56 @@ def test_tasks_use_catalog_when_switched(menu_app, storage, monkeypatch):
     monkeypatch.setattr(menu_sync_service, 'sync_fudo_products', boom)
     result = sync_and_publish(None, storage)
     assert 'price_changes' in result
+
+
+def _item_linked_to_product(cat, image_key=None):
+    category = MenuCategory(name='Panadería carta', slug='panaderia-fotos')
+    db.session.add(category)
+    db.session.flush()
+    item = MenuItem(category_id=category.id, name='Medialuna', image_key=image_key)
+    item.variants = [MenuItemVariant(product_variant_id=cat.unidad.id, price=Decimal('900'), fudo_status='ok')]
+    db.session.add(item)
+    db.session.commit()
+    return item
+
+
+def _published_item(storage):
+    import json
+    snapshot = json.loads(storage.objects['menu.json']['body'])
+    return snapshot['groups'][0]['categories'][0]['items'][0]
+
+
+def test_carta_uses_product_photo(menu_app, storage):
+    cat = make_catalog()
+    cat.unidad.product.image_url = 'https://cdn.test/menu/products/medialuna.webp'
+    item = _item_linked_to_product(cat, image_key='images/vieja.webp')
+    data = item.to_dict()
+    assert data['image_url'] == 'https://cdn.test/menu/products/medialuna.webp'
+    assert data['product_id'] == cat.unidad.product_id
+    publish(storage)
+    assert _published_item(storage)['image'] == 'https://cdn.test/menu/products/medialuna.webp'
+
+
+def test_product_without_photo_keeps_old_carta_photo(menu_app, storage):
+    cat = make_catalog()
+    item = _item_linked_to_product(cat, image_key='images/vieja.webp')
+    assert item.to_dict()['image_url'].endswith('/images/vieja.webp')
+
+
+def test_product_photo_change_is_pending_publish(menu_app, storage):
+    from app.services.menu_publish_service import has_unpublished_changes
+    cat = make_catalog()
+    _item_linked_to_product(cat)
+    publish(storage)
+    cat.unidad.product.image_url = 'https://cdn.test/menu/products/nueva.webp'
+    db.session.commit()
+    assert has_unpublished_changes()
+
+
+def test_cannot_upload_carta_photo_for_product_item(menu_client, admin_headers):
+    cat = make_catalog()
+    item = _item_linked_to_product(cat)
+    response = menu_client.post(f'/api/v1/menu/items/{item.id}/image',
+                                data={'image': (b'x', 'x.png')},
+                                headers=admin_headers, content_type='multipart/form-data')
+    assert response.status_code == 409

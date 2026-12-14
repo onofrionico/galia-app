@@ -113,6 +113,7 @@ Contrato `menu.json` (versión 1):
 - Upload desde el modal de ítem → backend redimensiona (máx. 800px de lado) y convierte a WebP con Pillow → sube a `menu/images/<sha256-corto>.webp` con `Cache-Control: max-age=31536000, immutable`.
 - Al reemplazar la foto, la anterior se borra al publicar si ya no la referencia ningún ítem.
 - Límite: 10 MB por archivo, solo JPG/PNG/WebP (los navegadores de iPhone convierten HEIC a JPEG al subir).
+- Con el catálogo en Galia, los ítems vinculados a un producto usan la foto del producto (ver `2026-10-20-pos-corte-fudo-design.md`, sección 3).
 
 ## 5. API admin
 
