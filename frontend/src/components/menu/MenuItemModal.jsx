@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { Trash2, Plus, Link2, Unlink, ImagePlus } from 'lucide-react'
 import ModalShell from './ModalShell'
 import FudoProductPicker from './FudoProductPicker'
@@ -191,6 +192,24 @@ const MenuItemModal = ({ item, allItems = [], categories, tags, defaultCategoryI
           )}
         </div>
 
+        {item?.product_id ? (
+          <div>
+            <span className="block text-sm font-medium text-gray-700 mb-1">Foto</span>
+            <div className="flex items-center gap-3">
+              {item.image_url ? (
+                <img src={item.image_url} alt="" className="h-20 w-20 rounded object-cover" />
+              ) : (
+                <div className="h-20 w-20 rounded bg-gray-100" />
+              )}
+              <p className="text-sm text-gray-600">
+                La carta muestra la foto del producto.{' '}
+                <Link to={`/products/${item.product_id}`} className="text-rose-700 hover:underline">
+                  {item.image_url ? 'Cambiala en el producto' : 'Cargala en el producto'}
+                </Link>
+              </p>
+            </div>
+          </div>
+        ) : (
         <div>
           <span className="block text-sm font-medium text-gray-700 mb-1">Foto</span>
           <div className="flex items-center gap-3">
@@ -210,6 +229,7 @@ const MenuItemModal = ({ item, allItems = [], categories, tags, defaultCategoryI
             )}
           </div>
         </div>
+        )}
 
         <div>
           <span className="block text-sm font-medium text-gray-700 mb-1">Precios *</span>

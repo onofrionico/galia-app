@@ -20,7 +20,7 @@ def _price(value):
 
 
 def _build(image_url):
-    """Arma el contenido de la carta usando `image_url(image_key)` para las fotos."""
+    """Arma el contenido de la carta usando `image_url(image_key)` para las fotos propias de los ítems."""
     built = []
     used_tags = set()
     visible_categories = (
@@ -39,7 +39,7 @@ def _build(image_url):
                 'id': item.id,
                 'name': item.name,
                 'description': item.description,
-                'image': image_url(item.image_key),
+                'image': item.image_for(image_url),
                 'featured': bool(item.is_featured),
                 'tags': tag_slugs,
                 'variants': [{'label': v.label, 'price': _price(v.price)} for v in item.variants],

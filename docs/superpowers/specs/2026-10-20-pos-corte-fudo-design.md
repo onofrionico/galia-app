@@ -127,8 +127,9 @@ El trabajo falla, aunque técnicamente funcione, si pasa cualquiera de estas cos
 ### 3. Carta digital sobre el catálogo de Galia
 
 - **La carta conserva su propia capa de ítems** *(decisión mía, para no perder lo armado a mano)*:
-  - el nombre, la descripción, la foto y el orden de cada ítem de la carta siguen siendo los de la carta;
-  - del catálogo de Galia salen el **precio** de cada variante, la **categoría** y el **estado** (activo o inactivo);
+  - el nombre, la descripción y el orden de cada ítem de la carta siguen siendo los de la carta;
+  - del catálogo de Galia salen el **precio** de cada variante, la **categoría**, el **estado** (activo o inactivo) y la **foto** (ver abajo);
+  - **foto (dic 2026):** si el ítem está vinculado a un producto, la carta muestra la foto del producto (la de su primera variante vinculada). La foto ya no se sube desde la carta para esos ítems (el endpoint responde 409). La foto vieja de la carta queda sólo como respaldo mientras el producto no tenga foto. Los ítems sin producto siguen con su foto propia;
   - un ítem de la carta puede seguir agrupando variantes de productos distintos de Galia, como hoy con "Unir con otro ítem";
   - un producto nuevo en Galia crea un ítem nuevo, oculto, con el nombre del producto.
 - **Paso inicial, una sola vez:**

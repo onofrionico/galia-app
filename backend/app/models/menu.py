@@ -95,14 +95,34 @@ class MenuItem(db.Model):
     )
     tags = db.relationship('MenuTag', secondary=menu_item_tags, backref='items')
 
+    def catalog_product(self):
+        """Producto del catálogo vinculado (el de la primera variante vinculada), o None."""
+        for variant in self.variants:
+            if variant.product_variant is not None and variant.product_variant.product is not None:
+                return variant.product_variant.product
+        return None
+
+    def image_for(self, image_url=public_url):
+        """Foto de la carta: la del producto del catálogo vinculado, si tiene.
+
+        La foto propia del ítem (`image_key`) queda para ítems sin producto y, mientras el
+        producto no tenga foto, como respaldo de las fotos que se cargaron antes en la carta.
+        """
+        product = self.catalog_product()
+        if product is not None and product.image_url:
+            return product.image_url
+        return image_url(self.image_key)
+
     def to_dict(self):
+        product = self.catalog_product()
         return {
             'id': self.id,
             'category_id': self.category_id,
             'name': self.name,
             'description': self.description,
             'image_key': self.image_key,
-            'image_url': public_url(self.image_key),
+            'image_url': self.image_for(),
+            'product_id': product.id if product is not None else None,
             'sort_order': self.sort_order,
             'is_visible': self.is_visible,
             'is_featured': self.is_featured,
@@ -125,6 +145,8 @@ class MenuItemVariant(db.Model):
     product_variant_id = db.Column(db.Integer, db.ForeignKey('product_variants.id', ondelete='SET NULL'),
                                    unique=True, nullable=True)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
+
+    product_variant = db.relationship('ProductVariant')
 
     def to_dict(self):
         return {

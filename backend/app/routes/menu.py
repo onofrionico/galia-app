@@ -552,6 +552,8 @@ def update_settings(current_user):
 @module_required('Menu')
 def upload_item_image(current_user, item_id):
     item = db.get_or_404(MenuItem, item_id)
+    if item.catalog_product() is not None:
+        return _error('Este ítem usa la foto del producto: cargala en el producto', 409)
     if request.content_length is not None and request.content_length > MAX_UPLOAD_BYTES + UPLOAD_OVERHEAD_BYTES:
         return _error('La imagen supera los 10 MB')
     upload = request.files.get('image')
