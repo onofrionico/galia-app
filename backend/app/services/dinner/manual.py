@@ -2,7 +2,7 @@
 
 Mismas reglas de menú, precio y cupo que la landing (el backend recalcula todo), con dos diferencias:
 - No hace falta que las reservas estén abiertas al público: alcanza con que la cena no haya pasado y tenga menú.
-- El mail es opcional y la seña se elige por reserva:
+- Solo el nombre es obligatorio (teléfono y mail, opcionales) y la seña se elige por reserva:
   - `link`: queda `pendiente` con un link de pago de Mercado Pago para mandarle al cliente; los lugares quedan
     apartados las horas que elija el admin y se confirma sola al acreditarse, como las de la landing.
   - `none`: queda `confirmada` sin seña; el total se cobra entero la noche de la cena.
@@ -31,6 +31,12 @@ def _email(value):
     return reservations.normalize_email(value)
 
 
+def _phone(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    return reservations.normalize_phone(value)
+
+
 def _hold_hours(value):
     if value in (None, ''):
         return DEFAULT_HOLD_HOURS
@@ -48,7 +54,7 @@ def create(user, event, payload, now=None):
     name = reservations._text(payload.get('name'), 120)
     if not name:
         raise DinnerError('Poné el nombre de quien reserva')
-    phone = reservations.normalize_phone(payload.get('phone'))
+    phone = _phone(payload.get('phone'))
     email = _email(payload.get('email'))
     notes = reservations._text(payload.get('notes'), 255)
     mode = payload.get('deposit_mode')

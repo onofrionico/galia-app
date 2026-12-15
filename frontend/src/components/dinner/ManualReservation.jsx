@@ -75,7 +75,7 @@ export default function ManualReservation({ event, onClose }) {
   const slot = event.summary.by_slot.find((s) => String(s.id) === String(state.slotId))
   const total = estimateTotal(event, state.guests)
   const deposit = estimateDeposit(event, total)
-  const missing = !state.name.trim() || !state.phone.trim() || !state.slotId
+  const missing = !state.name.trim() || !state.slotId
     || state.guests.some((g) => {
       const courses = guestCourses(options, g)
       return STEPS.some(([step, , field]) => courses[step] && !g[field])
@@ -85,7 +85,7 @@ export default function ManualReservation({ event, onClose }) {
       <h3 className="font-semibold">Nueva reserva (WhatsApp, teléfono o en persona)</h3>
       <div className="grid gap-2 sm:grid-cols-3">
         <input className={input} placeholder="Nombre" value={state.name} onChange={(e) => set('name')(e.target.value)} aria-label="Nombre" />
-        <input className={input} placeholder="Teléfono" value={state.phone} onChange={(e) => set('phone')(e.target.value)} aria-label="Teléfono" />
+        <input className={input} placeholder="Teléfono (opcional)" value={state.phone} onChange={(e) => set('phone')(e.target.value)} aria-label="Teléfono" />
         <input className={input} type="email" placeholder="Mail (opcional)" value={state.email} onChange={(e) => set('email')(e.target.value)} aria-label="Mail" />
       </div>
       <div className="flex flex-wrap items-center gap-2">

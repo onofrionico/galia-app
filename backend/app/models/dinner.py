@@ -87,7 +87,7 @@ class DinnerReservation(db.Model):
     client_request_id = db.Column(db.String(64), nullable=True, unique=True)
     name = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(255), nullable=True)  # obligatorio en la landing; opcional en las cargadas a mano
-    phone = db.Column(db.String(20), nullable=False)
+    phone = db.Column(db.String(20), nullable=True)  # obligatorio en la landing; opcional en las cargadas a mano
     guests_count = db.Column(db.Integer, nullable=False)
     total = db.Column(db.Numeric(12, 2), nullable=False)
     deposit = db.Column(db.Numeric(12, 2), nullable=False)

@@ -102,7 +102,7 @@ export function estimateDeposit(event, total) {
 export function toManualPayload(state, options) {
   const id = (value) => (value === '' || value == null ? null : Number(value))
   return {
-    name: state.name.trim(), phone: state.phone.trim(), email: state.email.trim() || null, notes: state.notes.trim() || null,
+    name: state.name.trim(), phone: state.phone.trim() || null, email: state.email.trim() || null, notes: state.notes.trim() || null,
     slot_id: Number(state.slotId), deposit_mode: state.depositMode,
     ...(state.depositMode === 'link' ? { hold_hours: Number(state.holdHours) } : {}),
     guests: state.guests.map((g) => {

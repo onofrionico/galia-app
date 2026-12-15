@@ -60,7 +60,7 @@ function Reservation({ row, slots }) {
       </button>
       {open && (
         <div className="mt-2 space-y-2 text-sm">
-          <p>{row.email ?? 'Sin mail'} · {row.phone}</p>
+          <p>{row.email ?? 'Sin mail'} · {row.phone ?? 'Sin teléfono'}</p>
           {row.source === 'manual' && (
             <p className="text-gray-500">Cargada a mano{row.created_by && ` por ${row.created_by}`}{row.notes && ` · ${row.notes}`}</p>
           )}

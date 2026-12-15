@@ -6,7 +6,7 @@ registrarlas en Galia, así que no ocupaban lugar en los cupos, no aparecían en
 
 ## Qué se puede hacer
 En **Galia › Eventos › Reservas**, el botón **Nueva reserva** (permiso `Eventos`) abre un formulario con:
-- Nombre y teléfono (obligatorios), mail (opcional), nota interna (opcional, no la ve el cliente).
+- Nombre (único dato obligatorio), teléfono y mail (opcionales), nota interna (opcional, no la ve el cliente).
 - Horario (con los lugares libres de cada uno) y cantidad de comensales.
 - Por comensal, lo mismo que la landing: menú infantil, sin TACC, vegetariano, maridaje, entrada, principal, postre
   (cuando corresponde) y alergias.
@@ -25,6 +25,7 @@ En **Galia › Eventos › Reservas**, el botón **Nueva reserva** (permiso `Eve
   (`reservation_created_manually`). En la lista se ve "Cargada a mano".
 - **Sin mail:** no se mandan mails (confirmación, cambio de horario, cancelación) y no entra en la invitación a Mis
   cafecitos. "Reenviar mail" no aparece. Al cliente se le avisa por WhatsApp.
+- **Sin teléfono:** no aparece el botón "Mandar por WhatsApp"; queda "Copiar link" / "Copiar mensaje".
 - **Sin seña:** el mail de confirmación no muestra "Seña pagada" y dice "A pagar en la cena". En el POS no aparece en
   "Aplicar seña de reserva" (no hay nada para aplicar).
 - Si Mercado Pago no genera el link: la reserva queda `vencida` (libera los lugares) y se avisa para reintentar o
@@ -32,7 +33,7 @@ En **Galia › Eventos › Reservas**, el botón **Nueva reserva** (permiso `Eve
 
 ## Datos
 Migración `c6a8_dinner_manual_reservations`: `dinner_reservations.source` (NOT NULL, default `web`), `created_by` (FK
-users), `notes` (255) y `email` pasa a ser opcional (la landing lo sigue exigiendo).
+users), `notes` (255), y `email` y `phone` pasan a ser opcionales (la landing los sigue exigiendo).
 
 ## Fuera de alcance (posibles siguientes pasos)
 - Seña cobrada por fuera (transferencia o efectivo) registrada como pagada: hoy se usa el link de MP o "sin seña".

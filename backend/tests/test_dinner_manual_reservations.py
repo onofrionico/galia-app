@@ -50,6 +50,13 @@ def test_without_deposit_is_confirmed_and_takes_seats(fake_mp, user):
     assert log.detail['code'] == reservation.code and log.detail['deposit_mode'] == 'none'
 
 
+def test_only_name_is_required(fake_mp, user):
+    event = make_event()
+    reservation = manual.create(user, event, body(event, phone='', email=None))
+    assert reservation.status == 'confirmada'
+    assert reservation.phone is None and reservation.email is None
+
+
 def test_does_not_need_public_reservations_open(fake_mp, user):
     event = make_event(reservations_open=False)
     assert manual.create(user, event, body(event)).status == 'confirmada'
