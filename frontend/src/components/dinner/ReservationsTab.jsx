@@ -4,6 +4,7 @@ import dinnerService from '../../services/dinnerService'
 import { formatMoney } from '../../pos/utils/money'
 import { ErrorText, button, input } from '../loyalty/shared'
 import { STATUS_LABEL, STATUS_STYLE, dinnerKeys, guestNotes, statusLabel, useDinnerMutation } from './dinnerUtils'
+import ManualReservation from './ManualReservation'
 
 // Estados en los que el admin puede pasar la reserva a otro horario (el backend valida el cupo).
 const MOVABLE = ['confirmada', 'pendiente', 'pagada_sin_lugar']
@@ -52,15 +53,22 @@ function Reservation({ row, slots }) {
           <strong>{row.name}</strong> · {row.slot} · {row.guests_count} comensales · <span className="font-mono">{row.code}</span>
         </span>
         <span className="flex items-center gap-2 text-sm">
+          {row.source === 'manual' && <span className="rounded bg-blue-100 px-2 py-0.5 text-blue-800">Cargada a mano</span>}
           {row.wrong_amount && <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">Pago con monto distinto</span>}
           <span className={`rounded px-2 py-0.5 ${STATUS_STYLE[row.status] ?? ''}`}>{statusLabel(row.status)}</span>
         </span>
       </button>
       {open && (
         <div className="mt-2 space-y-2 text-sm">
-          <p>{row.email} · {row.phone}</p>
+          <p>{row.email ?? 'Sin mail'} · {row.phone}</p>
+          {row.source === 'manual' && (
+            <p className="text-gray-500">Cargada a mano{row.created_by && ` por ${row.created_by}`}{row.notes && ` · ${row.notes}`}</p>
+          )}
+          {row.init_point && (
+            <p className="break-all text-gray-500">Link de pago de la seña: <a className="underline" href={row.init_point} target="_blank" rel="noreferrer">{row.init_point}</a></p>
+          )}
           <p>
-            Total {formatMoney(row.total)} · Seña {formatMoney(row.deposit)}
+            Total {formatMoney(row.total)} · {row.deposit > 0 ? `Seña ${formatMoney(row.deposit)}` : 'Sin seña'}
             {row.paid_amount !== null && ` (pagado ${formatMoney(row.paid_amount)})`} · Saldo {formatMoney(row.balance)}
             {row.applied_sale_number && ` · Seña aplicada en la venta #${row.applied_sale_number}`}
           </p>
@@ -69,7 +77,7 @@ function Reservation({ row, slots }) {
               <li key={g.position}>Comensal {g.position}: {g.starter} · {g.main}{g.dessert && ` · ${g.dessert}`}{guestNotes(g) && ` — ${guestNotes(g)}`}</li>
             ))}
           </ul>
-          {row.status === 'confirmada' && (
+          {row.status === 'confirmada' && row.email && (
             <p className={row.email_error ? 'text-red-700' : 'text-gray-500'}>
               {row.email_sent_at ? 'Mail enviado.' : `Mail sin enviar${row.email_error ? `: ${row.email_error}` : ''}.`}
             </p>
@@ -82,7 +90,7 @@ function Reservation({ row, slots }) {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            {row.status === 'confirmada' && (
+            {row.status === 'confirmada' && row.email && (
               <button type="button" className={button()} disabled={resend.isPending} onClick={() => resend.mutate()}>Reenviar mail</button>
             )}
             {MOVABLE.includes(row.status) && !moving && !cancelling && (
@@ -121,9 +129,13 @@ export default function ReservationsTab({ event }) {
   const [status, setStatus] = useState('')
   const [slotId, setSlotId] = useState('')
   const filters = { ...(status ? { status } : {}), ...(slotId ? { slot_id: slotId } : {}) }
+  const [adding, setAdding] = useState(false)
   const { data: rows = [], isLoading } = useQuery({ queryKey: dinnerKeys.reservations(event.slug, filters), queryFn: () => dinnerService.listReservations(event.slug, filters) })
   return (
     <div className="space-y-3">
+      {adding
+        ? <ManualReservation event={event} onClose={() => setAdding(false)} />
+        : <button type="button" className={button(true)} onClick={() => setAdding(true)}>Nueva reserva</button>}
       <div className="flex flex-wrap gap-2">
         <select className={input} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
           <option value="">Todos los estados</option>

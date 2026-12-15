@@ -12,6 +12,7 @@ const dinnerService = {
   updateEvent: (slug, body) => data(api.put(`/dinner/events/${slug}`, body)),
   kitchen: (slug, slotId) => data(api.get(`/dinner/events/${slug}/kitchen`, { params: slotId ? { slot_id: slotId } : {} })),
   listReservations: (slug, filters = {}) => data(api.get(`/dinner/events/${slug}/reservations`, { params: filters })),
+  createReservation: (slug, body) => data(api.post(`/dinner/events/${slug}/reservations`, body)),
   cancelReservation: (id, reason, refundDeposit) => data(api.post(`/dinner/reservations/${id}/cancel`, { reason, refund_deposit: refundDeposit })),
   changeSlot: (id, slotId, notify) => data(api.post(`/dinner/reservations/${id}/slot`, { slot_id: slotId, notify })),
   loyaltyInvites: (slug) => data(api.get(`/dinner/events/${slug}/loyalty-invites`)),

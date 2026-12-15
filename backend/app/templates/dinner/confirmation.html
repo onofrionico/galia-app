@@ -32,8 +32,8 @@
   <tr><td style="background:#673b4c;color:#edece4;border-radius:0 0 24px 24px;padding:20px 24px;font-size:14px;">
     <table role="presentation" width="100%" style="color:#edece4;font-size:14px;">
       <tr><td>Total</td><td align="right">{{ total }}</td></tr>
-      <tr><td>Seña pagada</td><td align="right">{{ deposit }}</td></tr>
-      <tr><td><strong>Saldo a pagar en la cena</strong></td><td align="right"><strong>{{ balance }}</strong></td></tr>
+      {% if has_deposit %}<tr><td>Seña pagada</td><td align="right">{{ deposit }}</td></tr>{% endif %}
+      <tr><td><strong>{% if has_deposit %}Saldo a pagar en la cena{% else %}A pagar en la cena{% endif %}</strong></td><td align="right"><strong>{{ balance }}</strong></td></tr>
     </table>
   </td></tr>
   <tr><td style="padding:20px 12px;text-align:center;font-size:12px;">

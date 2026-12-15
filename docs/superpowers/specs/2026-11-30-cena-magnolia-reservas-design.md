@@ -207,6 +207,9 @@ con los valores reales que pase el usuario. Mientras no los tengamos, el script 
     - No va a quien ya tiene cuenta en Mis cafecitos con ese mail.
     - Si un mail falla, sigue con los demás y ese queda pendiente para el próximo envío.
     - El envío queda en el historial (`loyalty_invites_sent`, con enviados y fallidos).
+  - **Reservas cargadas a mano** (agregado 2026-12-15): botón "Nueva reserva" para las que llegan por WhatsApp,
+    teléfono o en persona, con link de pago de MP o sin seña. Ver
+    `2026-12-15-magnolia-reservas-manuales-design.md`.
 - **Menú editable desde Galia:** los platos todavía no están definidos, así que la pantalla permite
   cargar y editar las opciones de entrada y de principal (nombre, descripción, orden, activa) y la
   descripción de la bebida incluida. Una opción que ya fue elegida en alguna reserva no se borra: se

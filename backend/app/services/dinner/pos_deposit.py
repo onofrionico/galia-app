@@ -28,7 +28,8 @@ def search(q):
     filters = [func.lower(DinnerReservation.code).like(like), func.lower(DinnerReservation.name).like(like)]
     if len(digits) >= 4:
         filters.append(DinnerReservation.phone.like(f'%{digits}%'))
-    rows = DinnerReservation.query.filter(DinnerReservation.status == 'confirmada',
+    # Las cargadas a mano sin seña no tienen nada para aplicar: se cobran enteras con la venta.
+    rows = DinnerReservation.query.filter(DinnerReservation.status == 'confirmada', DinnerReservation.deposit > 0,
                                           DinnerReservation.applied_payment_id.is_(None), or_(*filters)) \
         .order_by(DinnerReservation.name).limit(MAX_RESULTS).all()
     return [_row(r) for r in rows]
@@ -56,6 +57,8 @@ def apply(user, sale_id, reservation_id):
         raise DinnerError('Solo se aplica la seña de una reserva confirmada', 409)
     if reservation.applied_payment_id is not None:
         raise DinnerError('La seña de esa reserva ya se aplicó', 409)
+    if reservation.deposit <= 0:
+        raise DinnerError('Esa reserva no tiene seña: se cobra entera en la venta', 409)
     method = reservation.event.deposit_payment_method
     if method is None:
         raise DinnerError('Falta configurar el medio de pago de la seña', 409)

@@ -7,6 +7,8 @@ from datetime import datetime
 from app.extensions import db
 
 RESERVATION_STATUSES = ('pendiente', 'confirmada', 'vencida', 'cancelada', 'pagada_sin_lugar')
+# web: la hizo el cliente en la landing; manual: la cargó alguien de Galia (WhatsApp, teléfono, en persona).
+RESERVATION_SOURCES = ('web', 'manual')
 COURSES = ('entrada', 'principal')  # obligatorios para abrir reservas
 KIDS_COURSE = 'infantil'  # plato principal del menú infantil (obligatorio para ofrecer menú infantil)
 KIDS_COURSES = ('infantil_entrada', 'infantil', 'infantil_postre')  # menú infantil completo
@@ -84,7 +86,7 @@ class DinnerReservation(db.Model):
     code = db.Column(db.String(12), nullable=False, unique=True)
     client_request_id = db.Column(db.String(64), nullable=True, unique=True)
     name = db.Column(db.String(120), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=True)  # obligatorio en la landing; opcional en las cargadas a mano
     phone = db.Column(db.String(20), nullable=False)
     guests_count = db.Column(db.Integer, nullable=False)
     total = db.Column(db.Numeric(12, 2), nullable=False)
@@ -109,6 +111,9 @@ class DinnerReservation(db.Model):
     cancel_email_error = db.Column(db.String(255), nullable=True)
     # Invitación a Mis cafecitos (una sola vez por mail, aunque reserve en varias ediciones).
     loyalty_invite_sent_at = db.Column(db.DateTime, nullable=True)
+    source = db.Column(db.String(20), nullable=False, default='web', server_default='web')
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)  # solo en las cargadas a mano
+    notes = db.Column(db.String(255), nullable=True)  # nota interna, no se le muestra al cliente
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     event = db.relationship('DinnerEvent')
@@ -116,6 +121,7 @@ class DinnerReservation(db.Model):
     guests = db.relationship('DinnerGuest', order_by='DinnerGuest.position', back_populates='reservation',
                              cascade='all, delete-orphan')
     applied_payment = db.relationship('PosPayment')
+    creator = db.relationship('User', foreign_keys=[created_by])
 
 
 class DinnerGuest(db.Model):

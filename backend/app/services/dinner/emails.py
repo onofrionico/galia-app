@@ -31,11 +31,14 @@ def _context(reservation):
             'total': money(reservation.total),
             'deposit': money(reservation.paid_amount or reservation.deposit),
             'balance': money(reservation.total - reservation.deposit),
+            'has_deposit': reservation.deposit > 0,
             'address': event.address or 'Galia Café, Luján'}
 
 
 def send_cancellation(reservation):
     """Avisa la cancelación y qué pasa con la seña. Si falla, la cancelación igual queda hecha."""
+    if not reservation.email:  # cargada a mano sin mail: se le avisa por WhatsApp
+        return False
     event = reservation.event
     context = {'event': event, 'reservation': reservation, 'first_name': reservation.name.split()[0],
                'date': long_date(event.event_date), 'slot': reservation.slot.label,
@@ -62,6 +65,8 @@ def send_confirmation(reservation, force=False, slot_changed=False):
     Con `slot_changed` es el mismo mail con el aviso de que cambiamos el horario.
     """
     if reservation.email_sent_at is not None and not force:
+        return False
+    if not reservation.email:  # cargada a mano sin mail: se le avisa por WhatsApp
         return False
     context = {**_context(reservation), 'slot_changed': slot_changed}
     subject = (f'Cambiamos el horario de tu reserva para {reservation.event.name} — {reservation.code}'
