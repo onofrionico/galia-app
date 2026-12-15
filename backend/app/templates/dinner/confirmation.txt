@@ -13,8 +13,9 @@ Incluye: {{ includes | join(', ') }}.
 {% if dessert_at_dinner %}El postre se elige en la cena.
 {% endif %}
 Total: {{ total }}
-Seña pagada: {{ deposit }}
-Saldo a pagar en la cena: {{ balance }}
+{% if has_deposit %}Seña pagada: {{ deposit }}
+{% endif %}
+{% if has_deposit %}Saldo a pagar en la cena{% else %}A pagar en la cena{% endif %}: {{ balance }}
 
 Si necesitás cambiar algo, escribinos por WhatsApp con tu código.
 Galia Café · Un lugar para todos

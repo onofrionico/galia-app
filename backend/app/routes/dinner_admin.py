@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import admin, editions, invites, reservations
+from app.services.dinner import admin, editions, invites, manual, reservations
 from app.services.pos.errors import PosError
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -67,6 +67,14 @@ def kitchen(current_user, slug):
 def list_reservations(current_user, slug):
     return jsonify(admin.list_reservations(reservations.get_event(slug), request.args.get('status') or None,
                                            _slot_arg()))
+
+
+@bp.route('/events/<slug>/reservations', methods=['POST'])
+@_guard
+def create_reservation(current_user, slug):
+    """Reserva cargada a mano (WhatsApp, teléfono, en persona)."""
+    reservation = manual.create(current_user, reservations.get_event(slug), _body())
+    return jsonify(admin.reservation_dict(reservation)), 201
 
 
 @bp.route('/events/<slug>/loyalty-invites', methods=['GET'])

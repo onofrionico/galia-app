@@ -46,7 +46,8 @@ def pending(event):
 
 def summary(event):
     confirmed = {_key(r.email) for r in DinnerReservation.query.filter_by(event_id=event.id, status='confirmada')}
-    return {'pending': len(pending(event)), 'customers': len(_customers([e for e in confirmed if e])),
+    confirmed.discard('')  # las cargadas a mano sin mail
+    return {'pending': len(pending(event)), 'customers': len(_customers(list(confirmed))),
             'confirmed_emails': len(confirmed)}
 
 

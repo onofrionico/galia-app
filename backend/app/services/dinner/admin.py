@@ -114,7 +114,10 @@ def reservation_dict(reservation):
             'cancel_reason': reservation.cancel_reason, 'deposit_refunded': reservation.deposit_refunded,
             'cancel_email_sent_at': reservation.cancel_email_sent_at.isoformat() + 'Z'
             if reservation.cancel_email_sent_at else None,
-            'cancel_email_error': reservation.cancel_email_error}
+            'cancel_email_error': reservation.cancel_email_error,
+            'source': reservation.source, 'notes': reservation.notes,
+            'created_by': reservation.creator.email if reservation.creator else None,
+            'init_point': reservation.init_point if reservation.status == 'pendiente' else None}
 
 
 def list_reservations(event, status=None, slot_id=None):
@@ -209,6 +212,8 @@ def resend_email(user, reservation_id):
     reservation = _reservation(reservation_id)
     if reservation.status != 'confirmada':
         raise DinnerError('Solo se reenvía el mail de una reserva confirmada', 409)
+    if not reservation.email:
+        raise DinnerError('La reserva no tiene mail', 409)
     _log(reservation.event, user, 'email_resent', code=reservation.code)
     db.session.commit()
     if not emails.send_confirmation(reservation, force=True):

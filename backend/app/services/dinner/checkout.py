@@ -30,7 +30,7 @@ def preference_body(reservation, event):
         'items': [{'id': reservation.code, 'title': f'Seña {event.name} — {reservation.guests_count} comensales',
                    'quantity': 1, 'unit_price': float(reservation.deposit), 'currency_id': 'ARS'}],
         'external_reference': reservation.code,
-        'payer': {'name': reservation.name, 'email': reservation.email},
+        'payer': {'name': reservation.name, **({'email': reservation.email} if reservation.email else {})},
         'back_urls': {'success': back, 'pending': back, 'failure': back},
         'auto_return': 'approved',
         'notification_url': f'{backend_url()}/api/public/dinner/mp-notify',
