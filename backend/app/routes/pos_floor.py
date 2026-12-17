@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from flask import Blueprint, jsonify, request
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import selectinload
 
 from app.extensions import db
@@ -18,14 +18,19 @@ from app.utils.jwt_utils import token_required
 bp = Blueprint('pos_floor', __name__, url_prefix='/api/v1/pos')
 
 
-def _pending_counts(sale_ids):
-    """Ítems sin confirmar por venta, en una sola consulta agrupada."""
+def _item_counts(sale_ids):
+    """Por venta, en una sola consulta agrupada: ítems sin confirmar y ítems que la cocina marcó listos y
+    todavía no se entregaron."""
     if not sale_ids:
         return {}
-    rows = (db.session.query(PosSaleItem.sale_id, func.count(PosSaleItem.id))
-            .filter(PosSaleItem.sale_id.in_(sale_ids), PosSaleItem.status == 'pending')
+    ready = db.and_(PosSaleItem.status != 'cancelled', PosSaleItem.prep_ready_at.isnot(None),
+                    PosSaleItem.delivered_at.is_(None))
+    rows = (db.session.query(PosSaleItem.sale_id,
+                             func.sum(case((PosSaleItem.status == 'pending', 1), else_=0)),
+                             func.sum(case((ready, 1), else_=0)))
+            .filter(PosSaleItem.sale_id.in_(sale_ids))
             .group_by(PosSaleItem.sale_id).all())
-    return dict(rows)
+    return {sale_id: (int(pending or 0), int(done or 0)) for sale_id, pending, done in rows}
 
 
 @bp.route('/floor', methods=['GET'])
@@ -39,11 +44,12 @@ def floor(current_user):
     active = (PosSale.query.filter(PosSale.table_id.in_([t.id for t in tables]),
                                    PosSale.status.in_(ACTIVE_SALE_STATUSES)).order_by(PosSale.opened_at).all()
               if tables else [])
-    pending = _pending_counts([sale.id for sale in active])
+    counts = _item_counts([sale.id for sale in active])
     by_table = defaultdict(list)
     for sale in active:
         by_table[sale.table_id].append({**sale_to_dict(sale, include_items=False),
-                                        'pending_count': pending.get(sale.id, 0)})
+                                        'pending_count': counts.get(sale.id, (0, 0))[0],
+                                        'kitchen_ready_count': counts.get(sale.id, (0, 0))[1]})
     return jsonify({
         'salons': [s.to_dict() for s in salons],
         'salon_id': salon_id,

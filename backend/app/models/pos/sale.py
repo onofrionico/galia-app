@@ -86,8 +86,17 @@ class PosSaleItem(db.Model):
     cancel_reason = db.Column(db.String(255), nullable=True)
     cancel_reason_id = db.Column(db.Integer, db.ForeignKey('cancel_reasons.id'), nullable=True)
     reward_id = db.Column(db.Integer, db.ForeignKey('loyalty_rewards.id'), nullable=True)
+    # Pantalla de cocina: comanda a la que pertenece y horas de cada paso (ver services/kitchen).
+    kitchen_ticket_id = db.Column(db.Integer, db.ForeignKey('kitchen_tickets.id'), nullable=True, index=True)
+    prep_started_at = db.Column(db.DateTime, nullable=True)
+    prep_started_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    prep_ready_at = db.Column(db.DateTime, nullable=True)
+    prep_ready_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    delivered_at = db.Column(db.DateTime, nullable=True)
+    delivered_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
     sale = db.relationship('PosSale', back_populates='items')
+    kitchen_ticket = db.relationship('KitchenTicket', back_populates='items')
     variant = db.relationship('ProductVariant')
     modifiers = db.relationship('PosSaleItemModifier', back_populates='item', order_by='PosSaleItemModifier.id',
                                 cascade='all, delete-orphan')

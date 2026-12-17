@@ -88,6 +88,8 @@ def create_app(config_name='development'):
     app.register_blueprint(pos_cash.bp)
     app.register_blueprint(fudo_payment_maps.bp)
     app.register_blueprint(pos_print.bp)
+    from app.routes import kitchen as kitchen_routes
+    app.register_blueprint(kitchen_routes.bp)
     app.register_blueprint(fiscal.bp)
     app.register_blueprint(mercadopago_routes.bp)
     app.register_blueprint(cutover_routes.bp)

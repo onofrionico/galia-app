@@ -18,6 +18,7 @@ from app.services.loyalty import wallet
 from app.services.pos.cancel_reasons import resolve_reason
 from app.services.pos import waiters
 from app.services.pos import print_service
+from app.services.kitchen import service as kitchen_service
 from app.services.fiscal import guard
 from app.services import cutover
 from app.services.pos.closing import close_if_settled
@@ -235,6 +236,7 @@ def set_item_note(user, sale_id, item_id, note):
     audit.record(sale, user, 'item_note', item=item, product=item.product_name, note=note)
     if item.status == 'confirmed' and note:
         print_service.jobs_for_note(sale, [item], user)
+        kitchen_service.on_note(item)
     if _groupable(item):
         # Sin la nota vuelve a ser igual a otro renglón pendiente: se juntan en uno.
         twin = _pending_twin(sale, item.product_variant_id, [m.option_id for m in item.modifiers],
@@ -264,6 +266,7 @@ def confirm_pending(sale, user):
     stock_hooks.consume(pending)
     audit.record(sale, user, 'batch_confirmed', batch=batch, item_ids=[i.id for i in pending])
     print_service.jobs_for_batch(sale, pending, user)
+    kitchen_service.tickets_for_batch(sale, pending, print_service.items_by_station)
     return pending
 
 
@@ -325,6 +328,7 @@ def cancel_item(user, sale_id, item_id, reason, reason_id=None):
     if item.is_redemption:
         wallet.reverse_redemption(item, user)
     print_service.jobs_for_void(sale, [item], user, reason)
+    kitchen_service.on_void([item])
     stock_hooks.restore([item])
     recalc(sale)
     if sale.total < sale.paid_total:
@@ -352,6 +356,7 @@ def cancel_sale_rows(sale, user, reason, reason_id=None):
             discount.cancelled_by = user.id
     stock_hooks.restore(confirmed)
     print_service.jobs_for_void(sale, confirmed, user, reason)
+    kitchen_service.on_void(confirmed)
     sale.status = 'cancelled'
     sale.cancelled_at = now()
     sale.cancelled_by = user.id
@@ -407,7 +412,12 @@ def _split_line(item, quantity, target):
                         modifiers_total=item.modifiers_total, note=item.note,
                         line_total=pricing.line_total(quantity, item.unit_price, item.modifiers_total),
                         status='confirmed', batch=item.batch, created_by=item.created_by,
-                        created_at=item.created_at, confirmed_by=item.confirmed_by, confirmed_at=item.confirmed_at)
+                        created_at=item.created_at, confirmed_by=item.confirmed_by, confirmed_at=item.confirmed_at,
+                        # La parte separada sigue en la misma comanda de cocina y con el mismo estado.
+                        kitchen_ticket_id=item.kitchen_ticket_id, prep_started_at=item.prep_started_at,
+                        prep_started_by=item.prep_started_by, prep_ready_at=item.prep_ready_at,
+                        prep_ready_by=item.prep_ready_by, delivered_at=item.delivered_at,
+                        delivered_by=item.delivered_by)
     for modifier in item.modifiers:
         clone.modifiers.append(PosSaleItemModifier(
             option_id=modifier.option_id, group_name=modifier.group_name, option_name=modifier.option_name,

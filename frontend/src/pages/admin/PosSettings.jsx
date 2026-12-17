@@ -38,11 +38,19 @@ const TABS = {
     ],
   },
   'print-stations': {
-    label: 'Estaciones',
-    emptyItem: { name: '', position: 0, is_active: true },
+    label: 'Estaciones de preparación',
+    emptyItem: {
+      name: '', position: 0, prints_orders: true, screen_enabled: false, warn_after_minutes: 8, late_after_minutes: 15,
+      is_active: true,
+    },
     fields: [
       { key: 'name', label: 'Nombre', type: 'text' },
       { key: 'position', label: 'Orden', type: 'number' },
+      // Cómo le llegan las comandas: impresora, pantalla de cocina (/cocina) o las dos.
+      { key: 'prints_orders', label: 'Imprime comandas', type: 'checkbox' },
+      { key: 'screen_enabled', label: 'Pantalla de cocina', type: 'checkbox' },
+      { key: 'warn_after_minutes', label: 'Amarillo después de (min)', type: 'number' },
+      { key: 'late_after_minutes', label: 'Rojo después de (min)', type: 'number' },
       { key: 'is_active', label: 'Activa', type: 'checkbox' },
     ],
   },

@@ -1,5 +1,5 @@
 import { TABLE_STATUS_STYLES } from '@/pos/floor/tableStyles'
-import { tableStatus, tableSummary } from '@/pos/utils/floor'
+import { readyCount, tableStatus, tableSummary } from '@/pos/utils/floor'
 import { formatMoney } from '@/pos/utils/money'
 import { elapsedLabel } from '@/pos/utils/time'
 import { hasPending, waiterLabel } from './utils/tableFilters'
@@ -27,6 +27,9 @@ export default function TableCard({ table, userId, now, onClick }) {
           <span className="block truncate">{waiterLabel(table, userId)}</span>
           <span className="block">{elapsedLabel(summary.openedAt, now)}</span>
         </span>
+      )}
+      {readyCount(table) > 0 && (
+        <span className="absolute right-2 top-9 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">Para retirar</span>
       )}
       {pending && <span className="absolute bottom-3 right-3 h-3 w-3 rounded-full bg-galia-plum" aria-hidden="true" />}
     </button>

@@ -128,20 +128,21 @@ Prepared* (cuando la integración esté prendida y validada en staging). Depende
 
 ### Datos
 
-Migración nueva (encadenar `down_revision` al head de `main` en el momento de implementar).
+Migración `c6a9_kitchen_display` (F1 y F2, implementadas).
 
-- `print_stations`: `prints_orders` (Boolean, por defecto true), `screen_enabled` (Boolean, por defecto false),
-  `warn_after_seconds` (Integer, por defecto 480) y `late_after_seconds` (Integer, por defecto 900) para los colores sin
-  objetivo, `qty_margin_seconds` (Integer, por defecto 60) para P4.
+- `print_stations`: `prints_orders` (Boolean, por defecto true: así quedan las estaciones existentes),
+  `screen_enabled` (Boolean, por defecto false), `warn_after_minutes` (por defecto 8) y `late_after_minutes` (por
+  defecto 15) para los colores sin objetivo, y `screen_seen_at` (última consulta de una pantalla de la estación).
 - `kitchen_tickets`: `id`, `sale_id` (FK, índice), `station_id` (FK), `batch`, `status` (`new`, `in_progress`, `ready`,
-  `delivered`, `cancelled`; índice `station_id, status`), `created_at` (= hora de confirmación), `started_at`, `ready_at`,
-  `delivered_at`, `delivered_by`, `target_seconds` (nulo), `is_practice` (copia de la venta).
-- `pos_sale_items`: `kitchen_ticket_id` (FK nulo), `prep_started_at`, `prep_started_by`, `ready_at`, `ready_by`,
-  `delivered_at`, `delivered_by`.
-- `kitchen_targets` (P4): `product_variant_id` o `product_id`, `station_id`, `computed_seconds`, `samples`,
-  `manual_seconds`, `computed_at`.
-- Cada acción en cocina queda en `pos_sale_events` (`kitchen_started`, `kitchen_ready`, `kitchen_undo`, `kitchen_delivered`)
-  para que `/pos/changes` avise a la caja y al camarero sin consultas nuevas.
+  `delivered`, `cancelled`; índice `station_id, status`), `alert` (`void`, `note` o nulo), `is_practice` (copia de la
+  venta), `created_at` (= hora de confirmación de la tanda), `started_at`, `ready_at`, `delivered_at`.
+- `pos_sale_items`: `kitchen_ticket_id` (FK nulo), `prep_started_at`, `prep_started_by`, `prep_ready_at`,
+  `prep_ready_by`, `delivered_at`, `delivered_by`.
+- Módulo nuevo `Cocina` (admin sí, empleado no por defecto).
+- Los pasos que le importan al salón quedan en `pos_sale_events` (`kitchen_ready`, `kitchen_recalled`,
+  `kitchen_delivered`), así `/pos/changes` refresca la venta y el plano sin consultas nuevas.
+- Pendiente para P4: `kitchen_targets` (`product_variant_id`, `station_id`, `computed_seconds`, `samples`,
+  `manual_seconds`, `computed_at`), `kitchen_tickets.target_seconds` y el margen por cantidad de la estación.
 
 ### Reglas
 
@@ -153,16 +154,19 @@ Migración nueva (encadenar `down_revision` al head de `main` en el momento de i
   quedó listo; `delivered_at`, la del último entregado.
 - Tocar una tarjeta *nueva* la pone *en preparación*; tocar una *en preparación* la pone *lista*. Pasar de *nueva* a
   *lista* requiere dos toques (no hay atajo), así el inicio siempre se registra.
-- "Deshacer" revierte la última acción de ese dispositivo durante 10 s.
+- "Deshacer" aparece 10 s después de cada toque y vuelve un paso atrás (`/back`). Tocar una tarjeta de "Listas para
+  retirar" también la vuelve a *en preparación*. Una tarjeta con aviso solo se da por vista al tocarla.
 - El backend valida las transiciones; dos pantallas de la misma estación pueden tocar la misma tarjeta: gana la primera y
   la segunda ve el estado nuevo.
 - Las tarjetas *entregadas* y *anuladas* salen de la pantalla. Las *listas* quedan en "Listas para retirar" hasta que el
-  mozo las entrega.
+  mozo (o la caja) las entrega. Cobrar o cerrar la venta no cambia la comanda: en mostrador se cobra antes de que la
+  cocina prepare.
+- La pantalla muestra las comandas de las últimas 12 horas: lo que quedó colgado de otro día no aparece.
 
 ### Pantalla (`/cocina`)
 
 - Pensada para pantallas táctiles apaisadas de 10" a 22", fondo oscuro, alto contraste, letra grande, zonas táctiles de
-  al menos 64 px. Sin hover, sin scroll fino: si no entran las tarjetas, flechas grandes para paginar.
+  al menos 64 px. Sin hover. Si no entran las tarjetas, se desplaza con el dedo.
 - **Encabezado:** nombre de la estación, hora, contadores (nuevas, en preparación, listas), botón "Todo el día" y estado de
   conexión.
 - **Tarjeta:** mesa o "Mostrador #n" o "PedidosYa #n", mozo, tanda, tiempo transcurrido grande; ítems con cantidad,
@@ -180,9 +184,9 @@ Migración nueva (encadenar `down_revision` al head de `main` en el momento de i
 | Ruta | Permiso |
 |---|---|
 | `GET /stations` (con pantalla activa) | `Cocina` |
-| `GET /stations/<id>/board` (activas + listas para retirar) | `Cocina` |
-| `GET /stations/<id>/all-day` | `Cocina` |
-| `POST /tickets/<id>/advance`, `/tickets/<id>/recall`, `/items/<id>/advance`, `/actions/<id>/undo` | `Cocina` |
+| `GET /stations/<id>/board` (activas, listas para retirar y anuladas sin ver; registra la conexión) | `Cocina` |
+| `POST /tickets/<id>/advance`, `/tickets/<id>/back`, `/tickets/<id>/ack`, `/items/<id>/advance`, `/items/<id>/back` | `Cocina` |
+| `GET /ready` (lo listo para retirar y las estaciones con pantalla sin conexión) | `POS` o `Camarero` |
 | `POST /tickets/<id>/deliver`, `/sales/<id>/deliver` (todo lo listo de la venta) | `POS` o `Camarero` |
 | `GET /reports/kitchen-times` (P3), `/config/targets` (P4) | admin |
 
@@ -190,8 +194,19 @@ La lógica va en `services/kitchen/` (sin lógica en las rutas) y los errores co
 
 ### Configuración (admin)
 
-- **Ajustes del POS → Estaciones de preparación:** nombre, orden, activa, "Imprimir comandas", "Mostrar en pantalla",
+- **Ajustes del POS → Estaciones de preparación:** nombre, orden, activa, "Imprime comandas", "Pantalla de cocina",
   umbrales amarillo y rojo (en minutos).
+
+"Todo el día" se calcula en la pantalla con las comandas del tablero (no tiene ruta propia).
+
+### Salón y caja (F2)
+
+- **Camarero:** franja verde arriba con "Para retirar" y las mesas del mozo (o de todos, con "Ver todas"); vibra cuando
+  aparece algo suyo. En el plano y la lista, la mesa muestra "Para retirar". Dentro de la venta, un recuadro con los
+  ítems listos y el botón "Entregado".
+- **Caja:** indicador "Para retirar" en la barra superior con lo listo de todas las estaciones y "Entregado" por
+  comanda (mostrador y PedidosYa). Se pone rojo si una estación con pantalla lleva más de 30 s sin consultar.
+- Consultan `GET /kitchen/ready` cada 5 s.
 - **P4:** en la ficha del producto, "Tiempo objetivo": calculado (con cantidad de mediciones) y campo para fijarlo a mano.
 
 ## Casos borde
@@ -203,13 +218,14 @@ La lógica va en `services/kitchen/` (sin lógica en las rutas) y los errores co
 - **Mover de mesa:** la tarjeta muestra la mesa nueva (se lee de la venta en cada consulta).
 - **Dividir la venta:** los ítems movidos conservan su comanda y su estado; el aviso de "para retirar" sale en la venta
   donde está cada ítem.
-- **Venta cobrada antes de marcar entregado** (común en mostrador): al cerrar la venta, los ítems listos sin entregar
-  quedan entregados con `delivered_by` nulo y no cuentan para el tiempo "en el pase". Los que ni siquiera estaban listos
-  salen de la pantalla al cerrar, sin hora de listo.
+- **Venta cobrada antes de que salga** (mostrador, PedidosYa): la comanda sigue en la pantalla y en "Para retirar" de la
+  caja hasta que alguien marca *Entregado*. Si nadie lo marca, deja de mostrarse a las 12 horas y no cuenta para el
+  tiempo "en el pase".
 - **Ítems sin estación** (hoy van a la impresora de caja marcada como cocina): no van a ninguna pantalla. Se informa en
   Ajustes las categorías sin estación.
 - **Estación con pantalla pero sin ningún dispositivo conectado** (más de 30 s sin consultas): la caja muestra el aviso,
   igual que con un punto de impresión caído, para pasar a imprimir.
+- **Estación que deja de tener pantalla:** la tablet vuelve a la lista de estaciones.
 - **Datos sucios:** no cuentan para tiempos de preparación los ítems marcados listos menos de 15 s después de empezar, ni
   las ventas de práctica. Las comandas que se marcan listas en masa al final (muchas en el mismo minuto) se señalan en el
   reporte.
@@ -221,8 +237,8 @@ La lógica va en `services/kitchen/` (sin lógica en las rutas) y los errores co
 
 ## Fases sugeridas
 
-1. **F1 (P1):** configuración por estación, comandas de pantalla, `/cocina`, estados, deshacer y registro de tiempos.
-2. **F2 (P2):** aviso y "Entregado" en el camarero y la caja; "Todo el día".
+1. **F1 (P1), hecha:** configuración por estación, comandas de pantalla, `/cocina`, estados, deshacer y registro de tiempos.
+2. **F2 (P2), hecha:** aviso y "Entregado" en el camarero y la caja; "Todo el día".
 3. **F3 (P3):** reporte de tiempos de cocina.
 4. **F4 (P4):** tiempos objetivo calculados y manuales.
 5. **F5 (P5):** "pedido preparado" a PedidosYa.

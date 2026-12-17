@@ -25,6 +25,9 @@ const LABELS = {
   point_order_created: 'Envió un cobro al Point',
   point_order_canceled: 'Canceló el cobro en el Point',
   point_order_finished: 'Terminó el cobro en el Point',
+  kitchen_ready: 'La cocina marcó listo',
+  kitchen_recalled: 'La cocina volvió a preparación',
+  kitchen_delivered: 'Entregó lo listo',
 }
 
 export const eventLabel = (type) => LABELS[type] ?? type
@@ -37,5 +40,6 @@ export function eventDetail(event) {
   if (p.amount !== undefined && p.amount !== null) parts.push(formatMoney(p.amount))
   if (p.note) parts.push(`Nota: ${p.note}`)
   if (p.reason) parts.push(`Motivo: ${p.reason}`)
+  if (p.station) parts.push(p.station)
   return parts.join(' · ')
 }

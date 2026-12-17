@@ -27,6 +27,7 @@ import SaleFooter from './SaleFooter'
 import SaleHeader from './SaleHeader'
 import SaleHistory from './SaleHistory'
 import Ticket from './Ticket'
+import KitchenReadyBox from '@/kitchen/KitchenReadyBox'
 
 const SHELLS = {
   panel: 'flex h-full w-[400px] flex-shrink-0 flex-col border-l border-gray-200 bg-white xl:w-[440px]',
@@ -165,7 +166,10 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
         {tab === 'history' && actions.history && <SaleHistory saleId={sale.id} />}
         {tab === 'prints' && <PrintJobsList saleId={sale.id} />}
         {(tab === 'ticket' || (tab === 'history' && !actions.history)) && (
-          <Ticket sale={sale} perms={perms} handlers={itemHandlers} busy={busy} />
+          <>
+            <KitchenReadyBox sale={sale} />
+            <Ticket sale={sale} perms={perms} handlers={itemHandlers} busy={busy} />
+          </>
         )}
       </div>
       {modal?.type !== 'pay' && <PointPendingNotice sale={sale} onOpen={() => setModal({ type: 'pay' })} />}

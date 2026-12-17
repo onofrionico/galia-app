@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canvasHeight, clampPosition, clampSize, fitScale, snap, tableStatus, tableSummary, tileLabel } from './floor'
+import { canvasHeight, clampPosition, clampSize, fitScale, readyCount, snap, tableStatus, tableSummary, tileLabel } from './floor'
 
 describe('tableStatus', () => {
   it('libre, abierta o con cuenta pedida', () => {
@@ -54,5 +54,12 @@ describe('fitScale', () => {
   })
   it('en una pantalla angosta lo limita el ancho', () => {
     expect(fitScale(400, 900, tables)).toBe(4)
+  })
+})
+
+describe('readyCount', () => {
+  it('suma lo listo para retirar de todas las cuentas de la mesa', () => {
+    expect(readyCount({ sales: [{ kitchen_ready_count: 2 }, { kitchen_ready_count: 1 }, {}] })).toBe(3)
+    expect(readyCount({})).toBe(0)
   })
 })
