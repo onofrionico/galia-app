@@ -1,7 +1,7 @@
 # Pedidos de PedidosYa directo en el POS de Galia: diseño
 
 **Fecha:** 2026-12-14
-**Estado:** fase 1 implementada (flujo indirecto, sin llamadas salientes a PedidosYa). Falta validar el formato del pedido contra el staging de PedidosYa (ver "Bloqueante" y "Qué está hecho").
+**Estado:** **en pausa (18/12/2026).** PedidosYa rechazó el alta: su canal de integración técnica es solo para cuentas corporativas regionales de gran volumen. El código de la fase 1 quedó en main con la integración apagada; no se sigue desarrollando. PedidosYa sigue entrando por Fudo (`2026-11-29-arqueo-ventas-fudo-design.md`). Si se retoma, evaluar un agregador homologado (Deliverect, Sinqro) o una reapertura del programa de PedidosYa.
 
 ## Para qué
 
