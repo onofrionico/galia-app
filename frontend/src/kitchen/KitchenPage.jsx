@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { useWakeLock } from '@/camarero/hooks/useWakeLock'
 import { errorMessage } from '@/pos/utils/errors'
 import { kitchenApi, kitchenKeys } from './kitchenApi'
 import {
-  allDay, clockOffset, countByStatus, elapsedSeconds, formatElapsed, newTicketIds, readStation, splitBoard,
-  writeStation,
+  allDay, clockOffset, countByStatus, elapsedSeconds, formatElapsed, isWatchOnly, newTicketIds, readStation,
+  splitBoard, writeStation,
 } from './kitchen'
 import { beep, enableSound } from './sound'
 import TicketCard from './TicketCard'
@@ -94,8 +95,20 @@ function AllDay({ tickets, onClose }) {
   )
 }
 
+// Modo "solo mirar" (/cocina?solo_mirar=1): muestra las comandas y "Todo el día" igual que la pantalla de la
+// estación, pero sin acciones. No cambia el estado de ninguna comanda ni cuenta como la pantalla conectada.
+function WatchOnlyBar() {
+  return (
+    <p className="bg-amber-400 px-5 py-2 text-xl font-semibold text-black">
+      Solo mirar: esta pantalla no marca nada. Las comandas siguen como siempre.
+    </p>
+  )
+}
+
 export default function KitchenPage() {
   useWakeLock()
+  const [searchParams] = useSearchParams()
+  const watchOnly = isWatchOnly(searchParams)
   const queryClient = useQueryClient()
   const [stationId, setStationId] = useState(readStation)
   const [started, setStarted] = useState(false)
@@ -106,8 +119,8 @@ export default function KitchenPage() {
   const now = useNow()
 
   const board = useQuery({
-    queryKey: kitchenKeys.board(stationId),
-    queryFn: () => kitchenApi.board(stationId),
+    queryKey: kitchenKeys.board(stationId, watchOnly),
+    queryFn: () => kitchenApi.board(stationId, { watchOnly }),
     enabled: Boolean(stationId),
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: true,
@@ -139,7 +152,7 @@ export default function KitchenPage() {
     return () => clearTimeout(id)
   }, [undo])
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: kitchenKeys.board(stationId) })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: kitchenKeys.board(stationId, watchOnly) })
   const action = useMutation({
     mutationFn: ({ fn, id }) => fn(id),
     onSuccess: (_data, variables) => {
@@ -161,11 +174,13 @@ export default function KitchenPage() {
   if (!stationId) return <StationPicker onPick={pickStation} />
 
   const onTicket = (ticket) => {
+    if (watchOnly) return undefined
     if (ticket.alert) return action.mutate({ fn: kitchenApi.ack, id: ticket.id })
     if (ticket.status === 'ready') return action.mutate({ fn: kitchenApi.backTicket, id: ticket.id })
     return action.mutate({ fn: kitchenApi.advanceTicket, id: ticket.id, undo: { fn: kitchenApi.backTicket, id: ticket.id } })
   }
   const onItem = (item) => {
+    if (watchOnly) return undefined
     if (item.state === 'ready') return action.mutate({ fn: kitchenApi.backItem, id: item.id })
     return action.mutate({ fn: kitchenApi.advanceItem, id: item.id, undo: { fn: kitchenApi.backItem, id: item.id } })
   }
@@ -193,6 +208,7 @@ export default function KitchenPage() {
           Todo el día
         </button>
       </header>
+      {watchOnly && <WatchOnlyBar />}
       {offline && (
         <p className="bg-red-700 px-5 py-2 text-xl font-semibold">Sin conexión con Galia. Se muestra lo último que llegó.</p>
       )}
@@ -209,7 +225,7 @@ export default function KitchenPage() {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-4">
           {active.map((ticket) => (
             <TicketCard key={ticket.id} ticket={ticket} seconds={seconds(ticket)} station={station}
-              onTicket={onTicket} onItem={onItem} busy={action.isPending} />
+              onTicket={onTicket} onItem={onItem} busy={action.isPending} readOnly={watchOnly} />
           ))}
         </div>
       </main>
@@ -217,24 +233,33 @@ export default function KitchenPage() {
       {ready.length > 0 && (
         <section className="border-t border-neutral-700 bg-neutral-950 px-4 py-3">
           <h2 className="mb-2 text-xl font-semibold text-emerald-300">
-            Listas para retirar · tocá una para volverla a preparación
+            Listas para retirar{watchOnly ? '' : ' · tocá una para volverla a preparación'}
           </h2>
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {ready.map((ticket) => (
-              <button key={ticket.id} type="button" disabled={action.isPending} onClick={() => onTicket(ticket)}
-                className="min-h-[72px] min-w-[200px] shrink-0 rounded-xl bg-emerald-800 px-4 py-2 text-left active:bg-emerald-700">
-                <span className="block text-2xl font-bold">{ticket.sale.place}</span>
-                <span className="block text-base">
-                  Lista hace {formatElapsed(elapsedSeconds(ticket.ready_at, now, offset))}
-                  {ticket.sale.waiter ? ` · ${ticket.sale.waiter}` : ''}
-                </span>
-              </button>
-            ))}
+            {ready.map((ticket) => {
+              const body = (
+                <>
+                  <span className="block text-2xl font-bold">{ticket.sale.place}</span>
+                  <span className="block text-base">
+                    Lista hace {formatElapsed(elapsedSeconds(ticket.ready_at, now, offset))}
+                    {ticket.sale.waiter ? ` · ${ticket.sale.waiter}` : ''}
+                  </span>
+                </>
+              )
+              const className = 'min-h-[72px] min-w-[200px] shrink-0 rounded-xl bg-emerald-800 px-4 py-2 text-left'
+              if (watchOnly) return <div key={ticket.id} className={className}>{body}</div>
+              return (
+                <button key={ticket.id} type="button" disabled={action.isPending} onClick={() => onTicket(ticket)}
+                  className={`${className} active:bg-emerald-700`}>
+                  {body}
+                </button>
+              )
+            })}
           </div>
         </section>
       )}
 
-      {undo && (
+      {undo && !watchOnly && (
         <button type="button" disabled={action.isPending} onClick={() => action.mutate({ fn: undo.fn, id: undo.id })}
           className="fixed bottom-6 left-1/2 z-30 min-h-[72px] -translate-x-1/2 rounded-full bg-white px-10 text-2xl font-bold text-black shadow-2xl">
           Deshacer

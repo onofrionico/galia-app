@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  allDay, clockOffset, countByStatus, elapsedSeconds, formatElapsed, newReadyKeys, newTicketIds, readStation,
-  readyForWaiter, splitBoard, ticketTone, writeStation,
+  allDay, clockOffset, countByStatus, elapsedSeconds, formatElapsed, isWatchOnly, newReadyKeys, newTicketIds,
+  readStation, readyForWaiter, splitBoard, ticketTone, writeStation,
 } from './kitchen'
 
 const memory = () => {
@@ -82,5 +82,14 @@ describe('para retirar', () => {
     expect(first.fresh).toEqual([])
     const next = newReadyKeys(new Set(['1:10']), tickets)
     expect(next.fresh).toEqual(['2:11'])
+  })
+})
+
+describe('modo solo mirar', () => {
+  it('se activa con ?solo_mirar=1 y no por defecto', () => {
+    expect(isWatchOnly(new URLSearchParams('solo_mirar=1'))).toBe(true)
+    expect(isWatchOnly(new URLSearchParams('solo_mirar=Sí'))).toBe(true)
+    expect(isWatchOnly(new URLSearchParams(''))).toBe(false)
+    expect(isWatchOnly(new URLSearchParams('solo_mirar=0'))).toBe(false)
   })
 })

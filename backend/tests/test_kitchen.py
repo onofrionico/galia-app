@@ -219,3 +219,33 @@ def test_station_config_validates_thresholds(ctx, pos_app):
                                      'late_after_minutes': 10}, headers=headers)
     data = response.get_json()
     assert response.status_code == 200 and data['prints_orders'] and data['late_after_minutes'] == 10
+
+
+def test_watch_only_board_does_not_count_as_connected(ctx):
+    user, _cook, cat, food, t1, cocina, _barra = ctx
+    _order(user, food, cat, t1)
+    board = kitchen.board(cocina.id, watch_only=True)
+    assert [t['status'] for t in board['tickets']] == ['new']
+    assert db.session.get(type(cocina), cocina.id).screen_seen_at is None
+    assert [s['name'] for s in kitchen.ready_list()['offline_stations']] == ['Cocina']
+
+
+def test_station_that_also_prints_is_not_reported_offline(ctx):
+    _user, _cook, _cat, _food, _t1, cocina, _barra = ctx
+    cocina.prints_orders = True
+    db.session.commit()
+    assert kitchen.ready_list()['offline_stations'] == []
+
+
+def test_api_watch_only_reads_without_writing(ctx, pos_app):
+    user, cook, cat, food, t1, cocina, _barra = ctx
+    client = pos_app.test_client()
+    cook_h = auth_headers(client, cook)
+    _order(user, food, cat, t1)
+    url = f'/api/v1/kitchen/stations/{cocina.id}/board?solo_mirar=1'
+    response = client.get(url, headers=cook_h)
+    assert response.status_code == 200
+    assert [t['status'] for t in response.get_json()['tickets']] == ['new']
+    db.session.expire_all()
+    assert db.session.get(type(cocina), cocina.id).screen_seen_at is None
+    assert _ticket().status == 'new' and _ticket().items[0].prep_started_at is None

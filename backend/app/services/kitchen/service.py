@@ -10,7 +10,7 @@ commit: corren dentro de la transacción de la venta. Las acciones de la pantall
 from datetime import timedelta
 
 from app.extensions import db
-from app.models.pos import KitchenTicket, PosSale, PosSaleItem, PrintStation
+from app.models.pos import KitchenTicket, PosSale, PosSaleItem, Printer, PrintStation
 from app.services.pos import audit
 from app.services.pos.common import display_name, now, parse_id
 from app.services.pos.errors import PosError, not_found
@@ -352,14 +352,15 @@ def ticket_to_dict(ticket, items=None):
             'items': [item_to_dict(item) for item in items]}
 
 
-def board(station_id):
+def board(station_id, watch_only=False):
     """Comandas de la estación para la pantalla: nuevas, en preparación, listas sin entregar y las anuladas
-    todavía sin ver. Registra que la pantalla está conectada."""
+    todavía sin ver. Registra que la pantalla está conectada, salvo en modo "solo mirar" (`watch_only`), que no
+    escribe nada: sirve para ver la pantalla sin que cuente como la pantalla de la estación."""
     station = db.session.get(PrintStation, parse_id(station_id, 'La estación'))
     if station is None or not station.is_active or not station.screen_enabled:
         raise not_found('La estación no tiene pantalla activa')
     moment = now()
-    if station.screen_seen_at is None or moment - station.screen_seen_at > SEEN_EVERY:
+    if not watch_only and (station.screen_seen_at is None or moment - station.screen_seen_at > SEEN_EVERY):
         station.screen_seen_at = moment
         db.session.commit()
     since = moment - BOARD_WINDOW
@@ -370,9 +371,16 @@ def board(station_id):
             'tickets': [ticket_to_dict(t) for t in tickets]}
 
 
+def _prints(station):
+    """La estación también imprime sus comandas (tiene la impresión activada y una impresora activa)."""
+    return bool(station.prints_orders) and Printer.query.filter_by(station_id=station.id, is_active=True).first() \
+        is not None
+
+
 def ready_list():
-    """Lo listo para retirar en todas las estaciones (para la caja y el camarero), y las estaciones con
-    pantalla que no están consultando."""
+    """Lo listo para retirar en todas las estaciones (para la caja y el camarero), y las estaciones que reciben
+    las comandas solo por pantalla y no están consultando. Si la estación también imprime, que la pantalla no
+    consulte no deja a nadie sin comandas, así que no se avisa."""
     moment = now()
     tickets = (KitchenTicket.query.filter(KitchenTicket.status == 'ready',
                                           KitchenTicket.created_at >= moment - BOARD_WINDOW)
@@ -389,7 +397,7 @@ def ready_list():
             data['other_sales'] = []
             entries.append(data)
     offline = [{'id': s.id, 'name': s.name} for s in screen_stations()
-               if s.screen_seen_at is None or moment - s.screen_seen_at > SCREEN_DOWN]
+               if (s.screen_seen_at is None or moment - s.screen_seen_at > SCREEN_DOWN) and not _prints(s)]
     return {'tickets': entries, 'offline_stations': offline, 'server_time': _iso(moment)}
 
 

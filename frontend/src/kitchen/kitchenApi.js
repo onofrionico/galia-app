@@ -4,7 +4,9 @@ const data = (request) => request.then((response) => response.data)
 
 export const kitchenApi = {
   stations: () => data(api.get('/kitchen/stations')).then((d) => d.stations),
-  board: (stationId) => data(api.get(`/kitchen/stations/${stationId}/board`)),
+  // watchOnly: modo "solo mirar", la consulta no cuenta como la pantalla conectada de la estación.
+  board: (stationId, { watchOnly = false } = {}) =>
+    data(api.get(`/kitchen/stations/${stationId}/board`, watchOnly ? { params: { solo_mirar: 1 } } : undefined)),
   advanceTicket: (id) => data(api.post(`/kitchen/tickets/${id}/advance`)),
   backTicket: (id) => data(api.post(`/kitchen/tickets/${id}/back`)),
   ack: (id) => data(api.post(`/kitchen/tickets/${id}/ack`)),
@@ -18,6 +20,6 @@ export const kitchenApi = {
 
 export const kitchenKeys = {
   stations: ['kitchen', 'stations'],
-  board: (stationId) => ['kitchen', 'board', stationId],
+  board: (stationId, watchOnly = false) => ['kitchen', 'board', stationId, watchOnly ? 'watch' : 'live'],
   ready: ['kitchen', 'ready'],
 }
