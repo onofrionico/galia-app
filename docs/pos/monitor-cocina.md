@@ -18,12 +18,18 @@ Sirve para cocina, barra o cualquier estación de preparación.
 3. Tocá **Tocá para empezar**: así la pantalla puede sonar cuando entra una comanda. Hay que hacerlo cada vez que se
    abre la página.
 
+Una estación que no tiene impresora propia imprime sus comandas en la impresora de caja marcada como cocina (con el
+nombre de la estación arriba, por ejemplo **COCINA MOSTRADOR**). Así, si hoy todo sale por la impresora de la caja,
+podés asignarle categorías a una estación nueva y las comandas siguen saliendo en la misma impresora.
+
 ## Mirarla sin tocar nada (solo mirar)
 
 Para ver cómo se ve la pantalla con las comandas reales sin cambiar nada de la operación:
 
 1. En la estación que ya imprime sus comandas, tildá **Pantalla de cocina** y dejá tildado **Imprime comandas**.
-   Las comandas siguen saliendo por la impresora como siempre.
+   Las comandas siguen saliendo por la impresora como siempre. Si todo sale por la impresora de la caja, asignale a la
+   estación las categorías que querés ver (**Categorías de Productos** → **Estación (comandas)**): las comandas siguen saliendo en la caja,
+   solo que con el nombre de la estación como título.
 2. Abrí **/cocina?solo_mirar=1** con un usuario admin o con el permiso Cocina.
 3. Arriba aparece la franja amarilla **Solo mirar**. Las tarjetas no se pueden tocar: no se marca nada en
    preparación ni lista, y no le llega ningún aviso a la caja ni a los mozos. **Todo el día** funciona igual.
