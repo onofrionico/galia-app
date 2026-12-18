@@ -23,8 +23,18 @@ export const MOVEMENT_LABEL = {
   redeem_reversal: 'Consumo anulado',
 }
 
+// Factura de la venta de la tarjeta (ver services/gift_cards/invoicing.py).
+export const INVOICE_STATE_LABEL = {
+  none: '—',
+  external: 'La factura otro sistema',
+  to_invoice: 'Sin facturar',
+  pending: 'Sin confirmar',
+  invoiced: 'Facturada',
+}
+
 export const giftCardKeys = {
   all: ['gift-cards'],
+  invoicePreview: (id) => ['gift-cards', 'invoice-preview', id],
   batches: ['gift-cards', 'batches'],
   batch: (id) => ['gift-cards', 'batch', id],
   card: (id) => ['gift-cards', 'card', id],

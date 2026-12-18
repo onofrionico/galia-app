@@ -20,7 +20,8 @@ Por eso la gift card es un **medio de pago**: si fuera un descuento, la venta qu
 - `gift_card_batches`: tanda (nombre, condiciones, cantidad).
 - `gift_cards`: código único (`GIFT-XXXXX-XXXXX`, mismo alfabeto que los vouchers), y al habilitarla: monto cargado, medio con que se cobró, movimiento de caja, vencimiento opcional y nota. También anulación con motivo.
 - `gift_card_movements`: libro del saldo. `load` (+monto al venderla), `redeem` (−monto, ligado al `PosPayment`), `redeem_reversal` (+monto al anular ese pago). El saldo es la suma.
-- `payment_methods.is_gift_card`: la migración crea el medio "Gift card" (kind `other`, no factura Galia, como los otros medios que no son efectivo; se puede cambiar en POS > Medios de pago).
+- `payment_methods.is_gift_card`: la migración crea el medio "Gift card" (kind `other`, `invoiced_externally`). Ese medio **nunca** se factura: no se puede cambiar en POS > Medios de pago.
+- `invoices.gift_card_id`: la factura de la venta de una tarjeta (sin `sale_id`).
 - Módulo de permisos `GiftCards` (ruta `/gift-cards`), habilitado para admin.
 
 Estado derivado, en este orden: `voided` > `inactive` (sin habilitar) > `expired` > `depleted` (sin saldo) > `active`.
@@ -32,6 +33,17 @@ Estado derivado, en este orden: `voided` > `inactive` (sin habilitar) > `expired
 3. **Usar en caja**: en Cobrar, medio "Gift card": código, Ver saldo, y el monto propuesto es lo que alcance sin pasar el saldo de la venta. Si no alcanza, el resto se paga con otro medio. No hay vuelto. El pago no va a ninguna caja (`cash_session_id` nulo).
 4. **Anular el pago**: devuelve el saldo a la tarjeta (`redeem_reversal`).
 5. **Anular la tarjeta**: con motivo. No devuelve plata.
+
+## Facturación
+
+Agustin (18/12): "La factura puede salir cuando se vende la gift card. [...] Dejémoslo como medio de pago. Que la plata entre al venderla."
+
+- Se factura **al venderla**: una factura sin venta del POS (`invoices.gift_card_id`) con un solo renglón "Gift card GIFT-…" por el monto cargado. Usa el flujo de dos fases de siempre (`invoice_service.issue_without_sale`), así que la lista de facturas, la nota de crédito, verificar y reimprimir funcionan igual.
+- Solo hace falta si se cobró con un medio que factura Galia (efectivo). Si se cobró con un medio que factura otro sistema (débito, Mercado Pago), la tarjeta queda como "La factura otro sistema".
+- Al habilitar una tarjeta que hay que facturar, se abre el modal de factura. Si se cierra, queda el botón Facturar en el detalle de la tanda.
+- Una tarjeta se factura una sola vez; con una nota de crédito autorizada se puede volver a facturar.
+- El **consumo** con el medio Gift card no se factura nunca (`fiscal.settings.external_method_ids` lo trata como facturado por otro sistema), para no facturar dos veces. En una venta mixta se factura solo lo pagado con los otros medios.
+- Los reportes de ventas siguen contando el consumo (vista de gestión). La factura queda en la fecha de la venta de la tarjeta.
 
 ## Caja y cierre
 
@@ -46,5 +58,4 @@ Estado derivado, en este orden: `voided` > `inactive` (sin habilitar) > `expired
 
 ## Pendiente / a definir
 
-- Facturación: hoy el consumo con gift card no lo factura Galia (configurable en el medio). Si se quiere facturar en la venta de la tarjeta o en el consumo, es un cambio aparte.
 - Si la tarjeta se vende con QR o Point de Mercado Pago, el cobro no queda conciliado con una venta del POS.

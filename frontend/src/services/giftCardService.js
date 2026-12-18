@@ -12,6 +12,8 @@ const giftCardService = {
   saleMethods: () => data(api.get('/gift-cards/sale-methods')).then((d) => d.payment_methods),
   activate: (id, body) => data(api.post(`/gift-cards/${id}/activate`, body)),
   voidCard: (id, reason) => data(api.post(`/gift-cards/${id}/void`, { reason })),
+  invoicePreview: (id) => data(api.get(`/gift-cards/${id}/invoice-preview`)),
+  invoice: (id, customer, { print = true } = {}) => data(api.post(`/gift-cards/${id}/invoice`, { customer, print })),
 }
 
 export default giftCardService

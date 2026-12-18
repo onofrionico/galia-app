@@ -6,7 +6,7 @@ from app.extensions import db
 from app.models import User
 from app.models.gift_cards import GiftCard, GiftCardBatch, GiftCardMovement
 from app.models.pos import PaymentMethod
-from app.services.gift_cards import ledger
+from app.services.gift_cards import invoicing, ledger
 from app.services.pos import pricing
 from app.services.pos.cash_service import record_gift_card_sale
 from app.services.pos.common import now, parse_id
@@ -78,8 +78,9 @@ def _redeemed_by_card(card_ids):
     return {card_id: -Decimal(str(total or 0)) for card_id, total in rows}
 
 
-def card_to_dict(card, card_balance, today, redeemed=None, methods=None):
+def card_to_dict(card, card_balance, today, redeemed=None, methods=None, invoices=None):
     method = (methods or {}).get(card.payment_method_id) if card.payment_method_id else None
+    invoice = (invoices if invoices is not None else invoicing.invoice_states([card]))[card.id]
     return {
         'id': card.id, 'batch_id': card.batch_id, 'batch_name': card.batch.name,
         'code': _code(card), 'code_raw': card.code,
@@ -90,6 +91,7 @@ def card_to_dict(card, card_balance, today, redeemed=None, methods=None):
         'payment_method': method.name if method else None,
         'expires_at': card.expires_at.isoformat() if card.expires_at else None,
         'note': card.note, 'void_reason': card.void_reason,
+        'invoice_state': invoice['state'], 'invoice_label': invoice['label'],
     }
 
 
@@ -120,9 +122,9 @@ def batch_detail(batch_id):
         raise not_found('La tanda no existe')
     ids = [c.id for c in batch.cards]
     balances, redeemed, today = ledger.balances(ids), _redeemed_by_card(ids), get_current_date_argentina()
-    methods = _methods_by_id()
+    methods, invoices = _methods_by_id(), invoicing.invoice_states(batch.cards)
     return {**_summary(batch, batch.cards, today, balances, redeemed),
-            'cards': [card_to_dict(c, balances.get(c.id, Decimal('0')), today, redeemed.get(c.id), methods)
+            'cards': [card_to_dict(c, balances.get(c.id, Decimal('0')), today, redeemed.get(c.id), methods, invoices)
                       for c in batch.cards]}
 
 

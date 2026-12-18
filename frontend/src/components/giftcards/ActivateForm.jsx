@@ -18,7 +18,7 @@ export default function ActivateForm({ card, onDone, onCancel }) {
 
   const submit = (e) => {
     e.preventDefault()
-    activate.mutate(undefined, { onSuccess: onDone })
+    activate.mutate(undefined, { onSuccess: (card) => onDone(card) })
   }
 
   return (

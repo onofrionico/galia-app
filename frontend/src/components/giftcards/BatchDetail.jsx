@@ -7,8 +7,11 @@ import { ErrorText, button, input } from '../loyalty/shared'
 import { formatExpiry } from '../vouchers/voucherUtils'
 import ActivateForm from './ActivateForm'
 import CardMovements from './CardMovements'
+import GiftCardInvoiceModal from './GiftCardInvoiceModal'
 import PrintSheet from './PrintSheet'
-import { GIFT_STATUS_LABEL, GIFT_STATUS_STYLE, giftCardKeys, printableKey, useGiftCardMutation } from './giftCardUtils'
+import {
+  GIFT_STATUS_LABEL, GIFT_STATUS_STYLE, INVOICE_STATE_LABEL, giftCardKeys, printableKey, useGiftCardMutation,
+} from './giftCardUtils'
 
 function Counter({ label, value }) {
   return <div className="rounded-lg border p-2 text-center"><p className="text-xl font-bold">{value}</p><p className="text-xs text-gray-500">{label}</p></div>
@@ -24,6 +27,7 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
   const [readyKey, setReadyKey] = useState(null)
   const [wantPrint, setWantPrint] = useState(false)
   const [withBack, setWithBack] = useState(true)
+  const [invoicing, setInvoicing] = useState(null)
   const voidCard = useGiftCardMutation(({ id, text }) => giftCardService.voidCard(id, text))
   const key = batch ? printableKey(batch, withBack) : ''
 
@@ -61,7 +65,7 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
       </div>
 
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-gray-500"><th className="py-1">Código</th><th>Estado</th><th>Cargado</th><th>Saldo</th><th>Vence</th><th /></tr></thead>
+        <thead><tr className="text-left text-gray-500"><th className="py-1">Código</th><th>Estado</th><th>Cargado</th><th>Saldo</th><th>Vence</th><th>Factura</th><th /></tr></thead>
         <tbody>
           {batch.cards.map((card) => (
             <Fragment key={card.id}>
@@ -75,9 +79,13 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
                   : '—'}</td>
                 <td>{card.initial_amount !== null ? formatMoney(card.balance) : '—'}</td>
                 <td>{card.expires_at ? formatExpiry(card.expires_at) : '—'}</td>
+                <td className="text-xs">{card.invoice_label ?? INVOICE_STATE_LABEL[card.invoice_state]}</td>
                 <td className="space-x-3 text-right">
                   {card.status === 'inactive' && (
                     <button type="button" className="font-medium text-galia-plum underline" onClick={() => open(card.id, setActivating, activating)}>Habilitar</button>
+                  )}
+                  {card.invoice_state === 'to_invoice' && card.status !== 'voided' && (
+                    <button type="button" className="font-medium text-galia-plum underline" onClick={() => setInvoicing(card.id)}>Facturar</button>
                   )}
                   {card.initial_amount !== null && (
                     <button type="button" className="underline" onClick={() => open(card.id, setHistory, history)}>Movimientos</button>
@@ -88,13 +96,14 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
                 </td>
               </tr>
               {activating === card.id && (
-                <tr><td colSpan={6} className="pb-3"><ActivateForm card={card} onDone={() => setActivating(null)} onCancel={() => setActivating(null)} /></td></tr>
+                <tr><td colSpan={7} className="pb-3"><ActivateForm card={card} onCancel={() => setActivating(null)}
+                  onDone={(sold) => { setActivating(null); if (sold?.invoice_state === 'to_invoice') setInvoicing(sold.id) }} /></td></tr>
               )}
               {history === card.id && (
-                <tr><td colSpan={6} className="pb-3"><CardMovements cardId={card.id} /></td></tr>
+                <tr><td colSpan={7} className="pb-3"><CardMovements cardId={card.id} /></td></tr>
               )}
               {voiding === card.id && (
-                <tr><td colSpan={6} className="pb-3">
+                <tr><td colSpan={7} className="pb-3">
                   <form className="flex flex-wrap items-center gap-2"
                     onSubmit={(e) => { e.preventDefault(); voidCard.mutate({ id: card.id, text: reason }, { onSuccess: () => setVoiding(null) }) }}>
                     <span className="text-sm">Anular {card.code}{card.balance > 0 ? ` (pierde ${formatMoney(card.balance)} de saldo)` : ''}</span>
@@ -109,6 +118,7 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
         </tbody>
       </table>
       <ErrorText>{voidCard.errorText}</ErrorText>
+      {invoicing && <GiftCardInvoiceModal cardId={invoicing} onClose={() => setInvoicing(null)} />}
 
       {preview && (
         <section>

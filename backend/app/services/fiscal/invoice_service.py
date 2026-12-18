@@ -35,7 +35,7 @@ PRINT_FAILED = 'La factura se emitió, pero no se pudo mandar a imprimir: reimpr
 
 
 def _external_ids():
-    return {m.id for m in PaymentMethod.query.filter_by(invoiced_externally=True)}
+    return fiscal_settings.external_method_ids()
 
 
 def _authorized_credit_note(invoice):
@@ -261,7 +261,7 @@ def _resolve_stale(settings, voucher_type, gateway):
 
 
 def _reserve(user, settings, gateway, sale, kind, voucher_type, receiver, mode, lines, total, payments,
-             related=None, customer=None):
+             related=None, customer=None, gift_card_id=None):
     """Fase 1: número de ARCA + comprobante 'pending' con el pedido completo. Hace commit.
 
     Una nota de crédito copia neto, IVA y alícuota de la factura que anula."""
@@ -276,6 +276,7 @@ def _reserve(user, settings, gateway, sale, kind, voucher_type, receiver, mode, 
     invoice = Invoice(kind=kind, emitter_id=settings.id, voucher_type=voucher_type,
                       environment=settings.environment,
                       point_of_sale=settings.point_of_sale, number=number, sale_id=sale.id if sale else None,
+                      gift_card_id=gift_card_id,
                       related_invoice_id=related.id if related else None,
                       customer_id=customer.id if customer else None,
                       receiver_doc_type=receiver['doc_type_code'], receiver_doc_number=receiver['doc_number'],
@@ -400,6 +401,37 @@ def issue(user, sale_id, customer_data, emitter_id=None, print_ticket=True):
     return _request_cae(invoice, settings, gateway, user, print_ticket)
 
 
+def issue_without_sale(user, emitter_id, customer_data, description, total, ready_check, gift_card_id=None,
+                       print_ticket=True):
+    """Factura algo que no es una venta del POS (la venta de una gift card): un renglón por `total`.
+
+    `ready_check()` corre con la razón social bloqueada (sin dos emisiones a la vez) y levanta PosError si ya no
+    corresponde facturar. Mismas dos fases que `issue`."""
+    settings = (fiscal_settings.get_emitter(emitter_id) if emitter_id is not None
+                else fiscal_settings.get_settings())
+    fiscal_settings.require_ready(settings)
+    gateway = _gateway_or_error(settings)
+    try:
+        settings = fiscal_settings.get_emitter(settings.id, lock=True)
+        ready_check()
+        total = money(total)
+        receiver = receivers.normalize_receiver(customer_data, total, settings.cf_id_threshold,
+                                                settings.iva_condition)
+        voucher_type = receivers.voucher_type_for(settings.iva_condition, receiver['iva_condition'])
+        customer = _save_customer(receiver)
+        invoice = _reserve(user, settings, gateway, None, 'invoice', voucher_type, receiver, 'items',
+                           [amounts.single_line(description, total)], total, [], customer=customer,
+                           gift_card_id=gift_card_id)
+    except ArcaUnavailable as exc:
+        db.session.rollback()
+        logger.warning('ARCA sin respuesta al reservar: %s', exc)
+        raise PosError(UNAVAILABLE)
+    except ArcaRejected as exc:
+        db.session.rollback()
+        raise PosError(f'ARCA rechazó el pedido: {exc.errors[0]["msg"]}')
+    return _request_cae(invoice, settings, gateway, user, print_ticket)
+
+
 def cancel(user, invoice_id):
     """'Anular factura': nota de crédito por el total de una factura vigente, de la misma razón social."""
     require_module(user, 'Anular', 'No tenés permiso para anular facturas')
@@ -494,7 +526,7 @@ def invoice_to_dict(invoice):
         'emitter_cuit': invoice.emitter.cuit,
         'id': invoice.id, 'kind': invoice.kind, 'voucher_type': invoice.voucher_type, 'letter': invoice.letter,
         'label': invoice.label, 'environment': invoice.environment, 'point_of_sale': invoice.point_of_sale,
-        'number': invoice.number, 'sale_id': invoice.sale_id,
+        'number': invoice.number, 'sale_id': invoice.sale_id, 'gift_card_id': invoice.gift_card_id,
         'sale_number': invoice.sale.number if invoice.sale else None,
         'related_invoice_id': invoice.related_invoice_id,
         'related_label': invoice.related.label if invoice.related else None,

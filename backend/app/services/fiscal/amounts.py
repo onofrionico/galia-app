@@ -26,6 +26,11 @@ def _line(qty, description, amount):
             'amount': f'{money(amount):.2f}'}
 
 
+def single_line(description, amount):
+    """Un renglón por todo el importe (facturas que no salen de una venta del POS, como una gift card)."""
+    return _line(1, description, amount)
+
+
 def _effective_amounts(sale):
     """Importe de cada ítem confirmado con sus descuentos de ítem y su parte de los descuentos de venta.
 

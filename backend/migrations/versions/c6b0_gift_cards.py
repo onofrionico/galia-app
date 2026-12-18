@@ -68,11 +68,17 @@ def upgrade():
     with op.batch_alter_table('payment_methods') as batch:
         batch.add_column(sa.Column('is_gift_card', sa.Boolean(), nullable=False, server_default=sa.false()))
 
+    # La gift card se factura al venderla (no es una venta del POS): la factura apunta a la tarjeta.
+    with op.batch_alter_table('invoices') as batch:
+        batch.add_column(sa.Column('gift_card_id', sa.Integer(), nullable=True))
+        batch.create_foreign_key('fk_invoices_gift_card_id', 'gift_cards', ['gift_card_id'], ['id'])
+        batch.create_index('ix_invoices_gift_card_id', ['gift_card_id'])
+
     bind = op.get_bind()
     position = bind.execute(sa.text('SELECT COALESCE(MAX(position), 0) + 1 FROM payment_methods')).scalar()
     exists = bind.execute(sa.text('SELECT id FROM payment_methods WHERE name = :n'), {'n': METHOD_NAME}).scalar()
     if exists is not None:  # ya había un medio con ese nombre (a mano o de un downgrade): pasa a ser el de gift cards
-        bind.execute(sa.text('UPDATE payment_methods SET is_gift_card = :t, is_active = :t WHERE id = :i'),
+        bind.execute(sa.text('UPDATE payment_methods SET is_gift_card = :t, is_active = :t, invoiced_externally = :t WHERE id = :i'),
                      {'t': True, 'i': exists})
     else:
         methods = sa.table('payment_methods', sa.column('name', sa.String), sa.column('kind', sa.String),
@@ -110,6 +116,10 @@ def downgrade():
         bind.execute(sa.text('DELETE FROM user_permissions WHERE module_id = :m'), {'m': module_id})
         bind.execute(sa.text('DELETE FROM role_permissions WHERE module_id = :m'), {'m': module_id})
         bind.execute(sa.text('DELETE FROM modules WHERE id = :m'), {'m': module_id})
+    with op.batch_alter_table('invoices') as batch:
+        batch.drop_index('ix_invoices_gift_card_id')
+        batch.drop_constraint('fk_invoices_gift_card_id', type_='foreignkey')
+        batch.drop_column('gift_card_id')
     op.drop_table('gift_card_movements')
     op.drop_table('gift_cards')
     op.drop_table('gift_card_batches')
