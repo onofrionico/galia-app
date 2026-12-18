@@ -128,7 +128,7 @@ Prepared* (cuando la integración esté prendida y validada en staging). Depende
 
 ### Datos
 
-Migración `c6a9_kitchen_display` (F1 y F2, implementadas).
+Migración `c6b1_kitchen_display` (F1 y F2, implementadas).
 
 - `print_stations`: `prints_orders` (Boolean, por defecto true: así quedan las estaciones existentes),
   `screen_enabled` (Boolean, por defecto false), `warn_after_minutes` (por defecto 8) y `late_after_minutes` (por

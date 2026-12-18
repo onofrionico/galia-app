@@ -12,6 +12,7 @@ from app.services.pos.cash_service import current_session_id
 from app.services.pos.closing import close_sale_rows
 from app.services.loyalty import wallet
 from app.services.dinner import pos_deposit as dinner_deposit
+from app.services.gift_cards import ledger as gift_card_ledger
 from app.services.pos.common import (MAX_MONEY, active_payments, load_sale, now, parse_id, recalc)
 from app.services.pos.errors import PosError, bad_request, not_found
 from app.services.pos.sale_service import confirm_pending
@@ -23,6 +24,21 @@ def _existing_payment(client_request_id, sale_id):
     if payment is not None and payment.sale_id != sale_id:
         raise PosError('Ese identificador de pago ya se usó en otra venta')
     return payment
+
+
+def prepare_for_payment(user, sale):
+    """Deja la venta (bloqueada) lista para recibir un pago: una de mostrador abierta pasa a cobro. No hace commit."""
+    if sale.status == 'open' and sale.sale_type == 'counter':
+        confirm_pending(sale, user)
+        recalc(sale)
+        if any(i.status == 'confirmed' for i in sale.items):
+            sale.status = 'billing'
+            sale.billing_at = now()
+            audit.record(sale, user, 'bill_requested', total=sale.total)
+    elif sale.status != 'billing':
+        raise PosError('Pedí la cuenta antes de cobrar')
+    if not any(i.status == 'confirmed' for i in sale.items):
+        raise PosError('La venta no tiene ítems para cobrar')
 
 
 def add_payment(user, sale_id, payment_method_id, amount, tendered=None, client_request_id=None):
@@ -37,20 +53,12 @@ def add_payment(user, sale_id, payment_method_id, amount, tendered=None, client_
     if request_id is not None and _existing_payment(request_id, sale_id) is not None:
         db.session.commit()  # libera el lock de la fila
         return sale
-    if sale.status == 'open' and sale.sale_type == 'counter':
-        confirm_pending(sale, user)
-        recalc(sale)
-        if any(i.status == 'confirmed' for i in sale.items):
-            sale.status = 'billing'
-            sale.billing_at = now()
-            audit.record(sale, user, 'bill_requested', total=sale.total)
-    elif sale.status != 'billing':
-        raise PosError('Pedí la cuenta antes de cobrar')
-    if not any(i.status == 'confirmed' for i in sale.items):
-        raise PosError('La venta no tiene ítems para cobrar')
+    prepare_for_payment(user, sale)
     method = db.session.get(PaymentMethod, parse_id(payment_method_id, 'El medio de pago'))
     if method is None or not method.is_active:
         raise bad_request('El medio de pago no existe')
+    if method.is_gift_card:
+        raise bad_request('Para cobrar con gift card, ingresá el código de la tarjeta')
     amount = pricing.money(parse_decimal(amount, 'El monto', minimum=Decimal('0.01'), maximum=MAX_MONEY))
     if amount > sale.balance:
         raise bad_request(f'El monto supera el saldo de {sale.balance}')
@@ -120,8 +128,10 @@ def cancel_payment(user, payment_id, reason, reason_id=None):
     payment.cancel_reason = reason
     payment.cancel_reason_id = reason_id
     deposit = dinner_deposit.reservation_for_payment(payment.id)
-    # Una seña de reserva no entró por ninguna caja: su anulación tampoco sale de una.
-    payment.cancel_cash_session_id = None if deposit is not None else current_session_id(sale.is_practice)
+    gift = gift_card_ledger.reverse_for_payment(payment, user)
+    # Una seña de reserva o un pago con gift card no entró por ninguna caja: su anulación tampoco sale de una.
+    outside = deposit is not None or gift is not None
+    payment.cancel_cash_session_id = None if outside else current_session_id(sale.is_practice)
     if deposit is not None:
         dinner_deposit.release(deposit)
     was_closed = sale.status == 'closed'

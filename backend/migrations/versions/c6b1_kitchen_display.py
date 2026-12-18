@@ -1,7 +1,7 @@
 """Pantalla de cocina: comandas por estación, horas de cada paso y módulo Cocina
 
-Revision ID: c6a9_kitchen_display
-Revises: c6a8_dinner_manual_reservations
+Revision ID: c6b1_kitchen_display
+Revises: c6b0_gift_cards
 Create Date: 2026-12-17 18:00:00.000000
 
 Cada estación elige si las comandas salen por impresora, por pantalla o por las dos (por defecto, como hasta
@@ -14,8 +14,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'c6a9_kitchen_display'
-down_revision = 'c6a8_dinner_manual_reservations'
+revision = 'c6b1_kitchen_display'
+down_revision = 'c6b0_gift_cards'
 branch_labels = None
 depends_on = None
 

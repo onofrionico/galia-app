@@ -2,7 +2,7 @@
 
 Solo importa modelos y errores: lo usan sale_service, payment_service y serializers sin ciclos de imports.
 """
-from app.models import Invoice, InvoicePayment, PaymentMethod
+from app.models import Invoice, InvoicePayment
 from app.services.pos.errors import PosError
 
 PENDING_MESSAGE = 'Hay una factura sin confirmar en esta venta: verificala antes'
@@ -60,7 +60,8 @@ def sale_invoices_summary(sale_id):
 def has_uninvoiced_payments(sale):
     """¿Queda algún pago que factura Galia y todavía no está en una factura vigente o sin confirmar?
     (pasa cuando una venta lleva facturas de varias razones sociales y falta emitir alguna)."""
-    external = {m.id for m in PaymentMethod.query.filter_by(invoiced_externally=True)}
+    from app.services.fiscal.settings import external_method_ids
+    external = external_method_ids()
     candidates = {p.id for p in sale.payments if p.cancelled_at is None and p.payment_method_id not in external}
     if not candidates:
         return False

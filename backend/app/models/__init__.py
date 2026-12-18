@@ -42,9 +42,11 @@ from app.models.mercadopago import MpFetchDay, MpMovement, MpPointOrder, MpRecon
 from app.models.operation_settings import FudoImportMonth, OperationSettings
 from app.models.loyalty import Customer, CustomerLoginCode, LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings, Reward
 from app.models.vouchers import Voucher, VoucherBatch, VoucherChangeLog
+from app.models.gift_cards import GiftCard, GiftCardBatch, GiftCardMovement
 
 __all__ = [
     'Voucher', 'VoucherBatch', 'VoucherChangeLog',
+    'GiftCard', 'GiftCardBatch', 'GiftCardMovement',
     'Customer', 'LoyaltyChangeLog', 'LoyaltyMovement', 'LoyaltySettings', 'Reward',
     'FudoImportMonth', 'OperationSettings',
     'MpFetchDay', 'MpMovement', 'MpPointOrder', 'MpReconciliation', 'MpSettings',

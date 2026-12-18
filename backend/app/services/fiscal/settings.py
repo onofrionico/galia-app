@@ -101,6 +101,13 @@ def delete_emitter(emitter):
     db.session.delete(emitter)
 
 
+def external_method_ids():
+    """Medios cuyos pagos Galia no factura: los que factura otro sistema y el de gift card (la gift card se
+    factura al venderla, así que consumirla no se vuelve a facturar)."""
+    return {m.id for m in PaymentMethod.query.filter(
+        db.or_(PaymentMethod.invoiced_externally.is_(True), PaymentMethod.is_gift_card.is_(True)))}
+
+
 def resolve_emitter(method, emitters, default):
     """Razón social que factura un medio de pago: la derivada si está activa, si no la predeterminada."""
     target = emitters.get(method.fiscal_emitter_id) if method is not None else None

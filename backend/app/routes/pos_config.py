@@ -314,6 +314,8 @@ def _apply_payment_method(method, data, creating):
     if 'is_active' in data:
         method.is_active = bool(data['is_active'])
     if 'invoiced_externally' in data:
+        if getattr(method, 'is_gift_card', False) and not data['invoiced_externally']:
+            raise bad_request('El medio Gift card no se factura: la gift card se factura cuando se vende')
         method.invoiced_externally = bool(data['invoiced_externally'])
     elif creating:
         method.invoiced_externally = method.kind != 'cash'

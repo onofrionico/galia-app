@@ -126,6 +126,8 @@ class Invoice(db.Model):
     point_of_sale = db.Column(db.Integer, nullable=False)
     number = db.Column(db.Integer, nullable=False)
     sale_id = db.Column(db.Integer, db.ForeignKey('pos_sales.id'), nullable=True)
+    # Factura de la venta de una gift card (no es una venta del POS: sale_id queda vacío).
+    gift_card_id = db.Column(db.Integer, db.ForeignKey('gift_cards.id'), nullable=True, index=True)
     related_invoice_id = db.Column(db.Integer, db.ForeignKey('invoices.id'), nullable=True)
     customer_id = db.Column(db.Integer, db.ForeignKey('fiscal_customers.id'), nullable=True)
     receiver_doc_type = db.Column(db.Integer, nullable=False)
