@@ -483,6 +483,18 @@ def _apply_station(station, data):
         station.position = _int(data['position'], 'El orden')
     if 'is_active' in data:
         station.is_active = bool(data['is_active'])
+    for flag in ('prints_orders', 'screen_enabled'):
+        if flag in data:
+            setattr(station, flag, bool(data[flag]))
+    for field, label in (('warn_after_minutes', 'El aviso amarillo'), ('late_after_minutes', 'El aviso rojo')):
+        if field in data:
+            value = _int(data[field], label, minimum=1)
+            if value > 240:
+                raise bad_request(f'{label} es demasiado largo')
+            setattr(station, field, value)
+    if station.warn_after_minutes is not None and station.late_after_minutes is not None \
+            and station.late_after_minutes <= station.warn_after_minutes:
+        raise bad_request('El aviso rojo tiene que ser después del amarillo')
 
 
 @bp.route('/print-stations', methods=['POST'])
@@ -490,7 +502,8 @@ def _apply_station(station, data):
 @admin_required
 def create_print_station(current_user):
     def action():
-        station = PrintStation(position=0, is_active=True)
+        station = PrintStation(position=0, is_active=True, prints_orders=True, screen_enabled=False,
+                               warn_after_minutes=8, late_after_minutes=15)
         _apply_station(station, _body())
         db.session.add(station)
         db.session.flush()

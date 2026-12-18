@@ -2,6 +2,7 @@
 // Spec: docs/superpowers/specs/2026-12-04-sidebar-reorden-design.md
 import {
   LayoutDashboard,
+  MonitorCheck,
   User,
   Calendar,
   LogIn,
@@ -81,6 +82,7 @@ export const navGroups = [
     items: [
       { to: '/pos', icon: Store, label: 'Abrir POS', anyModule: ['POS', 'Camarero'] },
       { to: '/camarero', icon: Smartphone, label: 'Camarero', anyModule: ['POS', 'Camarero'] },
+      { to: '/cocina', icon: MonitorCheck, label: 'Pantalla de cocina', module: 'Cocina' },
       { to: '/sales', icon: ShoppingCart, label: 'Ventas', module: 'Sales' },
       { to: '/cash-sessions', icon: Banknote, label: 'Cajas y arqueos', module: 'POS' },
       { to: '/fiscal/invoices', icon: FileText, label: 'Comprobantes', module: 'POS' },

@@ -8,6 +8,7 @@ from app.models.pos.events import PosSaleEvent
 from app.models.pos.cancel_reasons import CancelReason
 from app.models.pos.cash import (CASH_MOVEMENT_KINDS, CASH_SESSION_STATUSES, CashEvent, CashMovement, CashRegister,
                                  CashSession, CashSessionCount)
+from app.models.pos.kitchen import KITCHEN_ALERTS, KITCHEN_TICKET_STATUSES, KitchenTicket
 from app.models.pos.printing import (PAPER_WIDTHS, PRINT_JOB_KINDS, PRINT_JOB_STATUSES, PRINTER_CONNECTIONS,
                                      PrintJob, PrintPoint, PrintStation, Printer, QzSigningKey)
 
@@ -21,4 +22,5 @@ __all__ = [
     'CASH_MOVEMENT_KINDS', 'CASH_SESSION_STATUSES',
     'PrintStation', 'Printer', 'PrintJob', 'PrintPoint', 'PRINT_JOB_KINDS', 'PRINT_JOB_STATUSES',
     'PRINTER_CONNECTIONS', 'PAPER_WIDTHS', 'QzSigningKey',
+    'KitchenTicket', 'KITCHEN_TICKET_STATUSES', 'KITCHEN_ALERTS',
 ]

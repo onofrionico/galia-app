@@ -53,7 +53,8 @@ def _station_of(item):
     return category.station_id if category is not None else None
 
 
-def _by_station(items):
+def items_by_station(items):
+    """Ítems agrupados por la estación de la categoría de su producto (los sin estación quedan afuera)."""
     groups = OrderedDict()
     for item in items:
         station_id = _station_of(item)
@@ -68,10 +69,11 @@ def _items_without_station(items):
 
 def _station_jobs(kind, sale, items, user, build):
     jobs = []
-    for station_id, group in _by_station(items).items():
+    for station_id, group in items_by_station(items).items():
         station = db.session.get(PrintStation, station_id)
         printer = station_printer(station_id)
-        if station is None or not station.is_active or printer is None:
+        # Una estación que recibe las comandas solo por pantalla no imprime.
+        if station is None or not station.is_active or not station.prints_orders or printer is None:
             continue
         jobs.append(add_job(kind, printer, user, build(station, group), sale, station_id, group[0].batch))
     return jobs

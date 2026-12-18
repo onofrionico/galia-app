@@ -1,0 +1,36 @@
+# Pantalla de cocina
+
+La pantalla de cocina muestra las comandas en una tablet o monitor táctil, en vez de (o además de) imprimirlas.
+Sirve para cocina, barra o cualquier estación de preparación.
+
+## Configurarla (admin)
+
+1. **Ajustes del POS → Estaciones de preparación:** en la estación, tildá **Pantalla de cocina**. Si ya no querés
+   que imprima, destildá **Imprime comandas** (se pueden dejar las dos).
+2. Ajustá cuándo se pone amarilla y roja una comanda (en minutos). Por defecto, 8 y 15.
+3. Creá un usuario para la tablet con el permiso **Cocina** (Permisos → módulo Cocina).
+
+## Preparar la tablet
+
+1. Abrí Galia en el navegador de la tablet, entrá con el usuario de cocina y andá a **/cocina** (o al menú
+   **Pantalla de cocina**).
+2. Elegí la estación. La tablet la recuerda. Para cambiarla, mantené apretado el nombre de la estación 3 segundos.
+3. Tocá **Tocá para empezar**: así la pantalla puede sonar cuando entra una comanda. Hay que hacerlo cada vez que se
+   abre la página.
+
+## Uso en la cocina
+
+- Cada tarjeta es una comanda: mesa (o mostrador o PedidosYa), mozo, tanda y cuánto hace que entró.
+- **Tocá arriba de la tarjeta** para empezarla (azul) y volvé a tocar cuando está lista.
+- **Tocá un ítem** para marcar solo ese ítem.
+- **Deshacer** aparece 10 segundos después de cada toque.
+- Las listas pasan a la franja de abajo, **Listas para retirar**. Si se marcó por error, tocala y vuelve a preparación.
+- Una tarjeta con borde rojo tiene un aviso (un ítem anulado o una nota nueva): tocala para darlo por visto.
+- **Todo el día** suma lo que falta hacer entre todas las comandas.
+
+## En el salón y la caja
+
+- El mozo ve arriba, en el celular, **Para retirar** con sus mesas, y el teléfono vibra. Al llevar el plato, entra a
+  la mesa y toca **Entregado**.
+- La caja ve **Para retirar** en la barra de arriba (mostrador y PedidosYa los entrega la caja). Si se pone rojo, una
+  pantalla de cocina perdió la conexión: revisá la tablet o volvé a activar la impresora de esa estación.

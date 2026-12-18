@@ -29,6 +29,11 @@ export function tableSummary(table) {
   }
 }
 
+// Ítems que la cocina marcó listos y nadie entregó todavía, sumando las cuentas de la mesa.
+export function readyCount(table) {
+  return (table.sales ?? []).reduce((sum, s) => sum + (s.kitchen_ready_count ?? 0), 0)
+}
+
 export const snap = (value) => Math.max(0, Math.round(value / GRID) * GRID)
 
 export function clampPosition({ pos_x, pos_y, width }) {

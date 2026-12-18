@@ -5,6 +5,7 @@ import { useFloor } from '../hooks/usePosQueries'
 import { usePosPermissions } from '../hooks/usePosPermissions'
 import CashStatusBadge from '../cash/CashStatusBadge'
 import PrintStatusBadge from '../print/PrintStatusBadge'
+import KitchenReadyBadge from '@/kitchen/KitchenReadyBadge'
 
 const tabClass = ({ isActive }) =>
   `flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-4 font-medium ${
@@ -36,6 +37,7 @@ export default function PosTopBar() {
         </NavLink>
       )}
       <CashStatusBadge />
+      {perms.pos && <KitchenReadyBadge />}
       {perms.pos && <PrintStatusBadge />}
       <span className="hidden px-2 text-sm text-galia-cream/80 md:block">{user?.email}</span>
       <Link to="/dashboard" className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm hover:bg-white/10">

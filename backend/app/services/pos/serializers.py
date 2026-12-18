@@ -13,6 +13,14 @@ def _iso(value):
     return value.isoformat() if value is not None else None
 
 
+def _kitchen_state(item):
+    """Estado en la pantalla de cocina (nulo si el ítem no fue a ninguna pantalla)."""
+    if item.kitchen_ticket_id is None:
+        return None
+    from app.services.kitchen.service import item_state
+    return item_state(item)
+
+
 def item_to_dict(item):
     return {
         'id': item.id,
@@ -32,6 +40,7 @@ def item_to_dict(item):
         'cancelled_at': _iso(item.cancelled_at),
         'cancel_reason': item.cancel_reason,
         'cancel_reason_id': item.cancel_reason_id,
+        'kitchen_state': _kitchen_state(item),
         'modifiers': [{'option_id': m.option_id, 'group_name': m.group_name, 'option_name': m.option_name,
                        'price_delta': _money(m.price_delta)} for m in item.modifiers],
     }

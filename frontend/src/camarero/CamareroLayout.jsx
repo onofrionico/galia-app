@@ -5,6 +5,7 @@ import PracticeBanner from '@/pos/ui/PracticeBanner'
 import { ToastProvider } from '@/pos/ui/Toasts'
 import ConnectivityBanner from './ConnectivityBanner'
 import UpdateBanner from './UpdateBanner'
+import ReadyBanner from '@/kitchen/ReadyBanner'
 import { useConnectivity } from './hooks/useConnectivity'
 import { useWakeLock } from './hooks/useWakeLock'
 
@@ -17,6 +18,7 @@ function CamareroShell() {
       <PracticeBanner />
       <ConnectivityBanner online={online} />
       <UpdateBanner />
+      <ReadyBanner />
       <main className="min-h-0 flex-1">
         <Outlet />
       </main>

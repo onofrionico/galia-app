@@ -74,6 +74,8 @@ import SalesPage from './pos/sales/SalesPage'
 import CamareroLayout from './camarero/CamareroLayout'
 import TablesScreen from './camarero/TablesScreen'
 import SaleScreen from './camarero/SaleScreen'
+import KitchenPage from './kitchen/KitchenPage'
+import KitchenRoute from './kitchen/KitchenRoute'
 
 function App() {
   return (
@@ -91,6 +93,7 @@ function App() {
             <Route path="caja" element={<PosRoute require="pos"><CashPage /></PosRoute>} />
             <Route path="ventas" element={<PosRoute require="pos"><SalesPage /></PosRoute>} />
           </Route>
+          <Route path="/cocina" element={<ProtectedRoute><KitchenRoute><KitchenPage /></KitchenRoute></ProtectedRoute>} />
           <Route path="/camarero" element={<ProtectedRoute><PosRoute><CamareroLayout /></PosRoute></ProtectedRoute>}>
             <Route index element={<TablesScreen />} />
             <Route path="venta/:saleId" element={<SaleScreen />} />

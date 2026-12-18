@@ -13,9 +13,19 @@ class PrintStation(db.Model):
     name = db.Column(db.String(60), nullable=False, unique=True)
     position = db.Column(db.Integer, nullable=False, default=0)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    # Cómo le llegan las comandas: por impresora, por la pantalla de cocina (/cocina) o por las dos.
+    prints_orders = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    screen_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Colores de la tarjeta en la pantalla: amarilla y roja después de estos minutos.
+    warn_after_minutes = db.Column(db.Integer, nullable=False, default=8, server_default='8')
+    late_after_minutes = db.Column(db.Integer, nullable=False, default=15, server_default='15')
+    # Última consulta de una pantalla de la estación (para avisar en caja si quedó sin pantalla).
+    screen_seen_at = db.Column(db.DateTime, nullable=True)
 
     def to_dict(self):
-        return {'id': self.id, 'name': self.name, 'position': self.position, 'is_active': self.is_active}
+        return {'id': self.id, 'name': self.name, 'position': self.position, 'is_active': self.is_active,
+                'prints_orders': self.prints_orders, 'screen_enabled': self.screen_enabled,
+                'warn_after_minutes': self.warn_after_minutes, 'late_after_minutes': self.late_after_minutes}
 
 
 class Printer(db.Model):

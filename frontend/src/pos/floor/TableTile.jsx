@@ -1,5 +1,5 @@
 import { formatMoney } from '../utils/money'
-import { tableStatus, tableSummary, tileLabel } from '../utils/floor'
+import { readyCount, tableStatus, tableSummary, tileLabel } from '../utils/floor'
 import { elapsedLabel } from '../utils/time'
 import { TABLE_STATUS_STYLES } from './tableStyles'
 
@@ -26,6 +26,9 @@ export default function TableTile({ table, scale, selected, picking, now, onClic
           <span className="block truncate">{summary.waiter}</span>
           <span className="block">{elapsedLabel(summary.openedAt, now)}</span>
         </span>
+      )}
+      {readyCount(table) > 0 && (
+        <span className="absolute bottom-1 right-1 rounded-full bg-emerald-600 px-1.5 text-[10px] font-semibold text-white">Para retirar</span>
       )}
     </button>
   )
