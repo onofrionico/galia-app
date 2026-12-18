@@ -18,11 +18,15 @@ class PaymentMethod(db.Model):
     is_mercadopago = db.Column(db.Boolean, nullable=False, default=False)
     # Razón social que factura los pagos de este medio. Vacío: la predeterminada.
     fiscal_emitter_id = db.Column(db.Integer, db.ForeignKey('fiscal_settings.id'), nullable=True)
+    # Medio con el que se paga usando el saldo de una gift card. Solo se cobra por el canje de gift cards (no es
+    # plata que entra a una caja), así que no se ofrece como un medio más ni se cuenta en el cierre.
+    is_gift_card = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     def to_dict(self):
         return {'id': self.id, 'name': self.name, 'kind': self.kind, 'position': self.position,
                 'is_active': self.is_active, 'invoiced_externally': self.invoiced_externally,
-                'is_mercadopago': self.is_mercadopago, 'fiscal_emitter_id': self.fiscal_emitter_id}
+                'is_mercadopago': self.is_mercadopago, 'fiscal_emitter_id': self.fiscal_emitter_id,
+                'is_gift_card': bool(self.is_gift_card)}
 
 
 class PosPayment(db.Model):

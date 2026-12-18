@@ -21,6 +21,7 @@ import CashSessionDetail from './pages/CashSessionDetail'
 import Reports from './pages/Reports'
 import Loyalty from './pages/Loyalty'
 import Vouchers from './pages/Vouchers'
+import GiftCards from './pages/GiftCards'
 import CenaMagnolia from './pages/CenaMagnolia'
 import Employees from './pages/Employees'
 import EmployeeForm from './pages/EmployeeForm'
@@ -116,6 +117,7 @@ function App() {
             <Route path="/expense-categories" element={<RoleProtectedRoute moduleName="Expenses"><ExpenseCategories /></RoleProtectedRoute>} />
             <Route path="/fidelizacion" element={<RoleProtectedRoute moduleName="Fidelizacion"><Loyalty /></RoleProtectedRoute>} />
             <Route path="/vouchers" element={<RoleProtectedRoute moduleName="Vouchers"><Vouchers /></RoleProtectedRoute>} />
+            <Route path="/gift-cards" element={<RoleProtectedRoute moduleName="GiftCards"><GiftCards /></RoleProtectedRoute>} />
             <Route path="/cena-magnolia" element={<RoleProtectedRoute moduleName="Eventos"><CenaMagnolia /></RoleProtectedRoute>} />
             <Route path="/reports" element={<RoleProtectedRoute moduleName="Reports"><Reports /></RoleProtectedRoute>} />
             <Route path="/employees" element={<RoleProtectedRoute moduleName="Employees"><Employees /></RoleProtectedRoute>} />
