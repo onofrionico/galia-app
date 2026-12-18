@@ -22,6 +22,7 @@ import CancelReasonModal from './CancelReasonModal'
 import NumericKeypad from './NumericKeypad'
 import CustomerSearchModal from '../loyalty/CustomerSearchModal'
 import { saleTitle } from './AddProductsModal'
+import { suggestedAmount } from '../../components/giftcards/giftCardUtils'
 
 const inputClass = (focused) =>
   `mt-1 w-full rounded-lg border px-3 py-2 text-2xl ${focused ? 'border-galia-plum ring-2 ring-galia-plum/30' : 'border-gray-300'}`
@@ -42,6 +43,9 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
   const [pointOrderId, setPointOrderId] = useState(sale.point_order?.id ?? null)
   const [sendingPoint, setSendingPoint] = useState(false)
   const [pickingCustomer, setPickingCustomer] = useState(false)
+  const [giftCode, setGiftCode] = useState('')
+  const [giftCard, setGiftCard] = useState(null)
+  const [checkingGift, setCheckingGift] = useState(false)
   const { data: pointConfig } = useQuery({
     queryKey: posKeys.mpPointConfig, queryFn: posMpApi.pointConfig, staleTime: 60_000, retry: false,
   })
@@ -54,6 +58,7 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
 
   const method = methods.find((m) => m.id === methodId) ?? methods[0] ?? null
   const isCash = method?.kind === 'cash'
+  const isGift = Boolean(method?.is_gift_card)
   const isPoint = Boolean(pointConfig?.enabled && method && method.id === pointConfig.payment_method_id)
   const amount = parseAmount(amountText)
   const tendered = parseAmount(tenderedText)
@@ -77,6 +82,25 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
     setTenderedText('')
     setField('amount')
     setFresh(true)
+    setGiftCode('')
+    setGiftCard(null)
+  }
+
+  // Consulta el saldo de la gift card y propone usar lo que alcance, sin pasar el saldo de la venta.
+  const checkGiftCard = async () => {
+    if (!giftCode.trim()) return setError('Ingresá el código de la gift card')
+    setError('')
+    setCheckingGift(true)
+    try {
+      const card = await posApi.lookupGiftCard(giftCode)
+      setGiftCard(card)
+      if (card.status === 'active') setAmountText(amountToText(suggestedAmount(card.balance, sale.balance)))
+    } catch (err) {
+      setGiftCard(null)
+      setError(errorMessage(err))
+    } finally {
+      setCheckingGift(false)
+    }
   }
 
   const submit = async () => {
@@ -86,9 +110,12 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
     if (isCash && tenderedText && !(tendered >= amount)) return setError('Lo recibido no alcanza para el monto')
     setError('')
     if (isPoint) return sendToPoint()
+    if (isGift && !giftCode.trim()) return setError('Ingresá el código de la gift card')
     const body = { payment_method_id: method.id, amount, client_request_id: requestId.current }
     if (isCash && tenderedText) body.tendered = tendered
-    const result = await run(sale.id, () => posApi.addPayment(sale.id, body))
+    const result = isGift
+      ? await run(sale.id, () => posApi.payWithGiftCard(sale.id, { code: giftCode, amount, client_request_id: requestId.current }))
+      : await run(sale.id, () => posApi.addPayment(sale.id, body))
     if (!result) return // el id se conserva: un reintento no duplica el pago
     requestId.current = newRequestId()
     if (result.status === 'closed') {
@@ -171,7 +198,7 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
 
   return (
     <Modal title={`Cobrar ${saleTitle(sale)}`} onClose={onClose} size="lg">
-      {withoutCash && (
+      {withoutCash && !isGift && (
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           No hay caja abierta: este pago queda sin caja.
         </p>
@@ -208,7 +235,7 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
           <p className="mt-5 text-sm font-medium text-gray-700">Medio de pago</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {methods.map((m) => (
-              <button key={m.id} type="button" onClick={() => setMethodId(m.id)}
+              <button key={m.id} type="button" onClick={() => { setMethodId(m.id); setGiftCard(null); setError('') }}
                 className={btn(m.id === method?.id ? 'primary' : 'secondary')}>
                 {m.name}
               </button>
@@ -217,6 +244,29 @@ export default function PaymentModal({ sale, onClose, onSaleClosed }) {
         </div>
 
         <div>
+          {isGift && (
+            <div className="mb-3">
+              <label className="block text-sm font-medium text-gray-700">
+                Código de la gift card
+                <div className="mt-1 flex gap-2">
+                  <input value={giftCode} autoCapitalize="characters" placeholder="GIFT-XXXXX-XXXXX"
+                    onChange={(e) => { setGiftCode(e.target.value); setGiftCard(null) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkGiftCard() } }}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-lg" />
+                  <button type="button" className={btn('secondary')} disabled={checkingGift} onClick={checkGiftCard}>Ver saldo</button>
+                </div>
+              </label>
+              {giftCard && (
+                <p className="mt-2 text-sm text-gray-700">
+                  {giftCard.status === 'active'
+                    ? <>Saldo de la tarjeta: <span className="font-semibold">{formatMoney(giftCard.balance)}</span>
+                      {giftCard.balance < sale.balance ? ' · el resto se cobra con otro medio' : ''}</>
+                    : <span className="text-red-700">Esta tarjeta no se puede usar ({giftCard.status === 'inactive' ? 'sin habilitar'
+                      : giftCard.status === 'depleted' ? 'sin saldo' : giftCard.status === 'expired' ? 'vencida' : 'anulada'}).</span>}
+                </p>
+              )}
+            </div>
+          )}
           <label className="block text-sm font-medium text-gray-700">
             Monto a aplicar
             <input inputMode="decimal" value={amountText} onFocus={() => focusField('amount')}

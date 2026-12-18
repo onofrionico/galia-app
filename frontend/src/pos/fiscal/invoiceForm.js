@@ -46,6 +46,10 @@ export function customerPayload(form) {
 // Qué se factura. Con `group` (una razón social de preview.groups), lo de esa factura.
 export function previewSummary(preview, group = null) {
   const part = group ?? preview
+  if (preview.gift_card_id) {  // venta de una gift card: un solo renglón por el monto cargado
+    if (Number(part.amount)) return `Se factura la gift card · ${formatMoney(part.amount)}`
+    return preview.active_invoices?.length ? 'La gift card ya está facturada' : 'Esta gift card la factura otro sistema'
+  }
   if (!Number(part.amount)) {
     return preview.active_invoices?.length ? 'Ya está todo facturado' : 'Todo lo cobrado en esta venta lo factura otro sistema'
   }

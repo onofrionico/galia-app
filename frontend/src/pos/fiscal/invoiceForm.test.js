@@ -36,6 +36,14 @@ describe('customerPayload', () => {
 })
 
 describe('previewSummary', () => {
+  it('explica la factura de una gift card', () => {
+    expect(previewSummary({ gift_card_id: 4, amount: '5000.00', total: '5000.00', detail_mode: 'items' }))
+      .toBe(`Se factura la gift card · ${formatMoney(5000)}`)
+    expect(previewSummary({ gift_card_id: 4, amount: '0', total: '5000.00', active_invoices: [{ id: 1 }] }))
+      .toBe('La gift card ya está facturada')
+    expect(previewSummary({ gift_card_id: 4, amount: '0', total: '5000.00' }))
+      .toBe('Esta gift card la factura otro sistema')
+  })
   it('explica qué se factura', () => {
     expect(previewSummary({ amount: '18000.00', total: '18000.00', detail_mode: 'items' }))
       .toBe(`Se facturan los ítems · ${formatMoney(18000)}`)

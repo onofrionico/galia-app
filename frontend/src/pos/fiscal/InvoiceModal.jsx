@@ -15,7 +15,9 @@ const ALERT_STYLE = { danger: 'bg-red-50 text-red-800', warning: 'bg-amber-50 te
 // Facturar una venta cerrada: consumidor final o con datos (con sugerencias de clientes guardados).
 // Si los pagos van a distintas razones sociales, se emite una factura por cada una (en orden).
 // print false: no se imprime en caja (desde Ventas, para ventas pasadas).
-export default function InvoiceModal({ saleId, onClose, onDone, print = true }) {
+// `source` factura otra cosa que una venta del POS con la misma pantalla (la venta de una gift card):
+// { key, preview(), issue(customer, emitterId, options) }.
+export default function InvoiceModal({ saleId, onClose, onDone, print = true, source = null }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [form, setForm] = useState(EMPTY)
@@ -24,7 +26,8 @@ export default function InvoiceModal({ saleId, onClose, onDone, print = true }) 
   const [results, setResults] = useState(null)
   const [suggestions, setSuggestions] = useState([])
   const { data: preview, isLoading, isError } = useQuery({
-    queryKey: posKeys.fiscalPreview(saleId), queryFn: () => posFiscalApi.preview(saleId),
+    queryKey: source ? source.key : posKeys.fiscalPreview(saleId),
+    queryFn: source ? source.preview : () => posFiscalApi.preview(saleId),
   })
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setError('') }
 
@@ -36,6 +39,11 @@ export default function InvoiceModal({ saleId, onClose, onDone, print = true }) 
   }, [form.mode, form.docNumber, form.name])
 
   const refresh = () => {
+    if (source) {
+      queryClient.invalidateQueries({ queryKey: source.key })
+      source.onChange?.()
+      return
+    }
     queryClient.invalidateQueries({ queryKey: posKeys.sale(saleId) })
     queryClient.invalidateQueries({ queryKey: posKeys.fiscal })
   }
@@ -51,7 +59,9 @@ export default function InvoiceModal({ saleId, onClose, onDone, print = true }) 
     const done = []
     for (const group of groups) {
       try {
-        const invoice = await posFiscalApi.issue(saleId, customerPayload(form), group.emitter_id, { print })
+        const invoice = source
+          ? await source.issue(customerPayload(form), group.emitter_id, { print })
+          : await posFiscalApi.issue(saleId, customerPayload(form), group.emitter_id, { print })
         done.push({ group, invoice })
         if (invoice.print_warning) toast.error(invoice.print_warning)
         if (invoice.status !== 'authorized') break

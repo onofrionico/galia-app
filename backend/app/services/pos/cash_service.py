@@ -116,10 +116,13 @@ def _validate_backdate(register, opened_at, practice):
 
 
 def _outside_cash_methods():
-    """Medios que nunca pasan por una caja (la seña online de la cena Magnolia): no son "pagos sin caja"."""
+    """Medios que nunca pasan por una caja (la seña online de la cena Magnolia y el saldo de una gift card, que
+    entró a la caja cuando se vendió la tarjeta): no son "pagos sin caja"."""
     from app.models.dinner import DinnerEvent
-    return db.session.query(DinnerEvent.deposit_payment_method_id).filter(
+    dinner = db.session.query(DinnerEvent.deposit_payment_method_id).filter(
         DinnerEvent.deposit_payment_method_id.isnot(None))
+    gift = db.session.query(PaymentMethod.id).filter(PaymentMethod.is_gift_card.is_(True))
+    return [row[0] for row in dinner.all()] + [row[0] for row in gift.all()]
 
 
 def _take_unassigned(session, since):
@@ -273,6 +276,37 @@ def _payments_by_method(session_id, column):
     return {method_id: pricing.money(Decimal(str(total or 0))) for method_id, total in rows}
 
 
+def record_gift_card_sale(user, method, amount, reason):
+    """Ingreso por la venta de una gift card en la única caja abierta (real). No hace commit.
+
+    En efectivo exige una caja abierta, porque la plata entra al cajón. Con otro medio, si no hay una única caja
+    abierta, no deja movimiento (el cobro queda registrado solo en la tarjeta) y devuelve None."""
+    session_id = current_session_id(False)
+    if session_id is None:
+        if method.kind == 'cash':
+            raise PosError('Para cobrar la gift card en efectivo tiene que haber una caja abierta (y una sola)')
+        return None
+    session = load_session(session_id, lock=True)
+    movement = CashMovement(session_id=session.id, kind='deposit', amount=amount, reason=reason[:255],
+                            created_by=user.id, created_at=now(), payment_method_id=method.id)
+    db.session.add(movement)
+    db.session.flush()
+    _event(session.register_id, session.id, user, 'movement_added', movement_id=movement.id, kind='deposit',
+           amount=amount, reason=reason, payment_method=method.name)
+    return movement
+
+
+def _method_deposits(session):
+    """Ingresos cobrados con un medio que no es efectivo (la venta de una gift card con tarjeta o transferencia):
+    no tocan el cajón, pero se esperan en la línea de ese medio."""
+    totals = {}
+    for movement in session.movements:
+        if (movement.cancelled_at is None and movement.kind == 'deposit' and movement.payment_method_id is not None
+                and not movement.affects_cash):
+            totals[movement.payment_method_id] = totals.get(movement.payment_method_id, ZERO) + movement.amount
+    return totals
+
+
 def _movement_totals(session):
     """Totales que mueven el efectivo: un gasto pagado con otro medio no sale de la caja."""
     totals = {kind: ZERO for kind in CASH_SIGN}
@@ -292,16 +326,18 @@ def expected_lines(session, fudo_lines=None):
     if fudo_lines is None:
         fudo_lines = fudo_cash.session_fudo_lines(session)
     fudo = fudo_cash.fudo_by_method(fudo_lines)
-    used = set(collected) | set(cancelled) | set(fudo)
+    deposits = _method_deposits(session)
+    used = set(collected) | set(cancelled) | set(fudo) | set(deposits)
+    # El medio Gift card no es plata del turno (sus pagos no van a ninguna caja): no se cuenta al cerrar.
     methods = [m for m in PaymentMethod.query.order_by(PaymentMethod.position, PaymentMethod.id).all()
-               if m.is_active or m.id in used]
+               if (m.is_active or m.id in used) and not m.is_gift_card]
     totals = _movement_totals(session)
     movement_net = sum((CASH_SIGN[kind] * amount for kind, amount in totals.items()), ZERO)
     lines, cash_done = [], False
     for method in methods:
         got, back = collected.get(method.id, ZERO), cancelled.get(method.id, ZERO)
         from_fudo = fudo.get(method.id, ZERO)
-        expected = got - back + from_fudo
+        expected = got - back + from_fudo + deposits.get(method.id, ZERO)
         if method.kind == 'cash' and not cash_done:
             expected += movement_net
             cash_done = True
