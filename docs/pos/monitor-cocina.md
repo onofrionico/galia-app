@@ -18,6 +18,19 @@ Sirve para cocina, barra o cualquier estación de preparación.
 3. Tocá **Tocá para empezar**: así la pantalla puede sonar cuando entra una comanda. Hay que hacerlo cada vez que se
    abre la página.
 
+## Mirarla sin tocar nada (solo mirar)
+
+Para ver cómo se ve la pantalla con las comandas reales sin cambiar nada de la operación:
+
+1. En la estación que ya imprime sus comandas, tildá **Pantalla de cocina** y dejá tildado **Imprime comandas**.
+   Las comandas siguen saliendo por la impresora como siempre.
+2. Abrí **/cocina?solo_mirar=1** con un usuario admin o con el permiso Cocina.
+3. Arriba aparece la franja amarilla **Solo mirar**. Las tarjetas no se pueden tocar: no se marca nada en
+   preparación ni lista, y no le llega ningún aviso a la caja ni a los mozos. **Todo el día** funciona igual.
+4. Al terminar, destildá **Pantalla de cocina** en la estación.
+
+Mientras la estación también imprime, la caja no avisa en rojo si la pantalla no está abierta.
+
 ## Uso en la cocina
 
 - Cada tarjeta es una comanda: mesa (o mostrador o PedidosYa), mozo, tanda y cuánto hace que entró.
@@ -33,4 +46,5 @@ Sirve para cocina, barra o cualquier estación de preparación.
 - El mozo ve arriba, en el celular, **Para retirar** con sus mesas, y el teléfono vibra. Al llevar el plato, entra a
   la mesa y toca **Entregado**.
 - La caja ve **Para retirar** en la barra de arriba (mostrador y PedidosYa los entrega la caja). Si se pone rojo, una
-  pantalla de cocina perdió la conexión: revisá la tablet o volvé a activar la impresora de esa estación.
+  pantalla de cocina de una estación que no imprime perdió la conexión: revisá la tablet o volvé a activar la
+  impresora de esa estación. Si la estación también imprime, no se avisa, porque las comandas igual salen en papel.

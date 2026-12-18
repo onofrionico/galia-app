@@ -9,6 +9,12 @@ export function readStation(storage = globalThis.localStorage) {
   return Number.isInteger(value) && value > 0 ? value : null
 }
 
+// Modo "solo mirar": /cocina?solo_mirar=1 (también acepta true, si o sí).
+export function isWatchOnly(searchParams) {
+  const value = (searchParams?.get?.('solo_mirar') ?? '').toLowerCase()
+  return ['1', 'true', 'si', 'sí'].includes(value)
+}
+
 export function writeStation(id, storage = globalThis.localStorage) {
   if (id) storage?.setItem(STATION_KEY, String(id))
   else storage?.removeItem(STATION_KEY)

@@ -1,7 +1,7 @@
 """API de la pantalla de cocina (/cocina) y de la entrega de lo listo (camarero y caja)."""
 import logging
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.extensions import db
@@ -48,7 +48,9 @@ def stations(current_user):
 @token_required
 @module_required('Cocina')
 def board(current_user, station_id):
-    return _run(lambda: service.board(station_id))
+    # ?solo_mirar=1: ver la pantalla sin que cuente como la pantalla conectada de la estación (no escribe nada).
+    watch_only = request.args.get('solo_mirar', '').lower() in ('1', 'true', 'si', 'sí')
+    return _run(lambda: service.board(station_id, watch_only=watch_only))
 
 
 @bp.route('/tickets/<int:ticket_id>/advance', methods=['POST'])
