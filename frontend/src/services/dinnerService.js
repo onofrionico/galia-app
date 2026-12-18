@@ -10,6 +10,7 @@ const dinnerService = {
   createEdition: (eventDate) => data(api.post(`/dinner/series/${SERIES}/editions`, { event_date: eventDate })),
   getEvent: (slug) => data(api.get(`/dinner/events/${slug}`)),
   updateEvent: (slug, body) => data(api.put(`/dinner/events/${slug}`, body)),
+  cash: (slug) => data(api.get(`/dinner/events/${slug}/cash`)),
   kitchen: (slug, slotId) => data(api.get(`/dinner/events/${slug}/kitchen`, { params: slotId ? { slot_id: slotId } : {} })),
   listReservations: (slug, filters = {}) => data(api.get(`/dinner/events/${slug}/reservations`, { params: filters })),
   createReservation: (slug, body) => data(api.post(`/dinner/events/${slug}/reservations`, body)),

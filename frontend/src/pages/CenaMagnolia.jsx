@@ -8,12 +8,14 @@ import SummaryTab from '../components/dinner/SummaryTab'
 import KitchenTab from '../components/dinner/KitchenTab'
 import ReservationsTab from '../components/dinner/ReservationsTab'
 import MenuTab from '../components/dinner/MenuTab'
+import CashTab from '../components/dinner/CashTab'
 
 const TABS = [
   ['summary', 'Resumen', SummaryTab],
   ['kitchen', 'Cocina', KitchenTab],
   ['reservations', 'Reservas', ReservationsTab],
   ['menu', 'Menú', MenuTab],
+  ['cash', 'Caja', CashTab],
 ]
 
 function NewEdition({ onCreated }) {

@@ -32,6 +32,7 @@ export const dinnerKeys = {
   all: ['dinner'],
   editions: ['dinner', 'editions'],
   event: (slug) => ['dinner', 'event', slug],
+  cash: (slug) => ['dinner', 'cash', slug],
   kitchen: (slug, slotId) => ['dinner', 'kitchen', slug, slotId ?? 'all'],
   invites: (slug) => ['dinner', 'invites', slug],
   reservations: (slug, filters) => ['dinner', 'reservations', slug, filters],
