@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartaSections, drinks, splitDish } from './carta'
+import { cartaSections, drinks, menuSteps, splitDish } from './carta'
 
 describe('splitDish', () => {
   it('separa el plato en título y detalle en la primera coma', () => {
@@ -44,5 +44,20 @@ describe('cartaSections', () => {
 describe('drinks', () => {
   it('suma la bebida incluida, el agua libre y el café', () => {
     expect(drinks(event).map((d) => d.title)).toEqual(['Limonadas / gaseosas', 'Agua', 'Café'])
+  })
+})
+
+describe('menuSteps', () => {
+  it('lista lo que trae el menú completo, con cuántas opciones hay para elegir', () => {
+    const full = { ...event, includes: ['Bebida', 'Postre (se elige en la cena)', 'Café', 'Agua libre'],
+      options: { ...event.options, entrada: [{ id: 1, name: 'a' }, { id: 2, name: 'b' }], postre: [{ id: 4, name: 'c' }, { id: 5, name: 'd' }] } }
+    expect(menuSteps(full)).toEqual([
+      { title: 'Entrada', detail: 'A elegir entre 2' },
+      { title: 'Plato principal', detail: null },
+      { title: 'Bebida', detail: 'Limonadas / gaseosas' },
+      { title: 'Postre', detail: 'A elegir entre 2' },
+      { title: 'Café', detail: null },
+      { title: 'Agua libre', detail: null },
+    ])
   })
 })

@@ -50,3 +50,19 @@ export function cartaSections(event) {
     ]),
   ].filter(Boolean)
 }
+
+// Qué trae el menú completo, paso por paso, para el recuadro del precio.
+export function menuSteps(event) {
+  const opts = (course) => event.options?.[course] || []
+  const steps = []
+  if (opts('cortesia').length) steps.push({ title: 'Cortesía de bienvenida', detail: null })
+  steps.push({ title: 'Entrada', detail: opts('entrada').length > 1 ? `A elegir entre ${opts('entrada').length}` : null })
+  steps.push({ title: 'Plato principal', detail: opts('principal').length > 1 ? `A elegir entre ${opts('principal').length}` : null })
+  if (event.drink_description || has(event, 'bebida')) steps.push({ title: 'Bebida', detail: event.drink_description || null })
+  if (opts('postre').length || has(event, 'postre')) {
+    steps.push({ title: 'Postre', detail: opts('postre').length > 1 ? `A elegir entre ${opts('postre').length}` : null })
+  }
+  if (has(event, 'café')) steps.push({ title: 'Café', detail: null })
+  if (has(event, 'agua')) steps.push({ title: 'Agua libre', detail: null })
+  return steps
+}

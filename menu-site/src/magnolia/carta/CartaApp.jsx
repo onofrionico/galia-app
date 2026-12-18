@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { dinnerApi } from '../api'
 import { money } from '../pricing'
-import { cartaSections } from './carta'
+import { cartaSections, menuSteps } from './carta'
 
 // Carta de la noche de la cena con Magnolia Cocina (/magnolia/carta): lo que se sirve, sin reservas ni precios del menú.
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -80,19 +80,46 @@ function Section({ section }) {
   )
 }
 
-function Pairing({ event }) {
-  if (!event.pairing_price) return null
+function PriceRow({ title, hint, price, tone = 'plum' }) {
+  const tones = { plum: 'bg-mg-plum text-mg-cream', lime: 'bg-mg-lime' }
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div><p className="text-[17px] font-medium">{title}</p><p className="text-xs font-light text-mg-muted">{hint}</p></div>
+      <span className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[15px] font-bold ${tones[tone]}`}>{price}</span>
+    </div>
+  )
+}
+
+// El precio del menú completo y qué incluye, antes del detalle de los platos.
+function MenuPrice({ event }) {
+  const steps = menuSteps(event)
   return (
     <section className="px-5 pt-8">
-      <div className="flex items-center justify-between gap-3 rounded-3xl bg-white p-6">
-        <div>
-          <p className="text-[17px] font-medium">MARIDAJE</p>
-          <p className="text-xs font-light text-mg-muted">Opcional, por persona. Pedíselo a tu mozo.</p>
-        </div>
-        <span className="rounded-full bg-mg-lime px-3.5 py-1.5 text-[15px] font-bold">+{money(event.pairing_price)}</span>
+      <div className="flex flex-col gap-3.5 rounded-3xl bg-white p-6">
+        <PriceRow title="MENÚ COMPLETO" hint="Por persona" price={money(event.menu_price)} />
+        <ul className="flex flex-col gap-1.5 text-[13px]">
+          {steps.map((s) => (
+            <li key={s.title} className="flex items-baseline gap-2">
+              <span className="text-mg-terracotta" aria-hidden="true">✓</span>
+              <span>{s.title}{s.detail && <span className="font-light text-mg-muted"> · {s.detail}</span>}</span>
+            </li>
+          ))}
+        </ul>
+        {event.pairing_price > 0 && (<>
+          <Dotted />
+          <PriceRow title="MARIDAJE" hint="Opcional, por persona. Pedíselo a tu mozo." price={`+${money(event.pairing_price)}`} tone="lime" />
+        </>)}
+        {event.kids_menu_price != null && (<>
+          <Dotted />
+          <PriceRow title="MENÚ INFANTIL" hint="Por niño: entrada, principal y postre" price={money(event.kids_menu_price)} />
+        </>)}
       </div>
     </section>
   )
+}
+
+function Dotted() {
+  return <div className="border-t-2 border-dotted border-mg-terracotta" />
 }
 
 function Footer({ event }) {
@@ -147,12 +174,8 @@ export default function CartaApp() {
       <Hero event={event} />
       <Nav sections={sections} />
       <main>
-        {sections.map((s) => (
-          <div key={s.slug}>
-            <Section section={s} />
-            {s.slug === 'bebidas' && <Pairing event={event} />}
-          </div>
-        ))}
+        <MenuPrice event={event} />
+        {sections.map((s) => <Section key={s.slug} section={s} />)}
       </main>
       <Footer event={event} />
     </div>
