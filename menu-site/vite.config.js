@@ -7,12 +7,13 @@ export default defineConfig({
   server: { port: 5174 },
   build: {
     rollupOptions: {
-      // La carta (/), la página de links que reemplaza al Linktree (/links) y Mis cafecitos (/cafecitos) y la cena Magnolia (/magnolia)
+      // La carta (/), la página de links que reemplaza al Linktree (/links) y Mis cafecitos (/cafecitos) la cena Magnolia (/magnolia) y su carta de la noche (/magnolia/carta)
       input: {
         main: resolve(__dirname, 'index.html'),
         links: resolve(__dirname, 'links.html'),
         cafecitos: resolve(__dirname, 'cafecitos.html'),
         magnolia: resolve(__dirname, 'magnolia.html'),
+        magnoliaCarta: resolve(__dirname, 'magnolia-carta.html'),
       },
     },
   },
