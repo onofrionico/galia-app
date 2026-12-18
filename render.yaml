@@ -82,6 +82,10 @@ services:
       - type: rewrite
         source: /magnolia
         destination: /magnolia.html
+      # Carta de la noche de la cena con Magnolia Cocina (para el QR de las mesas)
+      - type: rewrite
+        source: /magnolia/carta
+        destination: /magnolia-carta.html
     envVars:
       - key: VITE_MENU_URL
         sync: false
