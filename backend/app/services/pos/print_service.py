@@ -39,6 +39,13 @@ def kitchen_printer():
     return Printer.query.filter_by(is_cashier=True, is_kitchen=True, is_active=True).order_by(Printer.id).first()
 
 
+def order_printer(station_id):
+    """Impresora de las comandas de una estación: la suya, o si no tiene una activa, la de caja marcada también
+    como cocina (locales que imprimen todo en la caja). Así una estación sin impresora propia, por ejemplo una que
+    se armó para la pantalla de cocina, sigue imprimiendo donde se imprimía antes."""
+    return station_printer(station_id) or kitchen_printer()
+
+
 def add_job(kind, printer, user, document, sale=None, station_id=None, batch=None, reprint_of=None):
     job = PrintJob(kind=kind, printer_id=printer.id, sale_id=sale.id if sale is not None else None,
                    station_id=station_id, batch=batch, document=document, status='pending', attempts=0,
@@ -71,7 +78,7 @@ def _station_jobs(kind, sale, items, user, build):
     jobs = []
     for station_id, group in items_by_station(items).items():
         station = db.session.get(PrintStation, station_id)
-        printer = station_printer(station_id)
+        printer = order_printer(station_id)
         # Una estación que recibe las comandas solo por pantalla no imprime.
         if station is None or not station.is_active or not station.prints_orders or printer is None:
             continue
@@ -169,7 +176,7 @@ def _load_job(job_id, lock=True):
 def reprint(user, job_id):
     original = _load_job(job_id, lock=False)
     if original.kind in ('order', 'void', 'note'):
-        printer = station_printer(original.station_id)
+        printer = order_printer(original.station_id) if original.station_id else kitchen_printer()
         if printer is None:
             raise PosError('La estación no tiene una impresora activa')
     elif original.kind == 'test':

@@ -10,8 +10,9 @@ commit: corren dentro de la transacción de la venta. Las acciones de la pantall
 from datetime import timedelta
 
 from app.extensions import db
-from app.models.pos import KitchenTicket, PosSale, PosSaleItem, Printer, PrintStation
+from app.models.pos import KitchenTicket, PosSale, PosSaleItem, PrintStation
 from app.services.pos import audit
+from app.services.pos.print_service import order_printer
 from app.services.pos.common import display_name, now, parse_id
 from app.services.pos.errors import PosError, not_found
 
@@ -372,9 +373,9 @@ def board(station_id, watch_only=False):
 
 
 def _prints(station):
-    """La estación también imprime sus comandas (tiene la impresión activada y una impresora activa)."""
-    return bool(station.prints_orders) and Printer.query.filter_by(station_id=station.id, is_active=True).first() \
-        is not None
+    """La estación también imprime sus comandas: tiene la impresión activada y una impresora activa (la suya, o la de
+    caja marcada como cocina, que es donde imprime una estación sin impresora propia)."""
+    return bool(station.prints_orders) and order_printer(station.id) is not None
 
 
 def ready_list():
