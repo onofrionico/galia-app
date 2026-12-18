@@ -101,19 +101,41 @@ def _methods_by_id():
 
 def _summary(batch, cards, today, balances, redeemed):
     counts = {state: 0 for state in STATUSES}
-    loaded = outstanding = used = Decimal('0')
+    loaded = outstanding = used = expired = voided = Decimal('0')
+    sold = 0
     for card in cards:
         card_balance = balances.get(card.id, Decimal('0'))
         state = ledger.status(card, card_balance, today)
         counts[state] += 1
         if card.initial_amount is not None:
+            sold += 1
             loaded += card.initial_amount
         used += redeemed.get(card.id, Decimal('0'))
         if state == 'active':
             outstanding += card_balance
+        elif state == 'expired':
+            expired += max(card_balance, Decimal('0'))
+        elif state == 'voided':
+            voided += max(card_balance, Decimal('0'))
+    # vendido = consumido + saldo pendiente + saldo vencido + saldo anulado
     return {'id': batch.id, 'name': batch.name, 'terms': batch.terms, 'created_at': batch.created_at.isoformat(),
-            'issued': len(cards), **counts, 'loaded_total': float(loaded), 'redeemed_total': float(used),
-            'outstanding': float(outstanding)}
+            'issued': len(cards), 'sold': sold, **counts, 'loaded_total': float(loaded), 'redeemed_total': float(used),
+            'outstanding': float(outstanding), 'expired_balance': float(expired), 'voided_balance': float(voided)}
+
+
+TOTAL_KEYS = ('issued', 'sold', *STATUSES, 'loaded_total', 'redeemed_total', 'outstanding', 'expired_balance',
+              'voided_balance')
+
+
+def totals():
+    """Resumen de todas las tandas: cuánto se vendió, cuánto se canjeó y cuánto saldo queda dando vueltas."""
+    result = {key: 0 for key in TOTAL_KEYS}
+    for batch in list_batches():
+        for key in TOTAL_KEYS:
+            result[key] += batch[key]
+    for key in ('loaded_total', 'redeemed_total', 'outstanding', 'expired_balance', 'voided_balance'):
+        result[key] = round(result[key], 2)
+    return result
 
 
 def batch_detail(batch_id):

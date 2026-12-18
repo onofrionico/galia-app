@@ -36,6 +36,7 @@ export const giftCardKeys = {
   all: ['gift-cards'],
   invoicePreview: (id) => ['gift-cards', 'invoice-preview', id],
   batches: ['gift-cards', 'batches'],
+  summary: ['gift-cards', 'summary'],
   batch: (id) => ['gift-cards', 'batch', id],
   card: (id) => ['gift-cards', 'card', id],
   saleMethods: ['gift-cards', 'sale-methods'],
@@ -66,4 +67,13 @@ export function useGiftCardMutation(fn) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: giftCardKeys.all }),
   })
   return { ...mutation, errorText: mutation.error ? errorMessage(mutation.error) : '' }
+}
+
+// Porcentaje canjeado y saldos que ya no se pueden usar (vencidos o de tarjetas anuladas).
+export function totalsBreakdown(totals) {
+  const loaded = Number(totals?.loaded_total) || 0
+  const redeemedPct = loaded > 0 ? Math.round((Number(totals.redeemed_total) / loaded) * 100) : 0
+  const lost = [['saldo vencido sin usar', totals?.expired_balance], ['saldo de tarjetas anuladas', totals?.voided_balance]]
+    .filter(([, amount]) => Number(amount) > 0)
+  return { redeemedPct, lost }
 }

@@ -276,6 +276,34 @@ def test_void_needs_reason(ctx):
     assert _status(db.session.get(GiftCard, card.id)) == 'voided'
 
 
+def test_totals_split_sold_into_redeemed_and_outstanding(ctx):
+    admin, cashier, cat, _gift = ctx
+    batch = _batch(admin, quantity=5)
+    other = _batch(admin, quantity=2)
+    ids = [c.id for c in batch.cards]
+    for card_id, amount in zip(ids, ('4000', '3000', '2000', '1000')):
+        cards.activate(admin, card_id, {'amount': amount, 'payment_method_id': cat.debito.id})
+    cards.activate(admin, other.cards[0].id, {'amount': '500', 'payment_method_id': cat.debito.id})
+    first, second, third, fourth = (db.session.get(GiftCard, i) for i in ids[:4])
+    payments.pay_with_gift_card(cashier, open_sale(cashier, cat, quantity=2).id, _code(first), '1800')
+    payments.pay_with_gift_card(cashier, open_sale(cashier, cat, quantity=1).id, _code(second), '900')
+    third.expires_at = get_current_date_argentina() - timedelta(days=1)
+    db.session.commit()
+    cards.void(admin, fourth.id, 'Se perdió')
+
+    summary = cards.batch_detail(batch.id)
+    assert summary['sold'] == 4 and summary['inactive'] == 1
+    assert summary['loaded_total'] == 10000 and summary['redeemed_total'] == 2700
+    assert summary['outstanding'] == 4300  # 2200 + 2100
+    assert summary['expired_balance'] == 2000 and summary['voided_balance'] == 1000
+
+    total = cards.totals()
+    assert total['issued'] == 7 and total['sold'] == 5
+    assert total['loaded_total'] == 10500 and total['redeemed_total'] == 2700 and total['outstanding'] == 4800
+    assert total['loaded_total'] == (total['redeemed_total'] + total['outstanding'] + total['expired_balance']
+                                     + total['voided_balance'])
+
+
 # API
 
 def test_api_admin_creates_activates_and_cashier_pays(pos_app):
@@ -305,5 +333,8 @@ def test_api_admin_creates_activates_and_cashier_pays(pos_app):
     assert paid.status_code == 200 and paid.get_json()['status'] == 'closed'
     detail = client.get(f"{BASE}/{card['id']}", headers=headers).get_json()
     assert detail['balance'] == 1300 and [m['kind'] for m in detail['movements']] == ['load', 'redeem']
+    summary = client.get(f'{BASE}/summary', headers=headers).get_json()
+    assert summary['loaded_total'] == 4000 and summary['redeemed_total'] == 2700 and summary['outstanding'] == 1300
     # El cajero no gestiona tandas.
     assert client.get(f'{BASE}/batches', headers=cashier_headers).status_code == 403
+    assert client.get(f'{BASE}/summary', headers=cashier_headers).status_code == 403

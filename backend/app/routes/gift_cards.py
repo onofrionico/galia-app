@@ -30,6 +30,12 @@ def list_batches(current_user):
     return jsonify(cards.list_batches())
 
 
+@bp.route('/summary', methods=['GET'])
+@_guard
+def summary(current_user):
+    return jsonify(cards.totals())
+
+
 @bp.route('/batches', methods=['POST'])
 @_guard
 def create_batch(current_user):

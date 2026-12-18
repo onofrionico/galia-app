@@ -10,3 +10,4 @@ Spec: `docs/superpowers/specs/2026-12-18-gift-cards-design.md`.
 6. API `routes/gift_cards.py` y tests `tests/test_gift_cards.py`.
 7. Frontend: página Gift cards (tandas, habilitar, movimientos, anular, impresión), ítem en el menú y flujo en el modal de cobro del POS.
 8. Facturación al venderla: `invoices.gift_card_id`, `invoice_service.issue_without_sale`, `services/gift_cards/invoicing.py` (estado, preview y emisión), rutas `GET /gift-cards/<id>/invoice-preview` y `POST /gift-cards/<id>/invoice`, el medio Gift card fuera de lo facturable (`external_method_ids`) y tests `tests/test_gift_card_invoicing.py`. Frontend: columna Factura, botón Facturar y `InvoiceModal` con `source`.
+9. Resumen de saldos: `cards.totals()` y `GET /gift-cards/summary` (vendido, canjeado, pendiente, vencido, anulado), componente `GiftCardTotals` en la página y en el detalle de la tanda.

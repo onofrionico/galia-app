@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GIFT_STATUS_LABEL, printableCards, printableKey, suggestedAmount } from './giftCardUtils'
+import { GIFT_STATUS_LABEL, printableCards, printableKey, suggestedAmount, totalsBreakdown } from './giftCardUtils'
 
 const batch = {
   cards: [
@@ -44,5 +44,15 @@ describe('suggestedAmount', () => {
 describe('GIFT_STATUS_LABEL', () => {
   it('nombra todos los estados', () => {
     expect(Object.keys(GIFT_STATUS_LABEL)).toEqual(['inactive', 'active', 'depleted', 'expired', 'voided'])
+  })
+})
+
+describe('totalsBreakdown', () => {
+  it('calcula el porcentaje canjeado y los saldos perdidos', () => {
+    expect(totalsBreakdown({ loaded_total: 100000, redeemed_total: 40000, expired_balance: 0, voided_balance: 1500 }))
+      .toEqual({ redeemedPct: 40, lost: [['saldo de tarjetas anuladas', 1500]] })
+  })
+  it('sin ventas no divide por cero', () => {
+    expect(totalsBreakdown({ loaded_total: 0, redeemed_total: 0 })).toEqual({ redeemedPct: 0, lost: [] })
   })
 })

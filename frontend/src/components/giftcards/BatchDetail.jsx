@@ -8,6 +8,7 @@ import { formatExpiry } from '../vouchers/voucherUtils'
 import ActivateForm from './ActivateForm'
 import CardMovements from './CardMovements'
 import GiftCardInvoiceModal from './GiftCardInvoiceModal'
+import GiftCardTotals from './GiftCardTotals'
 import PrintSheet from './PrintSheet'
 import {
   GIFT_STATUS_LABEL, GIFT_STATUS_STYLE, INVOICE_STATE_LABEL, giftCardKeys, printableKey, useGiftCardMutation,
@@ -55,14 +56,12 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
           title={key ? undefined : 'No hay tarjetas sin habilitar para imprimir'}><Printer size={16} /> Imprimir</button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2">
         <Counter label="Emitidas" value={batch.issued} />
         <Counter label="Sin habilitar" value={batch.inactive} />
-        <Counter label="Con saldo" value={batch.active} />
-        <Counter label="Vendido" value={formatMoney(batch.loaded_total)} />
-        <Counter label="Consumido" value={formatMoney(batch.redeemed_total)} />
-        <Counter label="Saldo pendiente" value={formatMoney(batch.outstanding)} />
+        <Counter label="Agotadas" value={batch.depleted} />
       </div>
+      <GiftCardTotals totals={batch} />
 
       <table className="w-full text-sm">
         <thead><tr className="text-left text-gray-500"><th className="py-1">Código</th><th>Estado</th><th>Cargado</th><th>Saldo</th><th>Vence</th><th>Factura</th><th /></tr></thead>

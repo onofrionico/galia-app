@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Gift } from 'lucide-react'
 import BatchDetail from '../components/giftcards/BatchDetail'
 import BatchForm from '../components/giftcards/BatchForm'
+import GiftCardTotals from '../components/giftcards/GiftCardTotals'
 import giftCardService from '../services/giftCardService'
 import { formatMoney } from '../pos/utils/money'
 import { ErrorText, button, input } from '../components/loyalty/shared'
@@ -43,6 +44,7 @@ export default function GiftCards() {
   const [highlight, setHighlight] = useState(null)
   const [creating, setCreating] = useState(false)
   const { data: batches = [], isLoading } = useQuery({ queryKey: giftCardKeys.batches, queryFn: giftCardService.listBatches })
+  const { data: totals } = useQuery({ queryKey: giftCardKeys.summary, queryFn: giftCardService.summary })
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -58,12 +60,13 @@ export default function GiftCards() {
               <button type="button" className={button(true)} onClick={() => setCreating(true)}>Nueva tanda</button>
               <CodeSearch onFound={(card) => { setHighlight(card.id); setSelected(card.batch_id) }} />
             </div>
+            {totals && totals.issued > 0 && <GiftCardTotals totals={totals} title="Todas las tandas" />}
             {isLoading && <p className="text-sm text-gray-500">Cargando…</p>}
             {!isLoading && batches.length === 0 && <p className="text-sm text-gray-500">Todavía no hay tandas.</p>}
             {batches.length > 0 && (
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-gray-500">
-                  <th className="py-1">Tanda</th><th>Emitidas</th><th>Sin habilitar</th><th>Con saldo</th><th>Vendido</th><th>Consumido</th><th>Saldo pendiente</th>
+                  <th className="py-1">Tanda</th><th>Emitidas</th><th>Sin habilitar</th><th>Con saldo</th><th>Vendido</th><th>Canjeado</th><th>Saldo pendiente</th>
                 </tr></thead>
                 <tbody>
                   {batches.map((b) => (

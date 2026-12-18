@@ -34,6 +34,14 @@ Estado derivado, en este orden: `voided` > `inactive` (sin habilitar) > `expired
 4. **Anular el pago**: devuelve el saldo a la tarjeta (`redeem_reversal`).
 5. **Anular la tarjeta**: con motivo. No devuelve plata.
 
+## Resumen de saldos
+
+Agustin (18/12): "yo emití 100.000 pesos en gift card y me canjearon 40.000 pesos. Me gustaría tener ese dato para saber que todavía hay 60.000 pesos [...] dando vueltas."
+
+- Arriba de la lista de tandas, un resumen de todas (`GET /gift-cards/summary`): vendido (monto y cantidad de tarjetas), canjeado (y % de lo vendido) y saldo pendiente (lo que queda en tarjetas con saldo). El mismo resumen está en el detalle de cada tanda.
+- Cierra la cuenta: vendido = canjeado + saldo pendiente + saldo vencido sin usar + saldo de tarjetas anuladas. Los dos últimos se muestran aparte cuando no son cero.
+- Canjeado es neto: un consumo anulado vuelve al saldo pendiente.
+
 ## Facturación
 
 Agustin (18/12): "La factura puede salir cuando se vende la gift card. [...] Dejémoslo como medio de pago. Que la plata entre al venderla."

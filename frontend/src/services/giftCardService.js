@@ -5,6 +5,7 @@ const data = (request) => request.then((response) => response.data)
 // El cliente axios ya tiene /api/v1 como base.
 const giftCardService = {
   listBatches: () => data(api.get('/gift-cards/batches')),
+  summary: () => data(api.get('/gift-cards/summary')),
   getBatch: (id) => data(api.get(`/gift-cards/batches/${id}`)),
   createBatch: (body) => data(api.post('/gift-cards/batches', body)),
   getCard: (id) => data(api.get(`/gift-cards/${id}`)),
