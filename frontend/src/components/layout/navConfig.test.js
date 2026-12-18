@@ -32,6 +32,7 @@ describe('getActiveGroup', () => {
     ['/schedules', 'equipo'],
     ['/payroll/7', 'equipo'],
     ['/payroll-claims', 'equipo'],
+    ['/vacation-periods', 'equipo'],
   ])('%s → %s', (path, group) => {
     expect(getActiveGroup(path)).toBe(group)
   })
@@ -61,8 +62,8 @@ describe('filtros', () => {
   it('con permiso de Schedules ve Equipo y Configuración parcial', () => {
     const groups = filterGroups(navGroups, i => i.module === 'Schedules')
     expect(groups.map(g => g.id)).toEqual(['equipo', 'config'])
-    expect(groups[0].items.map(i => i.label)).toEqual(['Grilla de horarios', 'Fichajes', 'Importar fichajes'])
-    expect(groups[1].items.map(i => i.label)).toEqual(['Horario del local', 'Vacaciones del local', 'Feriados'])
+    expect(groups[0].items.map(i => i.label)).toEqual(['Grilla de horarios', 'Fichajes', 'Importar fichajes', 'Vacaciones de empleados'])
+    expect(groups[1].items.map(i => i.label)).toEqual(['Horario del local', 'Feriados'])
   })
   it('sin permisos no hay grupos', () => {
     expect(filterGroups(navGroups, () => false)).toEqual([])

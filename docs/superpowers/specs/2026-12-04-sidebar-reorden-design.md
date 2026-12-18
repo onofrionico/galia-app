@@ -56,6 +56,7 @@ Inicio                                  /dashboard          (hoy "Dashboard")
       Importar fichajes                 /import-time-tracking
     Solicitudes de ausencia             /absence-requests
     Empleados                           /employees
+    Vacaciones de empleados             /vacation-periods     (módulo Schedules; antes "Vacaciones del local" en Configuración, se movió el 18/12/2026 porque es por empleado)
     Sueldos                             /payroll
       Reclamos de sueldos               /payroll-claims (hoy "Reclamos de Nóminas")
 
@@ -82,7 +83,6 @@ Inicio                                  /dashboard          (hoy "Dashboard")
     Permisos                            /permissions          (admin)
     Marca                               /admin/branding       (admin, hoy "Branding")
     Horario del local                   /store-hours          (módulo Schedules, hoy oculta)
-    Vacaciones del local                /vacation-periods     (módulo Schedules, hoy oculta)
     Feriados                            /holidays             (módulo Schedules)
     Puestos y tarifas                   /job-positions        (módulo Employees)
     Categorías de gastos                /expense-categories   (módulo Expenses)
@@ -124,7 +124,7 @@ Mi perfil         /profile
 ## Títulos de página
 
 El `<h1>` de cada página renombrada pasa a decir lo mismo que el menú (p. ej. "Fichajes",
-"Pronósticos", "Mis documentos", "Horario del local", "Vacaciones del local", "Eventos").
+"Pronósticos", "Mis documentos", "Horario del local", "Vacaciones de empleados", "Eventos").
 No se cambian rutas, para no romper links guardados.
 
 ## Fuera de alcance
