@@ -29,7 +29,7 @@ def _rows(month):
         Sale.fecha, func.sum(SaleItem.quantity), func.sum(SaleItem.total), func.max(SaleItem.id))
         .join(Sale, SaleItem.sale_id == Sale.id)
         .outerjoin(ProductVariant, SaleItem.product_variant_id == ProductVariant.id)
-        .filter(Sale.estado == 'Cerrada', Sale.fecha >= month, Sale.fecha <= _month_end(month))
+        .filter(Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None), Sale.fecha >= month, Sale.fecha <= _month_end(month))
         .group_by(ProductVariant.product_id, SaleItem.product_name, SaleItem.variant_name, SaleItem.category_name,
                   Sale.fecha)
         .all())

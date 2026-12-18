@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models.dinner import OPTION_COURSES, DinnerChangeLog, DinnerGuest, DinnerOption, DinnerReservation
-from app.services.dinner import capacity, editions, emails, reservations
+from app.services.dinner import capacity, editions, emails, event_cash, reservations
 from app.services.dinner.errors import DinnerError
 
 EDITABLE_TEXT = {'description': None, 'drink_description': 255, 'address': 255}
@@ -63,6 +63,7 @@ def event_detail(event):
             'kids_menu_price': float(event.kids_menu_price) if event.kids_menu_price is not None else None,
             'deposit_percent': event.deposit_percent, 'hold_minutes': event.hold_minutes,
             'reservations_open': event.reservations_open, 'is_open': reservations.is_open(event),
+            'product_id': event.product_id,
             'reservations_close_at': event.reservations_close_at.isoformat() + 'Z'
             if event.reservations_close_at else None,
             'options': [option_dict(o) for o in event.options], 'summary': summary(event)}
@@ -268,6 +269,8 @@ def update_event(user, event, body):
         if value != event.kids_menu_price:
             changes['kids_menu_price'] = float(value) if value is not None else None
             event.kids_menu_price = value
+    if 'product_id' in body and event_cash.set_product(event, body.get('product_id')):
+        changes['product_id'] = event.product_id
     if 'reservations_open' in body:
         value = body.get('reservations_open') is True
         if value and not reservations.has_menu(event):
