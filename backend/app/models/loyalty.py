@@ -7,7 +7,11 @@ from sqlalchemy import event
 
 from app.extensions import db
 
-MOVEMENT_KINDS = ('earn', 'earn_reversal', 'redeem', 'redeem_reversal', 'adjustment')
+MOVEMENT_KINDS = ('earn', 'earn_reversal', 'redeem', 'redeem_reversal', 'adjustment', 'welcome')
+
+# Regalo de bienvenida: un solo movimiento `welcome` por cliente (índice único parcial).
+WELCOME_KIND = 'welcome'
+DEFAULT_WELCOME_CAFECITOS = 1
 
 
 def normalize_search(text):
@@ -124,6 +128,10 @@ class Reward(db.Model):
 
 class LoyaltyMovement(db.Model):
     __tablename__ = 'loyalty_movements'
+    __table_args__ = (
+        db.Index('uq_loyalty_movements_welcome_once', 'customer_id', unique=True,
+                 postgresql_where=db.text("kind = 'welcome'"), sqlite_where=db.text("kind = 'welcome'")),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     customer_id = db.Column(db.Integer, db.ForeignKey('customers.id'), nullable=False, index=True)
@@ -151,6 +159,8 @@ class LoyaltySettings(db.Model):
     active_days = db.Column(db.Integer, nullable=False, default=30)
     # El QR de "Mis cafecitos" sólo sirve si la caja tiene lector; sin lector confunde al cliente.
     show_qr = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Cafecitos de regalo al registrarse en "Mis cafecitos". 0 = no se regala nada.
+    welcome_cafecitos = db.Column(db.Integer, nullable=False, default=DEFAULT_WELCOME_CAFECITOS, server_default='1')
     updated_at = db.Column(db.DateTime, nullable=True)
     updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
@@ -158,7 +168,7 @@ class LoyaltySettings(db.Model):
     def get(cls):
         row = cls.query.order_by(cls.id).first()
         if row is None:
-            row = cls(active_days=30, show_qr=False)
+            row = cls(active_days=30, show_qr=False, welcome_cafecitos=DEFAULT_WELCOME_CAFECITOS)
             db.session.add(row)
             db.session.commit()
         return row

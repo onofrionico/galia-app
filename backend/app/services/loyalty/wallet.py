@@ -8,7 +8,7 @@ from decimal import Decimal
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models.loyalty import Customer, LoyaltyChangeLog, LoyaltyMovement
+from app.models.loyalty import WELCOME_KIND, Customer, LoyaltyChangeLog, LoyaltyMovement
 from app.services.loyalty.errors import LoyaltyError
 
 
@@ -104,6 +104,24 @@ def reverse_redemption(item, user):
     reversal = _reverse(pending[0], 'redeem_reversal', user)
     db.session.flush()
     return reversal
+
+
+def grant_welcome(customer, amount):
+    """Regalo de bienvenida al registrarse en "Mis cafecitos". Sin commit: va en la transacción del alta.
+
+    Solo se llama al crear la cuenta, así que los clientes que ya existían no reciben nada. Si el cliente ya
+    tiene su regalo no se da otro (y el índice único parcial lo frena igual si dos altas corrieran a la vez).
+    """
+    if not amount or amount <= 0:
+        return None
+    if customer.id is None:
+        db.session.flush()
+    if LoyaltyMovement.query.filter_by(customer_id=customer.id, kind=WELCOME_KIND).first() is not None:
+        return None
+    movement = LoyaltyMovement(customer_id=customer.id, kind=WELCOME_KIND, amount=amount)
+    db.session.add(movement)
+    db.session.flush()
+    return movement
 
 
 def adjust(user, customer_id, amount, reason):
