@@ -55,7 +55,7 @@ def _customer(c):
 
 
 def _settings(s):
-    return {'active_days': s.active_days, 'show_qr': s.show_qr}
+    return {'active_days': s.active_days, 'show_qr': s.show_qr, 'welcome_cafecitos': s.welcome_cafecitos}
 
 
 def _guard(f):
@@ -73,7 +73,9 @@ def get_settings(current_user):
 @_guard
 def put_settings(current_user):
     body = _body()
-    return jsonify(_settings(admin.update_settings(current_user, body.get('active_days'), body.get('show_qr'))))
+    settings = admin.update_settings(current_user, body.get('active_days'), body.get('show_qr'),
+                                     body.get('welcome_cafecitos'))
+    return jsonify(_settings(settings))
 
 
 @bp.route('/rewards', methods=['GET'])

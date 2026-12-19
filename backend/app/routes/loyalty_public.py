@@ -13,7 +13,7 @@ from app.utils.rate_limit import rate_limit
 bp = Blueprint('loyalty_public', __name__, url_prefix='/api/public/loyalty')
 
 LABELS = {'earn': 'compra', 'earn_reversal': 'compra anulada', 'redeem_reversal': 'canje anulado',
-          'adjustment': 'ajuste'}
+          'adjustment': 'ajuste', 'welcome': 'regalo de bienvenida'}
 
 
 def _body():
@@ -32,10 +32,13 @@ def _me(customer):
 
 
 def _new_customer(body, **fields):
+    """Alta de cliente con su regalo de bienvenida (si está activo). El commit lo hace la ruta."""
+    welcome = LoyaltySettings.get().welcome_cafecitos  # antes del alta: get() puede hacer commit
     now = datetime.utcnow()
     customer = Customer(terms_accepted_at=now, promo_opt_in_at=now if body.get('promo_opt_in') is True else None,
                         **fields)
     db.session.add(customer)
+    wallet.grant_welcome(customer, welcome)
     return customer
 
 
