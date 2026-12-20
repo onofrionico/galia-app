@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { loadMenu } from './lib/loadMenu'
 import { filterMenu } from './lib/filterMenu'
 import { flowerByCategory } from './lib/categoryFlower'
@@ -10,6 +10,8 @@ import GroupSection from './components/GroupSection'
 import Lightbox from './components/Lightbox'
 import Footer from './components/Footer'
 import MenuMessage from './components/MenuMessage'
+import CafecitosPromo from './components/CafecitosPromo'
+import { cafecitosPromoEnabled, markCafecitosPromoSeen, shouldShowCafecitosPromo } from './lib/cafecitosPromo'
 
 const MENU_URL = import.meta.env.VITE_MENU_URL || (import.meta.env.DEV ? '/menu.sample.json' : '')
 
@@ -18,6 +20,12 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [activeTags, setActiveTags] = useState([])
   const [photoItem, setPhotoItem] = useState(null)
+  // Lo primero que ve quien escanea el QR: el aviso de Mis cafecitos (una sola vez por dispositivo).
+  const [showPromo, setShowPromo] = useState(() => shouldShowCafecitosPromo())
+  const closePromo = useCallback(() => {
+    markCafecitosPromoSeen()
+    setShowPromo(false)
+  }, [])
 
   useEffect(() => {
     loadMenu({ url: MENU_URL })
@@ -68,6 +76,7 @@ export default function App() {
         </>
       )}
       {photoItem && <Lightbox item={photoItem} onClose={() => setPhotoItem(null)} />}
+      {showPromo && state.status === 'ready' && cafecitosPromoEnabled(menu.settings) && <CafecitosPromo onClose={closePromo} onRegister={() => markCafecitosPromoSeen()} />}
     </div>
   )
 }

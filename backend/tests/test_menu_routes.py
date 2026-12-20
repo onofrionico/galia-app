@@ -180,8 +180,22 @@ def test_tags_crud_and_assignment(menu_client, admin_headers):
 
 
 def test_settings(menu_client, admin_headers):
-    assert menu_client.get('/api/v1/menu/settings', headers=admin_headers).get_json() == {'footer_text': '', 'instagram': ''}
+    assert menu_client.get('/api/v1/menu/settings', headers=admin_headers).get_json() == {
+        'footer_text': '', 'instagram': '', 'cafecitos_promo': True,
+    }
     response = menu_client.put('/api/v1/menu/settings',
                                json={'footer_text': '¡Que disfrutes!', 'instagram': '@galia', 'otro': 'x'},
                                headers=admin_headers)
-    assert response.get_json() == {'footer_text': '¡Que disfrutes!', 'instagram': 'galia'}
+    assert response.get_json() == {'footer_text': '¡Que disfrutes!', 'instagram': 'galia', 'cafecitos_promo': True}
+
+
+def test_settings_turn_cafecitos_promo_off_and_on(menu_client, admin_headers):
+    response = menu_client.put('/api/v1/menu/settings', json={'cafecitos_promo': False}, headers=admin_headers)
+    assert response.status_code == 200
+    assert response.get_json()['cafecitos_promo'] is False
+    assert menu_client.get('/api/v1/menu/settings', headers=admin_headers).get_json()['cafecitos_promo'] is False
+    # Guardar los textos sin mandar el interruptor no lo vuelve a prender.
+    menu_client.put('/api/v1/menu/settings', json={'footer_text': 'Hola'}, headers=admin_headers)
+    assert menu_client.get('/api/v1/menu/settings', headers=admin_headers).get_json()['cafecitos_promo'] is False
+    response = menu_client.put('/api/v1/menu/settings', json={'cafecitos_promo': True}, headers=admin_headers)
+    assert response.get_json()['cafecitos_promo'] is True

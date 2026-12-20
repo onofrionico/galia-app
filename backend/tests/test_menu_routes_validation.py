@@ -102,6 +102,8 @@ def test_tag_color_strict(menu_client, admin_headers, color):
     {'instagram': ['x']},
     {'footer_text': 'x' * 2001},
     {'instagram': 'x' * 101},
+    {'cafecitos_promo': 'no'},
+    {'cafecitos_promo': 0},
 ])
 def test_settings_reject_invalid_values(menu_client, admin_headers, payload):
     response = menu_client.put('/api/v1/menu/settings', json=payload, headers=admin_headers)

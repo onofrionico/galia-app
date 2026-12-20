@@ -12,6 +12,7 @@ from app.utils.menu_storage import public_url
 logger = logging.getLogger(__name__)
 
 SNAPSHOT_VERSION = 2
+CAFECITOS_PROMO_KEY = 'cafecitos_promo'
 
 
 def _price(value):
@@ -74,6 +75,8 @@ def _build(image_url):
         'settings': {
             'footer_text': MenuSetting.get('footer_text', '') or '',
             'instagram': MenuSetting.get('instagram', '') or '',
+            # Aviso de Mis cafecitos al abrir la carta (prendido si nunca se tocó).
+            'cafecitos_promo': MenuSetting.get_flag(CAFECITOS_PROMO_KEY),
         },
         'tags': tags,
         'groups': grouped,
