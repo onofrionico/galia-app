@@ -1,4 +1,5 @@
 // Aviso de Mis cafecitos que aparece al abrir la carta.
+// Se prende y se apaga desde la app de Galia (Carta > Configuración), que publica `settings.cafecitos_promo`.
 // Sale una sola vez por dispositivo: no vuelve si la persona ya lo cerró, ya fue a registrarse
 // o ya tiene sesión de Mis cafecitos en este navegador.
 const SEEN_KEY = 'galia.carta.cafecitosPromo'
@@ -10,6 +11,11 @@ function read(storage, key) {
   } catch {
     return null
   }
+}
+
+// Una carta publicada antes de que existiera el interruptor no trae el campo: cuenta como prendido.
+export function cafecitosPromoEnabled(settings) {
+  return settings?.cafecitos_promo !== false
 }
 
 export function shouldShowCafecitosPromo(storage = globalThis.localStorage) {

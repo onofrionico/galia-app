@@ -9,8 +9,12 @@ Sale del flyer "Cafecitos Galia - publicidad" (sistema de diseño Galia 2): fond
 ## Comportamiento
 - **Registrate en Mis cafecitos:** lleva a `/cafecitos`.
 - **Ver la carta**, la cruz, tocar afuera o Escape: cierran el aviso.
+- Solo sale si está prendido en la configuración de la carta (ver abajo) y la carta cargó.
 - Sale **una sola vez por dispositivo**: después de cerrarlo o de ir a registrarse no vuelve (`localStorage` `galia.carta.cafecitosPromo`).
 - No sale si el navegador ya tiene sesión de Mis cafecitos (`galia.cafecitos.token`).
 - Sin `localStorage` (modo privado) sale en cada visita y no rompe nada.
 
 Lógica: `menu-site/src/lib/cafecitosPromo.js`. Vista: `menu-site/src/components/CafecitosPromo.jsx`.
+
+## Prender y apagar
+En la app de Galia, **Carta > Configuración > Aviso de Mis cafecitos** tiene una casilla que lo prende o lo apaga. Se guarda en `menu_settings` con la clave `cafecitos_promo` (`'1'` / `'0'`; si nunca se tocó, está prendido) y viaja en la carta publicada como `settings.cafecitos_promo`. Como el resto de la configuración, se ve en la carta después de publicarla. Una carta publicada antes de este cambio no trae el campo y cuenta como prendido.

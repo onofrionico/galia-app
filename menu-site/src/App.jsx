@@ -11,7 +11,7 @@ import Lightbox from './components/Lightbox'
 import Footer from './components/Footer'
 import MenuMessage from './components/MenuMessage'
 import CafecitosPromo from './components/CafecitosPromo'
-import { markCafecitosPromoSeen, shouldShowCafecitosPromo } from './lib/cafecitosPromo'
+import { cafecitosPromoEnabled, markCafecitosPromoSeen, shouldShowCafecitosPromo } from './lib/cafecitosPromo'
 
 const MENU_URL = import.meta.env.VITE_MENU_URL || (import.meta.env.DEV ? '/menu.sample.json' : '')
 
@@ -76,7 +76,7 @@ export default function App() {
         </>
       )}
       {photoItem && <Lightbox item={photoItem} onClose={() => setPhotoItem(null)} />}
-      {showPromo && <CafecitosPromo onClose={closePromo} onRegister={() => markCafecitosPromoSeen()} />}
+      {showPromo && state.status === 'ready' && cafecitosPromoEnabled(menu.settings) && <CafecitosPromo onClose={closePromo} onRegister={() => markCafecitosPromoSeen()} />}
     </div>
   )
 }

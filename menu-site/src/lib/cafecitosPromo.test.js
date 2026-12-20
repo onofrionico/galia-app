@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markCafecitosPromoSeen, shouldShowCafecitosPromo } from './cafecitosPromo'
+import { cafecitosPromoEnabled, markCafecitosPromoSeen, shouldShowCafecitosPromo } from './cafecitosPromo'
 
 function memoryStorage(initial = {}) {
   const store = { ...initial }
@@ -39,5 +39,17 @@ describe('aviso de Mis cafecitos en la carta', () => {
   it('sale y no rompe si no hay localStorage', () => {
     expect(shouldShowCafecitosPromo(null)).toBe(true)
     expect(() => markCafecitosPromoSeen(null)).not.toThrow()
+  })
+})
+
+describe('interruptor del aviso en la configuración de la carta', () => {
+  it('está prendido si la carta lo trae prendido o no lo trae', () => {
+    expect(cafecitosPromoEnabled({ cafecitos_promo: true })).toBe(true)
+    expect(cafecitosPromoEnabled({})).toBe(true)
+    expect(cafecitosPromoEnabled(undefined)).toBe(true)
+  })
+
+  it('está apagado si lo apagaron desde la app', () => {
+    expect(cafecitosPromoEnabled({ cafecitos_promo: false })).toBe(false)
   })
 })

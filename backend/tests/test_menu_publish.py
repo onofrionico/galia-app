@@ -36,7 +36,7 @@ def test_build_snapshot_shape(menu_app):
     snapshot = build_snapshot()
 
     assert snapshot['version'] == 2
-    assert snapshot['settings'] == {'footer_text': '¡Que disfrutes tu estadía!', 'instagram': ''}
+    assert snapshot['settings'] == {'footer_text': '¡Que disfrutes tu estadía!', 'instagram': '', 'cafecitos_promo': True}
     assert snapshot['tags'] == [{'slug': 'sin-tacc', 'name': 'Sin TACC', 'color': '#7FA34A'}]
     categories = snapshot['groups'][0]['categories']
     assert [c['slug'] for c in categories] == ['tortas', 'cafes']
@@ -142,3 +142,10 @@ def test_snapshot_groups_order_otros_and_empty_groups(menu_app):
     groups = build_snapshot()['groups']
     assert [(g['slug'], g['name']) for g in groups] == [('dulces', 'Dulces'), ('_otros', 'Otros')]
     assert groups[1]['categories'][0]['show_title'] is False
+
+
+def test_build_snapshot_cafecitos_promo_off(menu_app):
+    _seed()
+    MenuSetting.set('cafecitos_promo', '0')
+    db.session.commit()
+    assert build_snapshot()['settings']['cafecitos_promo'] is False

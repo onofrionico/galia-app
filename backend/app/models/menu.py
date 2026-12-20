@@ -215,3 +215,11 @@ class MenuSetting(db.Model):
             db.session.add(setting)
         setting.value = value
         return setting
+
+    @classmethod
+    def get_flag(cls, key, default=True):
+        """Interruptor guardado como '1' / '0'. Si nunca se guardó, vale `default`."""
+        value = cls.get(key)
+        if value is None:
+            return default
+        return value == '1'

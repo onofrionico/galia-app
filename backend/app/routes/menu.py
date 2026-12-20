@@ -10,6 +10,7 @@ from app.models.menu import FudoProduct, MenuCategory, MenuGroup, MenuItem, Menu
 from app.models import ProductVariant
 from app.services import cutover, menu_catalog_sync, menu_publish_service, menu_sync_service
 from app.services.menu_sync_service import assign_fudo_category
+from app.services.menu_publish_service import CAFECITOS_PROMO_KEY
 from app.services.menu_image_service import MAX_UPLOAD_BYTES, InvalidImageError, process_image
 from app.utils.decorators import module_required
 from app.utils.fudo_client import FudoClient
@@ -509,7 +510,9 @@ def _normalize_instagram(value):
 
 
 def _settings():
-    return {key: MenuSetting.get(key, '') or '' for key in SETTING_KEYS}
+    settings = {key: MenuSetting.get(key, '') or '' for key in SETTING_KEYS}
+    settings[CAFECITOS_PROMO_KEY] = MenuSetting.get_flag(CAFECITOS_PROMO_KEY)
+    return settings
 
 
 @bp.route('/settings', methods=['GET'])
@@ -539,6 +542,10 @@ def update_settings(current_user):
         if len(value) > SETTING_MAX_LENGTH[key]:
             return _error(f'{SETTING_LABELS[key]} es demasiado largo (máximo {SETTING_MAX_LENGTH[key]} caracteres)')
         values[key] = value
+    if CAFECITOS_PROMO_KEY in data:
+        if not isinstance(data[CAFECITOS_PROMO_KEY], bool):
+            return _error('El aviso de Mis cafecitos tiene que ser verdadero o falso')
+        values[CAFECITOS_PROMO_KEY] = '1' if data[CAFECITOS_PROMO_KEY] else '0'
     for key, value in values.items():
         MenuSetting.set(key, value)
     db.session.commit()

@@ -44,7 +44,7 @@ const TagRow = ({ tag, onChanged, onError }) => {
 }
 
 const MenuSettingsPanel = ({ tags, onChanged }) => {
-  const [settings, setSettings] = useState({ footer_text: '', instagram: '' })
+  const [settings, setSettings] = useState({ footer_text: '', instagram: '', cafecitos_promo: true })
   const [newTag, setNewTag] = useState({ name: '', color: '#5C2E46' })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -62,6 +62,17 @@ const MenuSettingsPanel = ({ tags, onChanged }) => {
       onChanged()
     } catch (err) {
       setError(errorMessage(err, 'Error al guardar la configuración'))
+    }
+  }
+
+  const toggleCafecitosPromo = async (enabled) => {
+    setError('')
+    try {
+      setSettings(await menuService.updateSettings({ cafecitos_promo: enabled }))
+      setNotice(`Aviso de Mis cafecitos ${enabled ? 'prendido' : 'apagado'}. Publicá la carta para que se vea.`)
+      onChanged()
+    } catch (err) {
+      setError(errorMessage(err, 'Error al guardar el aviso de Mis cafecitos'))
     }
   }
 
@@ -94,6 +105,22 @@ const MenuSettingsPanel = ({ tags, onChanged }) => {
             <Plus className="h-4 w-4" /> Agregar
           </button>
         </form>
+      </section>
+
+      <section className="bg-white rounded-lg border border-gray-200 p-4">
+        <h2 className="font-semibold text-gray-900 mb-2">Aviso de Mis cafecitos</h2>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={settings.cafecitos_promo !== false}
+            onChange={(e) => toggleCafecitosPromo(e.target.checked)}
+            className="mt-1 h-4 w-4 accent-rose-600"
+          />
+          <span className="text-sm text-gray-700">
+            Mostrar el aviso para registrarse en Mis cafecitos al abrir la carta.
+            <span className="block text-gray-500">Le sale una sola vez a cada cliente.</span>
+          </span>
+        </label>
       </section>
 
       <form onSubmit={saveSettings} className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
