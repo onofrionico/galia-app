@@ -30,9 +30,13 @@ Para ver cómo se ve la pantalla con las comandas reales sin cambiar nada de la 
    Las comandas siguen saliendo por la impresora como siempre. Si todo sale por la impresora de la caja, asignale a la
    estación las categorías que querés ver (**Categorías de Productos** → **Estación (comandas)**): las comandas siguen saliendo en la caja,
    solo que con el nombre de la estación como título.
-2. Abrí **/cocina?solo_mirar=1** con un usuario admin o con el permiso Cocina.
+2. Entrá a **Pantalla de cocina** (en el menú, o /cocina) con un usuario admin o con el permiso Cocina. En la lista de
+   estaciones, tocá **Solo mirar** debajo de la estación. Si el dispositivo ya tenía una estación elegida y entra
+   directo, mantené apretado el nombre de la estación 3 segundos para volver a la lista. También se puede abrir
+   directo **/cocina?solo_mirar=1**.
 3. Arriba aparece la franja amarilla **Solo mirar**. Las tarjetas no se pueden tocar: no se marca nada en
    preparación ni lista, y no le llega ningún aviso a la caja ni a los mozos. **Todo el día** funciona igual.
+   **Salir** vuelve a la lista de estaciones. Solo mirar no deja recordada la estación en ese dispositivo.
 4. Al terminar, destildá **Pantalla de cocina** en la estación.
 
 Mientras la estación también imprime, la caja no avisa en rojo si la pantalla no está abierta.

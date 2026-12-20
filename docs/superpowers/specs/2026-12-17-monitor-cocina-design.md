@@ -231,7 +231,8 @@ La lógica va en `services/kitchen/` (sin lógica en las rutas) y los errores co
 - **Estación con pantalla pero sin ningún dispositivo conectado** (más de 30 s sin consultas): la caja muestra el aviso,
   igual que con un punto de impresión caído, para pasar a imprimir. Si la estación también imprime (impresión activada y
   una impresora activa, propia o la de caja marcada como cocina), no se avisa: las comandas igual salen en papel.
-- **Solo mirar** (`/cocina?solo_mirar=1`): la pantalla muestra lo mismo pero sin acciones, y su consulta
+- **Solo mirar** (botón **Solo mirar** de cada estación en la lista, o `/cocina?solo_mirar=1`): la pantalla muestra lo
+  mismo pero sin acciones, no deja recordada la estación en el dispositivo y **Salir** vuelve a la lista, y su consulta
   (`?solo_mirar=1`) no escribe nada, ni siquiera la última consulta de la estación. Sirve para ver el monitor con
   comandas reales sin cambiar la operación (por ejemplo, en una estación que imprime y tiene la pantalla activada).
 - **Estación que deja de tener pantalla:** la tablet vuelve a la lista de estaciones.
