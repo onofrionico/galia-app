@@ -127,7 +127,7 @@ def update_reward(user, reward_id, data):
     return reward
 
 
-def update_settings(user, active_days=None, show_qr=None):
+def update_settings(user, active_days=None, show_qr=None, welcome_cafecitos=None):
     """Actualiza sólo los campos que vienen (None = no tocar)."""
     settings = LoyaltySettings.get()
     changes = {}
@@ -137,6 +137,8 @@ def update_settings(user, active_days=None, show_qr=None):
         if not isinstance(show_qr, bool):
             raise LoyaltyError('Mostrar QR tiene que ser sí o no')
         changes['show_qr'] = show_qr
+    if welcome_cafecitos is not None:
+        changes['welcome_cafecitos'] = _int(welcome_cafecitos, 'Los cafecitos de bienvenida', 0, 100)
     for field, value in changes.items():
         if getattr(settings, field) != value:
             _log(user, 'settings', settings.id, field, getattr(settings, field), value)

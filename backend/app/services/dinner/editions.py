@@ -16,7 +16,8 @@ from app.utils.timezone_utils import business_date
 
 # Lo que se copia de la última edición al crear una nueva (las reservas nunca).
 COPIED_FIELDS = ('name', 'description', 'includes', 'drink_description', 'address', 'menu_price', 'pairing_price',
-                 'kids_menu_price', 'deposit_percent', 'total_capacity', 'hold_minutes', 'deposit_payment_method_id')
+                 'kids_menu_price', 'deposit_percent', 'total_capacity', 'hold_minutes', 'deposit_payment_method_id',
+                 'product_id')
 
 
 def business_today(now):

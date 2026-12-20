@@ -31,6 +31,8 @@ class Sale(db.Model):
     source = db.Column(db.String(20), nullable=False, default='fudo', server_default='fudo')
     # Caja (sesión de arqueo) a la que entró la venta. Solo para ventas de Fudo; las del POS van por PosPayment.
     cash_session_id = db.Column(db.Integer, db.ForeignKey('cash_sessions.id'), nullable=True, index=True)
+    # Venta de una cena (caja del evento): los reportes mensuales del café no la cuentan.
+    dinner_event_id = db.Column(db.Integer, db.ForeignKey('dinner_events.id'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     items = db.relationship('SaleItem', back_populates='sale', order_by='SaleItem.id',

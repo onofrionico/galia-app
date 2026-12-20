@@ -42,6 +42,8 @@ class DinnerEvent(db.Model):
     reservations_open = db.Column(db.Boolean, nullable=False, default=False)
     reservations_close_at = db.Column(db.DateTime, nullable=True)
     deposit_payment_method_id = db.Column(db.Integer, db.ForeignKey('payment_methods.id'), nullable=True)
+    # Producto del POS con el que se cobra el menú esa noche: sus ventas van a la caja del evento.
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     updated_at = db.Column(db.DateTime, nullable=True)
     updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
@@ -49,6 +51,7 @@ class DinnerEvent(db.Model):
     options = db.relationship('DinnerOption', order_by='(DinnerOption.course, DinnerOption.position, DinnerOption.id)',
                               back_populates='event')
     deposit_payment_method = db.relationship('PaymentMethod')
+    product = db.relationship('Product')
 
 
 class DinnerSlot(db.Model):

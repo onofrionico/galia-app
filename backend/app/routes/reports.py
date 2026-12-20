@@ -179,7 +179,7 @@ def get_sales_metrics(start_date, end_date):
     ).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada'
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     ).first()
     
     total = float(result.total) if result.total else 0
@@ -572,7 +572,7 @@ def sales_report(current_user):
     query = Sale.query.filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada'
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     )
     
     if tipo_venta:
@@ -655,7 +655,7 @@ def sales_by_employee(current_user):
     ).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada',
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None),
         Sale.camarero.isnot(None),
         Sale.camarero != ''
     ).group_by(Sale.camarero).order_by(func.sum(Sale.total).desc()).all()
@@ -694,7 +694,7 @@ def sales_evolution(current_user):
     ).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada'
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     ).group_by(Sale.fecha).order_by(Sale.fecha).all()
     
     return jsonify({
@@ -952,7 +952,7 @@ def _product_rows(start_date, end_date):
     ).join(Sale, SaleItem.sale_id == Sale.id).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada'
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     ).group_by(SaleItem.product_name, SaleItem.variant_name, SaleItem.category_name).all()
 
 
@@ -1055,7 +1055,7 @@ def products_report(current_user):
         c['unidades'] = round(c['unidades'], 3)
         c['porcentaje'] = round(c['facturacion'] / total_facturacion * 100, 1) if total_facturacion > 0 else 0
 
-    sales_filter = (Sale.fecha >= start_date, Sale.fecha <= end_date, Sale.estado == 'Cerrada')
+    sales_filter = (Sale.fecha >= start_date, Sale.fecha <= end_date, Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None))
     sales_data = get_sales_metrics(start_date, end_date)
     ventas_con_detalle = db.session.query(func.count(func.distinct(Sale.id))).join(
         SaleItem, SaleItem.sale_id == Sale.id).filter(*sales_filter).scalar() or 0
@@ -1207,7 +1207,7 @@ def get_sales_by_weekday(start_date, end_date):
     ).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada'
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     ).group_by(dow_expr).all()
 
     # Convert DOW: extract('dow') returns 0=Sunday in both SQLite and PostgreSQL
@@ -1244,7 +1244,7 @@ def get_sales_by_hour(start_date, end_date):
     ).filter(
         Sale.fecha >= start_date,
         Sale.fecha <= end_date,
-        Sale.estado == 'Cerrada',
+        Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None),
         Sale.cerrada.isnot(None)
     ).group_by(hour_expr).order_by(hour_expr).all()
 
@@ -1450,12 +1450,12 @@ def _holidays(start, end):
 def _forecast_lines(start, end):
     """Líneas vendidas, días con ventas y nombres para mostrar por key, de las ventas cerradas del rango."""
     sale_days = {row.fecha for row in db.session.query(Sale.fecha).filter(
-        Sale.fecha >= start, Sale.fecha <= end, Sale.estado == 'Cerrada').distinct()}
+        Sale.fecha >= start, Sale.fecha <= end, Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)).distinct()}
     rows = db.session.query(
         Sale.fecha, Sale.cerrada, Sale.creacion, SaleItem.product_variant_id, SaleItem.product_name,
         SaleItem.variant_name, SaleItem.category_name, SaleItem.quantity,
     ).join(Sale, SaleItem.sale_id == Sale.id).filter(
-        Sale.fecha >= start, Sale.fecha <= end, Sale.estado == 'Cerrada'
+        Sale.fecha >= start, Sale.fecha <= end, Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None)
     ).order_by(Sale.fecha).all()
     lines, labels = [], {}
     for row in rows:
@@ -1488,7 +1488,7 @@ def _catalog_label(variant_id):
 def _coverage(days):
     if not days:
         return {'ventas_con_detalle': 0, 'ventas_total': 0}
-    base = Sale.query.filter(Sale.fecha.in_(days), Sale.estado == 'Cerrada')
+    base = Sale.query.filter(Sale.fecha.in_(days), Sale.estado == 'Cerrada', Sale.dinner_event_id.is_(None))
     with_items = base.filter(Sale.items.any()).count()
     return {'ventas_con_detalle': with_items, 'ventas_total': base.count()}
 

@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.services.dinner import admin, editions, invites, manual, reservations
+from app.services.dinner import admin, editions, event_cash, invites, manual, reservations
 from app.services.pos.errors import PosError
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -54,6 +54,12 @@ def get_event(current_user, slug):
 def update_event(current_user, slug):
     event = admin.update_event(current_user, reservations.get_event(slug), _body())
     return jsonify(admin.event_detail(event))
+
+
+@bp.route('/events/<slug>/cash', methods=['GET'])
+@_guard
+def event_cash_summary(current_user, slug):
+    return jsonify(event_cash.summary(reservations.get_event(slug)))
 
 
 @bp.route('/events/<slug>/kitchen', methods=['GET'])

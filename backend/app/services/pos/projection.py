@@ -60,6 +60,8 @@ def project(sale):
             unit_price=item.unit_price + item.modifiers_total,
             total=item.line_total,
         ))
+    from app.services.dinner import event_cash  # tardío: los servicios de la cena importan el POS
+    event_cash.tag(sale, row)
     db.session.add(row)
     db.session.flush()
     sale.sale_id = row.id

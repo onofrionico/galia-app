@@ -33,7 +33,7 @@ export function ErrorText({ children }) {
 
 export const kindLabel = {
   earn: 'Compra', earn_reversal: 'Compra anulada', redeem: 'Canje', redeem_reversal: 'Canje anulado',
-  adjustment: 'Ajuste',
+  adjustment: 'Ajuste', welcome: 'Regalo de bienvenida',
 }
 
 export const dateTime = (iso) => (iso ? new Date(`${iso}Z`).toLocaleString('es-AR') : '—')
