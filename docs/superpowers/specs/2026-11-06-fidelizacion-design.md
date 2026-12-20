@@ -38,6 +38,7 @@ Hoy la fidelización es una tarjeta de sellos de papel (8 cafés = 1 gratis). No
 
 - Se registra **solo**, desde la carta digital (`menu-site`), con **"Entrar con Google"**. De Google se toman nombre, apellido y mail. El teléfono es opcional y lo puede cargar el cliente después.
 - Al registrarse acepta términos y, aparte y opcional, el consentimiento para recibir promociones por mail (casilla sin tildar por defecto). Se guarda fecha de aceptación de cada uno.
+- **Cafecito de regalo al registrarse** *(actualización 2026-12-19)*: cada cliente nuevo recibe `loyalty_settings.welcome_cafecitos` cafecitos (1 por defecto; 0 lo apaga) en el mismo alta, por Google o por mail, como un movimiento `welcome` ("Regalo de bienvenida"). Se da una sola vez por cliente: solo al crear la cuenta (entrar de nuevo o vincular Google a una cuenta de mail no da otro) y un índice único parcial en `loyalty_movements (customer_id) WHERE kind = 'welcome'` lo asegura en la base. No hay regalo retroactivo: a los clientes registrados antes de este cambio se les cargó a mano con un ajuste.
 - **Sellos de papel al registrarse:** los pasa un admin del módulo con un ajuste manual (`adjustment`, motivo "sellos de tarjeta de papel"). El barista no carga saldo.
 - Quien no tiene smartphone o Google **no se registra**: sigue con la tarjeta de sellos de papel, por fuera del sistema. El empleado mantiene la consistencia a mano. El sistema no modela la tarjeta de papel.
 - No hay tarjetas físicas con QR. El QR vive solo en la app.
@@ -54,6 +55,7 @@ Hoy la fidelización es una tarjeta de sellos de papel (8 cafés = 1 gratis). No
   - `redeem` — canje de un premio.
   - `redeem_reversal` — reversa de un canje (ítem de canje o venta anulados).
   - `adjustment` — ajuste manual de un admin, con motivo obligatorio.
+  - `welcome` — regalo de bienvenida al registrarse (sin usuario ni motivo). Uno por cliente.
 - Cada movimiento guarda: cliente, cantidad (con signo), tipo, venta POS y/o ítem de origen, premio (si aplica), usuario que lo originó, fecha, motivo.
 - Los cafecitos **no vencen**.
 - El saldo nunca puede quedar negativo por un canje. Un ajuste manual que lo dejaría negativo se rechaza.
@@ -103,7 +105,7 @@ El buscador:
 - **Premio:** nombre, qué entrega, costo en cafecitos, activo/inactivo. Ejemplos iniciales: café gratis = 8, focaccia = 10.
 - **Qué entrega un premio:** una o más **categorías enteras** y/o **variantes sueltas** (al menos una de las dos). Ej.: "Café gratis" = toda la categoría Cafetería; "Focaccia" = la variante Focaccia · Porción. Una categoría incluye lo que se le agregue después; los productos o variantes inactivos no se ofrecen. Los cambios de la lista quedan en el historial (campos `categories` y `variants`, con los nombres de antes y después). Tablas `loyalty_reward_categories` y `loyalty_reward_variants`; los premios anteriores (una sola variante) se migraron a su variante como única opción.
 - Cambiar el costo de un premio no afecta canjes ya hechos (quedan congelados). No hay "canjes alcanzados" pendientes: el saldo es el saldo y el costo vigente es el que se cobra al canjear.
-- **Configuración del módulo:** período de cliente activo (días, default 30).
+- **Configuración del módulo:** período de cliente activo (días, default 30) y cafecitos de regalo al registrarse (0 a 100, default 1; 0 = sin regalo).
 - **Permisos:** nuevo módulo `Fidelizacion` en `modules`. Asociar clientes y canjear es **solo de la caja** (permiso `POS`); los mozos (`Camarero`) y el permiso `Cobrar` no ven el botón "Cliente" ni "Canjear", y las rutas nuevas lo validan con `module_required('POS')`. Los cafecitos se acreditan igual al cerrar, aunque la venta la haya abierto un mozo, si la caja asoció al cliente. Configurar cafecitos por producto, premios, período, y hacer ajustes manuales: solo usuarios con permiso del módulo Fidelización (usa `module_required`).
 - **Historial de cambios:** todo cambio de configuración (cafecitos de una variante, alta/baja/cambio de premio, período) y todo ajuste manual queda registrado con usuario, fecha, valor anterior y nuevo. Visible en el módulo.
 
