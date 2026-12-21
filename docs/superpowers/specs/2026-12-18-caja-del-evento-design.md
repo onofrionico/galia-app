@@ -10,6 +10,9 @@ no hay forma de ver cuánto rindió la cena por separado.
 
 Una venta cerrada del POS (no de práctica) es de una cena si es del mismo día comercial que la cena (`event_date`) y:
 
+> Día comercial de la venta: el de su apertura (`opened_at`) con el corte de las 6 de la mañana (`event_cash.sale_day`), así una mesa abierta después de medianoche sigue siendo de la cena. No se usa `PosSale.business_date`, que es el día calendario y cambia a las 0 (corrección del 21/12/2026).
+
+
 - tiene una seña de esa cena aplicada (`dinner_reservations.applied_payment_id`), o
 - tiene un ítem no anulado del producto de la cena (`dinner_events.product_id`). Cubre las reservas cargadas a mano
   sin seña.

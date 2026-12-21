@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -89,6 +89,23 @@ def test_sale_on_another_day_is_not_the_event(setup):
     db.session.commit()
     sale = _close(user, catalog, menu.id, 1)
     assert _row(sale).dinner_event_id is None
+
+
+def test_table_opened_after_midnight_is_still_the_event(setup):
+    """El día comercial corta a las 6: una mesa abierta a la 1:30 es de la cena de la noche anterior."""
+    user, catalog, event, product, menu, _r, today = setup
+    next_day = today + timedelta(days=1)
+    late = _close(user, catalog, menu.id, 1)
+    late.opened_at = datetime.combine(next_day, time(4, 30))  # 1:30 en Argentina
+    late.business_date = next_day  # el día calendario ya cambió
+    morning = _close(user, catalog, menu.id, 1)
+    morning.opened_at = datetime.combine(next_day, time(10, 0))  # 7:00 en Argentina: ya es otro día
+    db.session.commit()
+    event_cash.set_product(event, product.id)
+    db.session.commit()
+    assert _row(late).dinner_event_id == event.id
+    assert _row(morning).dinner_event_id is None
+    assert event_cash.summary(event)['sales']['count'] == 1
 
 
 def test_summary(setup):
