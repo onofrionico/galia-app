@@ -8,6 +8,7 @@ import MovementList from '@/pos/cash/MovementList'
 import { useCashMutation, useCashSession } from '@/pos/hooks/useCash'
 import { ToastProvider } from '@/pos/ui/Toasts'
 import { btn } from '@/pos/ui/buttons'
+import { closeTotals } from '@/pos/utils/cashMath'
 import { formatMoney } from '@/pos/utils/money'
 
 const when = (iso) => (iso ? new Date(/[zZ]$/.test(iso) ? iso : `${iso}Z`).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
@@ -46,6 +47,17 @@ function Detail() {
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            {(() => {
+              const totals = closeTotals(session.counts)
+              return (
+                <tr className="border-t-2 font-semibold">
+                  <td className="p-3">Total</td><td>{formatMoney(totals.expected)}</td><td>{formatMoney(totals.counted)}</td>
+                  <td className={totals.difference < 0 ? 'text-red-700' : totals.difference > 0 ? 'text-amber-700' : ''}>{formatMoney(totals.difference)}</td>
+                </tr>
+              )
+            })()}
+          </tfoot>
         </table>
       )}
       <h2 className="text-xl">Movimientos</h2>

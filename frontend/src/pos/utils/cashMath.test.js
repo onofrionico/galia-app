@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argentinaDate, dateTimeLabel, cashStatusLabel, closeTotals, closeValidation, countDifference, countRequired, differenceTone, argentinaLocalInput, localInputLabel, openedBeforeToday, toArgentinaIso } from './cashMath'
+import { argentinaDate, dateTimeLabel, cashStatusLabel, closeTotals, closeValidation, liveCloseTotals, totalDifferenceLabel, countDifference, countRequired, differenceTone, argentinaLocalInput, localInputLabel, openedBeforeToday, toArgentinaIso } from './cashMath'
 
 const methods = [
   { payment_method_id: 1, method_name: 'Efectivo', kind: 'cash', expected: 1900 },
@@ -75,6 +75,51 @@ describe('closeTotals', () => {
       { expected: 1900, counted: 1850, difference: -50 },
       { expected: 900, counted: 1000, difference: 100 },
     ])).toEqual({ expected: 2800, counted: 2850, difference: 50 })
+  })
+})
+
+describe('liveCloseTotals', () => {
+  // El cierre real del 21/12: tres medios con diferencia y cuatro sin ventas que quedan vacíos.
+  const day = [
+    { payment_method_id: 1, method_name: 'Efectivo', kind: 'cash', expected: 180040 },
+    { payment_method_id: 2, method_name: 'Cuenta DNI', kind: 'transfer', expected: 0 },
+    { payment_method_id: 3, method_name: 'Getnet Santander', kind: 'card', expected: 334900 },
+    { payment_method_id: 4, method_name: 'Débito', kind: 'card', expected: 0 },
+    { payment_method_id: 5, method_name: 'MercadoPago', kind: 'qr', expected: 336800 },
+  ]
+
+  it('suma lo contado de todos los medios y da la diferencia total', () => {
+    expect(liveCloseTotals(day, { 1: '172240', 3: '342762', 5: '366700' }))
+      .toEqual({ expected: 851740, counted: 881702, difference: 29962 })
+  })
+
+  it('respeta el formato argentino y cuenta un medio sin ventas si se cargó', () => {
+    expect(liveCloseTotals(day, { 1: '172.240', 2: '1.000,50', 3: '334900', 5: '336800' }))
+      .toEqual({ expected: 851740, counted: 844940.5, difference: -6799.5 })
+  })
+
+  it('no da contado ni diferencia mientras falte un medio obligatorio', () => {
+    expect(liveCloseTotals(day, { 1: '172240', 3: '342762' }))
+      .toEqual({ expected: 851740, counted: null, difference: null })
+    expect(liveCloseTotals(day, {})).toEqual({ expected: 851740, counted: null, difference: null })
+  })
+
+  it('no da contado ni diferencia con un valor inválido', () => {
+    expect(liveCloseTotals(day, { 1: '172240', 3: 'abc', 5: '366700' }).difference).toBe(null)
+  })
+
+  it('da diferencia cero cuando todo coincide', () => {
+    expect(liveCloseTotals(methods, { 1: '1900', 2: '900' })).toEqual({ expected: 2800, counted: 2800, difference: 0 })
+  })
+})
+
+describe('totalDifferenceLabel', () => {
+  const fmt = (n) => `$ ${n}`
+  it('dice en palabras si sobra, falta o coincide', () => {
+    expect(totalDifferenceLabel(29962, fmt)).toBe('En total sobran $ 29962')
+    expect(totalDifferenceLabel(-7800, fmt)).toBe('En total faltan $ 7800')
+    expect(totalDifferenceLabel(0, fmt)).toBe('En total, lo contado coincide con el sistema')
+    expect(totalDifferenceLabel(null, fmt)).toBe(null)
   })
 })
 

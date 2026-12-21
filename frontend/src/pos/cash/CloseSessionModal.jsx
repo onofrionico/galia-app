@@ -7,7 +7,7 @@ import { useCashMutation } from '../hooks/useCash'
 import NumericKeypad from '../modals/NumericKeypad'
 import Modal from '../ui/Modal'
 import { btn } from '../ui/buttons'
-import { closeTotals, closeValidation, countDifference, countRequired, differenceTone } from '../utils/cashMath'
+import { closeTotals, closeValidation, countDifference, countRequired, differenceTone, liveCloseTotals, totalDifferenceLabel } from '../utils/cashMath'
 import { applyKey } from '../utils/keypad'
 import { syncLabel } from '../utils/fudoSummary'
 import { formatMoney } from '../utils/money'
@@ -92,6 +92,7 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
       ? `${fudoWarning} (${session.summary.fudo_synced_at ? syncLabel(session.summary.fudo_synced_at).replace('Fudo actualizado a las', 'última actualización') : 'sin actualizar'})`
       : syncLabel(session.summary.fudo_synced_at)
   const validation = closeValidation(methods, texts, note)
+  const live = liveCloseTotals(methods, texts)
   // Con ventas abiertas se puede contar y ver la diferencia (control parcial en el cambio de turno),
   // pero no confirmar el cierre: el backend también lo rechaza.
   const openSales = session.summary.open_sales
@@ -131,13 +132,26 @@ export default function CloseSessionModal({ session, refreshing = false, onClose
                         className={`w-28 rounded-lg border px-2 py-1 ${focused === m.payment_method_id ? 'border-galia-plum' : 'border-gray-300'}`} />
                     </td>
                     <td className={TONES[differenceTone(diff)] ?? 'text-gray-400'}>
-                      {diff == null ? '—' : `${diff > 0 ? '+' : ''}${formatMoney(diff)}`}
+                      {diff == null ? '—' : signed(diff)}
                     </td>
                   </tr>
                 )
               })}
             </tbody>
+            <tfoot>
+              <tr className="border-t-2 font-semibold">
+                <td className="py-2">Total</td>
+                <td>{formatMoney(live.expected)}</td>
+                <td className="px-2">{live.counted == null ? '—' : formatMoney(live.counted)}</td>
+                <td className={TONES[differenceTone(live.difference)] ?? 'text-gray-400'}>
+                  {live.difference == null ? '—' : signed(live.difference)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
+          <p className={`mt-2 text-sm font-medium ${TONES[differenceTone(live.difference)] ?? 'text-gray-500'}`}>
+            {totalDifferenceLabel(live.difference, formatMoney) ?? 'La diferencia total aparece cuando cargues todos los medios con ventas.'}
+          </p>
           <label className="mt-4 block text-sm font-medium text-gray-700">Nota
             <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
