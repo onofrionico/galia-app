@@ -100,7 +100,6 @@ def test_table_opened_after_midnight_is_still_the_event(setup):
     late.business_date = next_day  # el día calendario ya cambió
     morning = _close(user, catalog, menu.id, 1)
     morning.opened_at = datetime.combine(next_day, time(10, 0))  # 7:00 en Argentina: ya es otro día
-    morning.business_date = next_day
     db.session.commit()
     event_cash.set_product(event, product.id)
     db.session.commit()
