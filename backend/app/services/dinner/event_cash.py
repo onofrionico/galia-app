@@ -1,23 +1,44 @@
 """Caja del evento: lo que rindió una cena, separado de las finanzas mensuales del café.
 
-Una venta cerrada del POS es de la cena si es del mismo día comercial y tiene el producto de la cena
+Una venta cerrada del POS es de la cena si es del mismo día comercial (el de su apertura, con el corte de las
+6 de la mañana: una mesa abierta a la 1 es de la cena de la noche anterior) y tiene el producto de la cena
 (`DinnerEvent.product_id`) o una seña de esa cena aplicada. Esas ventas quedan marcadas en `sales.dinner_event_id`
 y los reportes mensuales (`routes/reports.py`) las dejan afuera. La caja del día (arqueo) no cambia: lo que se cobra
 esa noche entra al cajón como siempre.
 """
+from datetime import datetime, time, timedelta
 from decimal import Decimal
+
+import pytz
 
 from app.extensions import db
 from app.models import Product, Sale
 from app.models.dinner import DinnerEvent, DinnerReservation
 from app.models.pos import PosSale
 from app.services.pos.common import active_payments
+from app.utils.timezone_utils import ARGENTINA_TZ, BUSINESS_DAY_CUTOFF_HOUR, business_date
 
 ZERO = Decimal('0')
 
 
 def _money(value):
     return float(value or ZERO)
+
+
+def sale_day(sale):
+    """Día comercial de una venta del POS: el de su apertura con el corte de las 6.
+
+    `PosSale.business_date` es el día calendario y cambia a medianoche, así que no sirve para una cena que sigue
+    después de las 12.
+    """
+    return business_date(sale.opened_at)
+
+
+def _day_window_utc(day):
+    """Desde y hasta (UTC, sin zona) de las ventas abiertas en el día comercial `day`."""
+    start = ARGENTINA_TZ.localize(datetime.combine(day, time(BUSINESS_DAY_CUTOFF_HOUR)))
+    start = start.astimezone(pytz.utc).replace(tzinfo=None)
+    return start, start + timedelta(days=1)
 
 
 def _applied_payment_ids(event):
@@ -28,7 +49,7 @@ def _applied_payment_ids(event):
 
 def belongs(sale, event, applied_ids=None):
     """¿La venta del POS es de esta cena?"""
-    if sale.is_practice or sale.business_date != event.event_date:
+    if sale.is_practice or sale_day(sale) != event.event_date:
         return False
     applied = _applied_payment_ids(event) if applied_ids is None else applied_ids
     if any(p.id in applied for p in active_payments(sale)):
@@ -40,7 +61,7 @@ def belongs(sale, event, applied_ids=None):
 
 
 def event_for_sale(sale):
-    for event in DinnerEvent.query.filter_by(event_date=sale.business_date).order_by(DinnerEvent.id):
+    for event in DinnerEvent.query.filter_by(event_date=sale_day(sale)).order_by(DinnerEvent.id):
         if belongs(sale, event):
             return event
     return None
@@ -53,7 +74,8 @@ def tag(sale, row):
 
 
 def _closed_sales(event):
-    return PosSale.query.filter(PosSale.business_date == event.event_date, PosSale.status == 'closed',
+    start, end = _day_window_utc(event.event_date)
+    return PosSale.query.filter(PosSale.opened_at >= start, PosSale.opened_at < end, PosSale.status == 'closed',
                                 PosSale.is_practice.is_(False)).order_by(PosSale.id).all()
 
 
