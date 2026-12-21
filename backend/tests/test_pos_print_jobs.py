@@ -1,8 +1,8 @@
 import pytest
 
 from app.extensions import db
-from app.models.pos import PrintJob, Printer
-from app.services.pos import payment_service, print_documents, sale_service
+from app.models.pos import KitchenTicket, PrintJob, Printer
+from app.services.pos import payment_service, print_documents, print_service, sale_service
 from app.services.pos.errors import PosError
 from pos_helpers import auth_headers, make_catalog, make_floor, make_user, pos_app  # noqa: F401
 from print_helpers import make_kitchen_product, make_printer, make_station
@@ -67,6 +67,54 @@ def test_station_without_printer_is_skipped(ctx):
     sale = sale_service.confirm_batch(user, sale.id)
     assert [j.document['title'] for j in _jobs()] == ['BARRA']
     assert all(i.status == 'confirmed' for i in sale.items)
+
+
+def _without_own_printer(station):
+    for printer in Printer.query.filter_by(station_id=station.id):
+        printer.is_active = False
+    caja = make_printer('Térmica caja', cashier=True)
+    caja.is_kitchen = True
+    db.session.commit()
+    return caja
+
+
+def test_station_without_printer_uses_cashier_kitchen_printer(ctx):
+    user, cat, kitchen, t1, cocina, _barra = ctx
+    caja = _without_own_printer(cocina)
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale_service.add_item(user, sale.id, kitchen.variant.id)
+    sale_service.add_item(user, sale.id, cat.unidad.id)
+    sale_service.confirm_batch(user, sale.id)
+    jobs = _jobs()
+    assert [(j.document['title'], j.station_id) for j in jobs] == [('COCINA', cocina.id), ('BARRA', _barra.id)]
+    assert jobs[0].printer_id == caja.id and jobs[1].printer_id != caja.id
+    copy = print_service.reprint(user, jobs[0].id)
+    assert copy.printer_id == caja.id
+
+
+def test_station_without_printer_and_screen_prints_on_cashier_and_shows_on_screen(ctx):
+    user, _cat, kitchen, t1, cocina, _barra = ctx
+    caja = _without_own_printer(cocina)
+    cocina.screen_enabled = True
+    db.session.commit()
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale_service.add_item(user, sale.id, kitchen.variant.id)
+    sale_service.confirm_batch(user, sale.id)
+    assert [(j.station_id, j.printer_id) for j in _jobs()] == [(cocina.id, caja.id)]
+    assert [t.station_id for t in KitchenTicket.query.all()] == [cocina.id]
+
+
+def test_screen_only_station_does_not_fall_back_to_cashier(ctx):
+    user, _cat, kitchen, t1, cocina, _barra = ctx
+    _without_own_printer(cocina)
+    cocina.prints_orders = False
+    cocina.screen_enabled = True
+    db.session.commit()
+    sale = sale_service.open_sale(user, 'salon', table_id=t1.id, people=1)
+    sale_service.add_item(user, sale.id, kitchen.variant.id)
+    sale_service.confirm_batch(user, sale.id)
+    assert _jobs() == []
+    assert KitchenTicket.query.count() == 1
 
 
 def test_second_batch_gets_its_number(ctx):

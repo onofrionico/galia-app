@@ -24,6 +24,7 @@ function useNow(intervalMs = 1000) {
   return now
 }
 
+// Cada estación tiene dos botones: entrar para usarla o "Solo mirar" (ver las comandas sin marcar nada).
 function StationPicker({ onPick }) {
   const { data: stations, isLoading, error } = useQuery({ queryKey: kitchenKeys.stations, queryFn: kitchenApi.stations })
   return (
@@ -38,12 +39,23 @@ function StationPicker({ onPick }) {
       )}
       <div className="flex flex-wrap justify-center gap-4">
         {stations?.map((s) => (
-          <button key={s.id} type="button" onClick={() => onPick(s.id)}
-            className="min-h-[120px] min-w-[240px] rounded-2xl bg-neutral-700 px-8 text-3xl font-semibold active:bg-neutral-600">
-            {s.name}
-          </button>
+          <div key={s.id} className="flex flex-col gap-2">
+            <button type="button" onClick={() => onPick(s.id)}
+              className="min-h-[120px] min-w-[240px] rounded-2xl bg-neutral-700 px-8 text-3xl font-semibold active:bg-neutral-600">
+              {s.name}
+            </button>
+            <button type="button" onClick={() => onPick(s.id, { watchOnly: true })}
+              className="min-h-[56px] rounded-xl border border-amber-400 px-6 text-xl font-semibold text-amber-300 active:bg-neutral-800">
+              Solo mirar
+            </button>
+          </div>
         ))}
       </div>
+      {stations?.length > 0 && (
+        <p className="max-w-lg text-center text-lg text-neutral-400">
+          Solo mirar muestra las comandas sin marcar nada: no cambia la operación.
+        </p>
+      )}
     </div>
   )
 }
@@ -97,17 +109,20 @@ function AllDay({ tickets, onClose }) {
 
 // Modo "solo mirar" (/cocina?solo_mirar=1): muestra las comandas y "Todo el día" igual que la pantalla de la
 // estación, pero sin acciones. No cambia el estado de ninguna comanda ni cuenta como la pantalla conectada.
-function WatchOnlyBar() {
+function WatchOnlyBar({ onExit }) {
   return (
-    <p className="bg-amber-400 px-5 py-2 text-xl font-semibold text-black">
-      Solo mirar: esta pantalla no marca nada. Las comandas siguen como siempre.
-    </p>
+    <div className="flex items-center gap-4 bg-amber-400 px-5 py-2 text-xl font-semibold text-black">
+      <p>Solo mirar: esta pantalla no marca nada. Las comandas siguen como siempre.</p>
+      <button type="button" onClick={onExit} className="ml-auto rounded-lg bg-black/10 px-4 py-1 active:bg-black/20">
+        Salir
+      </button>
+    </div>
   )
 }
 
 export default function KitchenPage() {
   useWakeLock()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const watchOnly = isWatchOnly(searchParams)
   const queryClient = useQueryClient()
   const [stationId, setStationId] = useState(readStation)
@@ -164,7 +179,20 @@ export default function KitchenPage() {
     onError: (err) => { setError(errorMessage(err)); refresh() },
   })
 
-  const pickStation = (id) => { writeStation(id); setStationId(id); seenIds.current = null }
+  // "Solo mirar" no recuerda la estación: así, al volver a entrar por el menú, se elige de nuevo y no se termina
+  // marcando comandas sin querer desde el mismo dispositivo.
+  const pickStation = (id, { watchOnly: watch = false } = {}) => {
+    if (!watch) writeStation(id)
+    setStationId(id)
+    seenIds.current = null
+    if (id != null) setSearchParams(watch ? { solo_mirar: '1' } : {}, { replace: true })
+  }
+  // Salir de "Solo mirar" vuelve a la lista de estaciones, sin el modo.
+  const exitWatchOnly = () => {
+    setStationId(null)
+    seenIds.current = null
+    setSearchParams({}, { replace: true })
+  }
   const start = () => {
     enableSound()
     setStarted(true)
@@ -208,7 +236,7 @@ export default function KitchenPage() {
           Todo el día
         </button>
       </header>
-      {watchOnly && <WatchOnlyBar />}
+      {watchOnly && <WatchOnlyBar onExit={exitWatchOnly} />}
       {offline && (
         <p className="bg-red-700 px-5 py-2 text-xl font-semibold">Sin conexión con Galia. Se muestra lo último que llegó.</p>
       )}

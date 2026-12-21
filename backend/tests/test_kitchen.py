@@ -2,7 +2,7 @@
 import pytest
 
 from app.extensions import db
-from app.models.pos import KitchenTicket, PosSaleEvent, PrintJob
+from app.models.pos import KitchenTicket, PosSaleEvent, Printer, PrintJob
 from app.services.kitchen import service as kitchen
 from app.services.pos import sale_service
 from app.services.pos.errors import PosError
@@ -233,6 +233,19 @@ def test_watch_only_board_does_not_count_as_connected(ctx):
 def test_station_that_also_prints_is_not_reported_offline(ctx):
     _user, _cook, _cat, _food, _t1, cocina, _barra = ctx
     cocina.prints_orders = True
+    db.session.commit()
+    assert kitchen.ready_list()['offline_stations'] == []
+
+
+def test_station_printing_on_cashier_kitchen_printer_is_not_reported_offline(ctx):
+    _user, _cook, _cat, _food, _t1, cocina, _barra = ctx
+    for printer in Printer.query.filter_by(station_id=cocina.id):
+        printer.is_active = False
+    cocina.prints_orders = True
+    db.session.commit()
+    assert [s['name'] for s in kitchen.ready_list()['offline_stations']] == ['Cocina']
+    caja = make_printer('Térmica caja', cashier=True)
+    caja.is_kitchen = True
     db.session.commit()
     assert kitchen.ready_list()['offline_stations'] == []
 
