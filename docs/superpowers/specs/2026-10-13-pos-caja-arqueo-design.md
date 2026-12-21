@@ -17,7 +17,7 @@ El módulo Gastos ya tiene los campos `expenses.de_caja` y `expenses.caja`, que 
 
 - **Cajas:** hoy una sola caja física, pero el modelo admite varias.
 - **Cobrar sin caja:** se puede cobrar siempre, aunque no haya caja abierta. El pago queda asociado a la sesión abierta en ese momento, o sin caja si no hay ninguna.
-- **Arqueo visible:** al cerrar se muestra lo esperado por medio de pago, se carga lo contado al lado y la diferencia se calcula en vivo.
+- **Arqueo visible:** al cerrar se muestra lo esperado por medio de pago, se carga lo contado al lado y la diferencia se calcula en vivo. Abajo va una fila Total con el esperado, lo contado y la diferencia total (la suma de todos los medios), con una frase que dice si sobra, falta o coincide. Lo contado y la diferencia total aparecen recién cuando están cargados todos los medios obligatorios. El total no se guarda aparte: sale de sumar los conteos guardados (`closeTotals`), y el detalle de la caja en Galia también lo muestra.
 - **Movimientos:** fondo inicial al abrir, gastos pagados con efectivo de la caja (que crean el gasto en el módulo Gastos), retiros e ingresos que no son ventas. Sin propinas, como se decidió en el 1a.
 - **Permisos:** el módulo `POS` existente abre, cierra y registra movimientos. Anular movimientos y reabrir sesiones cerradas queda para admin.
 - **Cierre:** se bloquea mientras haya ventas abiertas o en cobro.

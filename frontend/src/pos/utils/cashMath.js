@@ -51,6 +51,38 @@ export function closeTotals(counts) {
   return { expected: sum('expected'), counted: sum('counted'), difference: sum('difference') }
 }
 
+// Totales en vivo del arqueo, mientras se carga lo contado. El esperado sale siempre; lo contado y la
+// diferencia total, recién cuando todos los medios obligatorios (countRequired) tienen un número válido,
+// para no mostrar como faltante lo que todavía no se contó. Un medio sin nada esperado y vacío suma 0.
+export function liveCloseTotals(methods, texts) {
+  let expected = 0
+  let counted = 0
+  let complete = true
+  for (const method of methods) {
+    expected += Number(method.expected)
+    const text = String(texts[method.payment_method_id] ?? '').trim()
+    if (!text) {
+      if (countRequired(method)) complete = false
+      continue
+    }
+    const value = parseAmount(text)
+    if (Number.isFinite(value)) counted += value
+    else complete = false
+  }
+  expected = round2(expected)
+  if (!complete) return { expected, counted: null, difference: null }
+  counted = round2(counted)
+  return { expected, counted, difference: round2(counted - expected) }
+}
+
+// Frase de la diferencia total, con el sentido en palabras además del signo.
+export function totalDifferenceLabel(difference, format) {
+  if (difference == null) return null
+  if (difference > 0) return `En total sobran ${format(difference)}`
+  if (difference < 0) return `En total faltan ${format(-difference)}`
+  return 'En total, lo contado coincide con el sistema'
+}
+
 // `today` (YYYY-MM-DD de Argentina): si la caja se abrió otro día, el texto lleva la fecha.
 export function cashStatusLabel(register, formatTime = timeLabel, today = argentinaDate(new Date().toISOString())) {
   if (!register) return 'Sin caja configurada'
