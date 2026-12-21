@@ -15,6 +15,7 @@ import InvoiceModal from '@/pos/fiscal/InvoiceModal';
 import { ToastProvider } from '@/pos/ui/Toasts';
 import BulkInvoiceModal from '../components/sales/BulkInvoiceModal';
 import { BILLING, canInvoice } from '../components/sales/billing';
+import { paymentMethodOptions } from '../components/sales/paymentMethodOptions';
 
 // La vista inicial muestra las ventas de hoy.
 const initialFilters = () => {
@@ -69,6 +70,8 @@ const Sales = () => {
     id_origen: ''
   });
   const [saving, setSaving] = useState(false);
+  // Medios que se pueden elegir en el formulario (los activos del POS y 'Mixto').
+  const [formPaymentMethods, setFormPaymentMethods] = useState([]);
   const [showFudoSyncModal, setShowFudoSyncModal] = useState(false);
   // Facturación desde Ventas: una venta (con el modal del POS) o varias seleccionadas.
   const [invoiceSale, setInvoiceSale] = useState(null);
@@ -135,6 +138,14 @@ const Sales = () => {
   useEffect(() => {
     fetchFilterOptions();
   }, []);
+
+  // Al abrir el formulario trae los medios de pago vigentes del POS.
+  useEffect(() => {
+    if (!showFormModal) return;
+    api.get('/sales/payment-methods')
+      .then((response) => setFormPaymentMethods(response.data.medios_pago || []))
+      .catch((error) => console.error('Error fetching payment methods:', error));
+  }, [showFormModal]);
 
   const handleFilterChange = (field, value) => {
     setFilters(prev => ({ ...prev, [field]: value }));
@@ -967,13 +978,16 @@ const Sales = () => {
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Medio de Pago</label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.medio_pago}
                     onChange={(e) => handleFormChange('medio_pago', e.target.value)}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Ej: Efectivo, Mercado pago"
-                  />
+                  >
+                    <option value="">Sin especificar</option>
+                    {paymentMethodOptions(formPaymentMethods, formData.medio_pago).map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
                 
                 <div>

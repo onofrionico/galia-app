@@ -129,6 +129,26 @@ def _payment_method_options():
     return names + [MIXTO] if has_mixed else names
 
 
+def _form_payment_methods():
+    """Medios que se pueden elegir al cargar o editar una venta a mano: los activos del POS (sin Gift card) y 'Mixto'."""
+    from app.models import PaymentMethod
+    methods = (PaymentMethod.query.filter(PaymentMethod.is_active.is_(True), PaymentMethod.is_gift_card.isnot(True))
+               .order_by(PaymentMethod.position, PaymentMethod.id).all())
+    return [m.name for m in methods] + [MIXTO]
+
+
+def _checked_payment_method(value, current=None):
+    """Medio de pago del formulario de Ventas, o un error.
+
+    Vacío queda sin especificar. Al editar se acepta dejar el valor que ya tenía la venta aunque no esté
+    en la lista (por ejemplo, los nombres que traía Fudo), para no reescribir el historial.
+    """
+    value = (value or '').strip() or None
+    if value is None or value == current or value in _form_payment_methods():
+        return value, None
+    return None, 'Elegí un medio de pago de la lista'
+
+
 def _with_billing(rows):
     """Filas del listado con `pos_sale_id` y `factura` (estado de facturación) en las ventas del POS."""
     from app.services.fiscal.invoice_service import billing_status
@@ -249,6 +269,10 @@ def create_sale(current_user):
             except ValueError:
                 pass
     
+    medio_pago, error = _checked_payment_method(data.get('medio_pago'))
+    if error:
+        return jsonify({'error': error}), 400
+
     sale = Sale(
         external_id=data.get('external_id'),
         fecha=fecha,
@@ -261,7 +285,7 @@ def create_sale(current_user):
         sala=data.get('sala'),
         personas=data.get('personas'),
         camarero=data.get('camarero'),
-        medio_pago=data.get('medio_pago'),
+        medio_pago=medio_pago,
         total=data.get('total', 0),
         fiscal=data.get('fiscal', False),
         tipo_venta=data.get('tipo_venta', 'Local'),
@@ -310,6 +334,12 @@ def update_sale(current_user, sale_id):
             except ValueError:
                 pass
     
+    if 'medio_pago' in data:
+        medio_pago, error = _checked_payment_method(data['medio_pago'], current=sale.medio_pago)
+        if error:
+            return jsonify({'error': error}), 400
+        data['medio_pago'] = medio_pago
+
     updatable_fields = ['caja', 'estado', 'cliente', 'mesa', 'sala', 'personas',
                         'camarero', 'medio_pago', 'total', 'fiscal', 'tipo_venta',
                         'comentario', 'origen', 'id_origen']
@@ -472,6 +502,14 @@ def export_sales(current_user):
         mimetype='text/csv',
         headers={'Content-Disposition': 'attachment; filename=ventas_export.csv'}
     )
+
+
+@bp.route('/payment-methods', methods=['GET'])
+@token_required
+@module_required('Sales')
+def get_form_payment_methods(current_user):
+    """Opciones del desplegable Medio de pago al cargar o editar una venta."""
+    return jsonify({'medios_pago': _form_payment_methods()}), 200
 
 
 @bp.route('/filters', methods=['GET'])
