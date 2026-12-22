@@ -69,7 +69,9 @@ export function renderMenuHtml(outline) {
       const categories = group.categories
         .map(
           (category) =>
-            `<h4 class="mt-4 font-bold">${escapeHtml(category.name)}</h4>\n<p class="text-sm leading-relaxed">${category.items.map(escapeHtml).join(' · ')}</p>`,
+            `<h4 class="mt-5 font-bold">${escapeHtml(category.name)}</h4>\n<ul class="mt-2 grid gap-x-6 gap-y-1.5 text-sm leading-snug sm:grid-cols-2">\n${category.items
+              .map((item) => `<li class="border-b border-dotted border-coral pb-1.5">${escapeHtml(item)}</li>`)
+              .join('\n')}\n</ul>`,
         )
         .join('\n')
       const title = group.name ? `<h3 class="mt-6 font-display text-2xl uppercase">${escapeHtml(group.name)}</h3>\n` : ''

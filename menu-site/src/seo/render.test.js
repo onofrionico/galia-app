@@ -63,6 +63,7 @@ describe('renderMenuHtml', () => {
     const html = renderMenuHtml(menuOutline(menu))
     expect(html).toContain('Keto &amp; Sin TACC')
     expect(html).toContain('Alfajor &lt;nuez&gt;')
+    expect(html.match(/<li /g)).toHaveLength(2)
     expect(html).not.toContain('4900')
   })
 })
