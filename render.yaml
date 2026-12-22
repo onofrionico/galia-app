@@ -86,6 +86,10 @@ services:
       - type: rewrite
         source: /magnolia/carta
         destination: /magnolia-carta.html
+      # Página de Galia que se lee sin JavaScript (Google y asistentes de IA)
+      - type: rewrite
+        source: /nosotros
+        destination: /nosotros.html
     envVars:
       - key: VITE_MENU_URL
         sync: false
