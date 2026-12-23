@@ -15,15 +15,21 @@ function whenLoaded(img) {
   })
 }
 
-// La tarjeta no lleva monto: se imprime antes de venderla y el saldo se carga al cobrarla.
+// La tarjeta no lleva el monto impreso: se imprime antes de venderla y el saldo se carga al cobrarla.
+// Tiene un renglón en blanco para escribir a mano el monto que se regala.
+// "Gift card" va más chico que GALIA en el logo, para que el logo sea lo principal.
 function GiftCardFace({ batch, card, qr }) {
   return (
     <div className="flex h-[68mm] overflow-hidden border border-dashed border-gray-400 bg-galia-cream p-3 text-galia-plum">
       <div className="flex min-w-0 flex-1 flex-col justify-between pr-2">
         <div className="text-center">
           <img src="/brand/logo.png" alt="Galia Café" className="mx-auto h-24 w-auto" />
-          <p className="font-display text-3xl font-bold leading-tight">Gift card</p>
+          <p className="font-display text-lg font-bold leading-tight">Gift card</p>
           <p className="truncate text-xs font-medium">{batch.name}</p>
+        </div>
+        <div className="flex items-end gap-1 px-1">
+          <span className="text-xs font-semibold">Monto $</span>
+          <span className="h-5 flex-1 border-b border-galia-plum" />
         </div>
         <div>
           {batch.terms && <p className="line-clamp-3 text-[9px] leading-tight text-gray-700">{batch.terms}</p>}
