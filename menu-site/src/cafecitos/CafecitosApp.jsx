@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ApiError, cafecitosApi } from './api'
-import { REFERRAL_OPTIONS, profileBody, reachable } from './labels'
+import { REFERRAL_OPTIONS, profileBody, reachable, scheduleNote } from './labels'
 import { clearToken, getToken, setToken } from './session'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
@@ -232,6 +232,17 @@ function MyData({ me, onSaved }) {
   )
 }
 
+// Nombre del premio y, si tiene, los días y horarios en que se canjea.
+function RewardName({ reward }) {
+  const note = scheduleNote(reward)
+  return (
+    <span>
+      {reward.name}
+      {note && <span className="block text-xs text-plum-light">{note}</span>}
+    </span>
+  )
+}
+
 function Wallet({ onLogout }) {
   const [state, setState] = useState({ status: 'loading' })
   const [qr, setQr] = useState('')
@@ -276,10 +287,14 @@ function Wallet({ onLogout }) {
         <h3 className="font-bold text-plum">Te alcanza para</h3>
         {available.length === 0 && <p className="text-sm text-plum-light">Todavía nada, ¡seguí sumando!</p>}
         <ul className="mt-1 space-y-1">
-          {available.map((r) => <li key={r.name} className="flex justify-between"><span>{r.name}</span><span>{r.cost} ☕</span></li>)}
+          {available.map((r) => (
+            <li key={r.name} className="flex justify-between gap-3">
+              <RewardName reward={r} /><span className="whitespace-nowrap">{r.cost} ☕</span>
+            </li>
+          ))}
           {next.map(({ reward, missing }) => (
-            <li key={reward.name} className="flex justify-between text-plum-light/70">
-              <span>{reward.name}</span><span>{reward.cost} ☕ · faltan {missing}</span>
+            <li key={reward.name} className="flex justify-between gap-3 text-plum-light/70">
+              <RewardName reward={reward} /><span className="whitespace-nowrap">{reward.cost} ☕ · faltan {missing}</span>
             </li>
           ))}
         </ul>

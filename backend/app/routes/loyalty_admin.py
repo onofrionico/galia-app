@@ -8,7 +8,7 @@ from flask import Blueprint, jsonify, request
 from app.extensions import db
 from app.models import Product, ProductVariant
 from app.models.loyalty import Customer, LoyaltyChangeLog, LoyaltyMovement, LoyaltySettings, Reward, normalize_search
-from app.services.loyalty import admin, reports, wallet
+from app.services.loyalty import admin, reports, schedule, wallet
 from app.services.loyalty.errors import LoyaltyError
 from app.services.loyalty.search import find_customers
 from app.utils.decorators import module_required
@@ -43,7 +43,8 @@ def _reward(r):
             'category_ids': sorted(c.id for c in r.categories),
             'variants': sorted(({'id': v.id, 'product_name': v.product.name, 'variant_name': v.name}
                                 for v in r.variants), key=lambda v: (v['product_name'], v['variant_name'])),
-            'categories': sorted(({'id': c.id, 'name': c.name} for c in r.categories), key=lambda c: c['name'])}
+            'categories': sorted(({'id': c.id, 'name': c.name} for c in r.categories), key=lambda c: c['name']),
+            **schedule.to_dict(r)}
 
 
 def _customer(c):

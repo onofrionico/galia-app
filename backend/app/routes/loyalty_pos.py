@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request
 
 from app.models.loyalty import Reward
 from app.routes.pos_sales import _body, _respond
-from app.services.loyalty import pos_hooks, wallet
+from app.services.loyalty import pos_hooks, schedule, wallet
 from app.services.loyalty.search import find_customers, mask_email, mask_phone
 from app.utils.decorators import module_required
 from app.utils.jwt_utils import token_required
@@ -26,9 +26,12 @@ def search_customers(current_user):
 @token_required
 @module_required('POS')
 def list_rewards(current_user):
+    now = schedule.now_local()
     rewards = Reward.query.filter_by(is_active=True).order_by(Reward.position, Reward.cost, Reward.id).all()
     return jsonify([{'id': r.id, 'name': r.name, 'cost': r.cost,
-                     'variant_ids': [v.id for v in r.eligible_variants()]} for r in rewards])
+                     'variant_ids': [v.id for v in r.eligible_variants()],
+                     'schedule': schedule.label(r, now.date()), 'available_now': schedule.is_available(r, now)}
+                    for r in schedule.visible_rewards(rewards, now)])
 
 
 @bp.route('/pos-sales/<int:sale_id>/customer', methods=['PUT'])

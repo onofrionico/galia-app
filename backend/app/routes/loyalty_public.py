@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 
 from app.extensions import db
 from app.models.loyalty import Customer, LoyaltyMovement, LoyaltySettings, Reward
-from app.services.loyalty import customer_auth, email_login, wallet
+from app.services.loyalty import customer_auth, email_login, schedule, wallet
 from app.services.loyalty.customer_auth import customer_required, issue_customer_token
 from app.services.loyalty.errors import LoyaltyError
 from app.utils.rate_limit import rate_limit
@@ -142,5 +142,8 @@ def movements(customer):
 
 @bp.route('/rewards', methods=['GET'])
 def rewards():
+    now = schedule.now_local()
     rows = Reward.query.filter_by(is_active=True).order_by(Reward.position, Reward.cost, Reward.id).all()
-    return jsonify([{'name': r.name, 'cost': r.cost} for r in rows])
+    return jsonify([{'name': r.name, 'cost': r.cost, 'schedule': schedule.label(r, now.date()),
+                     'available_now': schedule.is_available(r, now)}
+                    for r in schedule.visible_rewards(rows, now)])

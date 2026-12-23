@@ -97,7 +97,8 @@ def test_public_rewards_without_auth(pos_app):
     client = pos_app.test_client()
     cat = make_catalog()
     make_reward(cat.taza, 8, name='Café gratis')
-    assert client.get('/api/public/loyalty/rewards').get_json() == [{'name': 'Café gratis', 'cost': 8}]
+    assert client.get('/api/public/loyalty/rewards').get_json() == [
+        {'name': 'Café gratis', 'cost': 8, 'schedule': None, 'available_now': True}]
 
 
 def test_customer_token_rejected_by_staff_endpoint(pos_app):
