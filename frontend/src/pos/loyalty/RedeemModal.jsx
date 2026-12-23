@@ -67,14 +67,16 @@ export default function RedeemModal({ sale, onClose }) {
         <ul className="divide-y">
           {rewards.map((r) => {
             const missing = missingFor(balance, r.cost)
+            const closed = r.available_now === false
             return (
               <li key={r.id} className="flex items-center justify-between gap-3 py-3">
-                <span className={missing ? 'text-gray-400' : ''}>
+                <span className={missing || closed ? 'text-gray-400' : ''}>
                   <span className="block font-medium">{r.name}</span>
                   <span className="text-sm">{r.cost} ☕{missing ? ` · faltan ${missing}` : ''}</span>
+                  {r.schedule && <span className="block text-xs">{closed ? 'Solo ' : ''}{r.schedule}</span>}
                 </span>
                 <button type="button" className={btn('primary')}
-                  disabled={busy || missing > 0 || rewardOptions(catalog?.products, r.variant_ids).length === 0}
+                  disabled={busy || closed || missing > 0 || rewardOptions(catalog?.products, r.variant_ids).length === 0}
                   onClick={() => start(r)}>Canjear</button>
               </li>
             )

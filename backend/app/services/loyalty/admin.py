@@ -4,6 +4,7 @@ from datetime import datetime
 from app.extensions import db
 from app.models import ProductCategory, ProductVariant
 from app.models.loyalty import Customer, LoyaltyChangeLog, LoyaltySettings, Reward, new_qr_token
+from app.services.loyalty import schedule
 from app.services.loyalty.errors import LoyaltyError
 
 
@@ -97,9 +98,14 @@ def _items_label(field, rows):
     return ', '.join(names) or None
 
 
+def _log_value(value):
+    return value.isoformat() if hasattr(value, 'isoformat') else value
+
+
 def create_reward(user, data):
     data = data or {}
     fields = _reward_fields(data, partial=False)
+    fields.update(schedule.parse_fields(data))
     items = _reward_items(data, partial=False)
     reward = Reward(**fields, **items)
     db.session.add(reward)
@@ -114,9 +120,11 @@ def update_reward(user, reward_id, data):
     reward = db.session.get(Reward, reward_id)
     if reward is None:
         raise LoyaltyError('El premio no existe', 404)
-    for field, value in _reward_fields(data, partial=True).items():
+    fields = _reward_fields(data, partial=True)
+    fields.update(schedule.parse_fields(data, reward))
+    for field, value in fields.items():
         if getattr(reward, field) != value:
-            _log(user, 'reward', reward.id, field, getattr(reward, field), value)
+            _log(user, 'reward', reward.id, field, _log_value(getattr(reward, field)), _log_value(value))
             setattr(reward, field, value)
     for field, rows in _reward_items(data, partial=True, reward=reward).items():
         current = getattr(reward, field)

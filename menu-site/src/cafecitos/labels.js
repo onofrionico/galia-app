@@ -5,6 +5,11 @@ export function reachable(balance, rewards) {
   return { available, next }
 }
 
+// Días y horarios de un premio que no se canjea siempre: "Solo lun a jue · de 13 a 16 h · hasta 1/3/2027".
+export function scheduleNote(reward) {
+  return reward?.schedule ? `Solo ${reward.schedule}` : null
+}
+
 // Opciones de "¿Cómo nos conociste?" (los valores son los que acepta el backend).
 export const REFERRAL_OPTIONS = [
   { value: 'instagram', label: 'Instagram' },

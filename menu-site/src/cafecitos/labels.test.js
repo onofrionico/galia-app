@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { profileBody, reachable } from './labels'
+import { profileBody, reachable, scheduleNote } from './labels'
 
 const cafe = { name: 'Café', cost: 8 }
 const focaccia = { name: 'Focaccia', cost: 10 }
@@ -24,5 +24,13 @@ describe('profileBody', () => {
   })
   it('vacío no manda nada', () => {
     expect(profileBody({})).toEqual({})
+  })
+})
+
+describe('scheduleNote', () => {
+  it('muestra cuándo se canjea un premio con horario', () => {
+    expect(scheduleNote({ name: 'Focaccia', cost: 4, schedule: 'lun a jue · de 13 a 16 h · hasta 1/3/2027' }))
+      .toBe('Solo lun a jue · de 13 a 16 h · hasta 1/3/2027')
+    expect(scheduleNote({ name: 'Café', cost: 8, schedule: null })).toBeNull()
   })
 })

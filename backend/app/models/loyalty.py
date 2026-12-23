@@ -102,11 +102,25 @@ class Reward(db.Model):
     cost = db.Column(db.Integer, nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     position = db.Column(db.Integer, nullable=False, default=0)
+    # Cuándo se puede canjear (hora de Argentina). Todo nulo = siempre. Ver services/loyalty/schedule.py.
+    # Días ISO separados por coma ("1,2,3,4" = lunes a jueves); nulo = todos los días.
+    available_weekdays = db.Column(db.String(20), nullable=True)
+    # Franja horaria: desde (incluida) hasta (excluida). Las dos o ninguna.
+    available_from = db.Column(db.Time, nullable=True)
+    available_until = db.Column(db.Time, nullable=True)
+    # Período: las dos fechas incluidas. Cualquiera puede ser nula (sin inicio o sin fin).
+    starts_on = db.Column(db.Date, nullable=True)
+    ends_on = db.Column(db.Date, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     variants = db.relationship('ProductVariant', secondary=reward_variants)
     categories = db.relationship('ProductCategory', secondary=reward_categories)
+
+    @property
+    def weekdays(self):
+        """Días ISO (1 = lunes … 7 = domingo) en los que se canjea; lista vacía = todos."""
+        return sorted({int(d) for d in (self.available_weekdays or '').split(',') if d.strip()})
 
     def eligible_variants(self):
         """Variantes activas (de productos activos) que puede entregar hoy, sin repetir."""

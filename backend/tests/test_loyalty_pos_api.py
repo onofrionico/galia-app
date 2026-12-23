@@ -75,7 +75,8 @@ def test_set_customer_and_redeem_via_api(pos_app):
     db.session.add(LoyaltyMovement(customer_id=customer.id, kind='adjustment', amount=10, reason='seed'))
     db.session.commit()
     rewards = client.get('/api/v1/loyalty/rewards', headers=headers).get_json()
-    assert rewards == [{'id': reward.id, 'name': 'Café gratis', 'cost': 8, 'variant_ids': [cat.taza.id]}]
+    assert rewards == [{'id': reward.id, 'name': 'Café gratis', 'cost': 8, 'variant_ids': [cat.taza.id],
+                        'schedule': None, 'available_now': True}]
     sale = client.post('/api/v1/pos/sales', headers=headers, json={'sale_type': 'counter'}).get_json()
     set_resp = client.put(f"/api/v1/loyalty/pos-sales/{sale['id']}/customer", headers=headers,
                           json={'customer_id': customer.id})

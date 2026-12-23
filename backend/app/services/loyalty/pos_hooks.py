@@ -5,7 +5,7 @@ from app.extensions import db
 from app.models import ProductVariant
 from app.models.loyalty import Customer, Reward
 from app.models.pos import ACTIVE_SALE_STATUSES
-from app.services.loyalty import wallet
+from app.services.loyalty import schedule, wallet
 from app.services.loyalty.errors import LoyaltyError
 from app.services.pos import audit, sale_service
 from app.services.pos.common import load_sale, parse_id, recalc, require_status
@@ -61,6 +61,7 @@ def add_redemption(user, sale_id, reward_id, modifier_option_ids, product_varian
     reward = db.session.get(Reward, parse_id(reward_id, 'El premio'))
     if reward is None or not reward.is_active:
         raise LoyaltyError('El premio no está disponible', 404)
+    schedule.require_available(reward, schedule.now_local())
     variant = _redemption_variant(reward, product_variant_id)
     options = sale_service._validate_modifiers(variant.product_id, modifier_option_ids)
     item = sale_service.build_item(user, variant, Decimal('1'), options, free=True, reward_id=reward.id)
