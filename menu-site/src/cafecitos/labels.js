@@ -27,3 +27,23 @@ export function profileBody({ phone = '', birthDate = '', referral = '' }) {
   if (referral) body.referral_source = referral
   return body
 }
+
+// El próximo premio que todavía no alcanza: el más barato de los que faltan.
+export function nextGoal(balance, rewards) {
+  const pending = rewards.filter((r) => r.cost > balance)
+  if (pending.length === 0) return null
+  const reward = pending.reduce((a, b) => (b.cost < a.cost ? b : a))
+  return { reward, missing: reward.cost - balance }
+}
+
+// Sellos de la tarjeta: uno por cafecito hasta 20; si el premio cuesta más, 10 sellos que se llenan en proporción.
+export function stamps(balance, cost) {
+  if (!cost || cost <= 0) return { total: 0, filled: 0 }
+  if (cost <= 20) return { total: cost, filled: Math.min(balance, cost) }
+  return { total: 10, filled: Math.min(10, Math.floor((balance * 10) / cost)) }
+}
+
+// Si el premio se puede canjear en este momento (los que no traen el dato se toman como disponibles).
+export function availableNow(reward) {
+  return reward?.available_now !== false
+}
