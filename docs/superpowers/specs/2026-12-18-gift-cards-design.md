@@ -28,7 +28,7 @@ Estado derivado, en este orden: `voided` > `inactive` (sin habilitar) > `expired
 
 ## Flujos
 
-1. **Emitir**: Gift cards > Nueva tanda (nombre, cantidad, condiciones). Se imprimen 8 por A4, con QR y dorso opcional, sin monto. Solo se imprimen las que siguen sin habilitar.
+1. **Emitir**: Gift cards > Nueva tanda (nombre, cantidad, condiciones). Se imprimen 8 por A4, con QR y dorso opcional, sin monto impreso: la tarjeta trae un renglón "Monto $" para escribirlo a mano al venderla. "GIFT CARD" va vertical sobre el borde izquierdo, separado por una línea, para que el logo sea lo principal. Solo se imprimen las que siguen sin habilitar.
 2. **Vender / habilitar**: en el detalle de la tanda (o buscando el código), Habilitar: monto, medio con que pagó el cliente, vencimiento opcional y nota. Si hay una única caja abierta, se registra un ingreso (`CashMovement` `deposit`) con ese medio. En efectivo exige caja abierta; con otro medio y sin caja, no registra movimiento.
 3. **Usar en caja**: en Cobrar, medio "Gift card": código, Ver saldo, y el monto propuesto es lo que alcance sin pasar el saldo de la venta. Si no alcanza, el resto se paga con otro medio. No hay vuelto. El pago no va a ninguna caja (`cash_session_id` nulo).
 4. **Anular el pago**: devuelve el saldo a la tarjeta (`redeem_reversal`).

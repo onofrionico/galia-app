@@ -15,19 +15,28 @@ function whenLoaded(img) {
   })
 }
 
-// La tarjeta no lleva monto: se imprime antes de venderla y el saldo se carga al cobrarla.
+// La tarjeta no lleva el monto impreso: se imprime antes de venderla y el saldo se carga al cobrarla.
+// Tiene un renglón en blanco para escribir a mano el monto que se regala.
+// "Gift card" va vertical sobre el borde izquierdo, así el logo queda como lo principal.
 function GiftCardFace({ batch, card, qr }) {
   return (
     <div className="flex h-[68mm] overflow-hidden border border-dashed border-gray-400 bg-galia-cream p-3 text-galia-plum">
+      <div className="my-2 mr-2 flex w-5 shrink-0 items-center justify-center border-r border-galia-plum pr-1">
+        <p className="rotate-180 whitespace-nowrap font-display text-[15px] font-bold uppercase tracking-[0.25em] [writing-mode:vertical-rl]">
+          Gift card
+        </p>
+      </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between pr-2">
         <div className="text-center">
           <img src="/brand/logo.png" alt="Galia Café" className="mx-auto h-24 w-auto" />
-          <p className="font-display text-3xl font-bold leading-tight">Gift card</p>
           <p className="truncate text-xs font-medium">{batch.name}</p>
+        </div>
+        <div className="flex items-end gap-1 px-1">
+          <span className="text-xs font-semibold">Monto $</span>
+          <span className="h-5 flex-1 border-b border-galia-plum" />
         </div>
         <div>
           {batch.terms && <p className="line-clamp-3 text-[9px] leading-tight text-gray-700">{batch.terms}</p>}
-          <p className="mt-1 text-[10px] font-semibold">Consultá tu saldo en caja.</p>
         </div>
       </div>
       <div className="flex w-[34mm] flex-col items-center justify-between">
