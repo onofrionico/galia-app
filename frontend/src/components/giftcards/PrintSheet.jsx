@@ -36,6 +36,8 @@ function Cell({ index, children }) {
   )
 }
 
+// El texto va centrado en la franja de la tarjeta ya recortada: en la vista previa la franja se ve 3 mm más alta
+// por el sangrado de abajo, que se va con el corte. Letra grande, como en las tarjetas impresas.
 function Band({ children }) {
   return (
     <div className="absolute bottom-0 left-0 flex w-full items-center justify-center gap-[4mm] whitespace-nowrap font-geometric"
@@ -82,8 +84,8 @@ function GiftCardFace({ batch, card, qr }) {
         </div>
       </div>
       <Band>
-        <span className="text-[9px]">Te esperamos en: Av. Lorenzo Casey 581</span>
-        <span className="text-[9px]">@galia.cafe</span>
+        <span className="text-[12px] leading-none">Te esperamos en: Av. Lorenzo Casey 581</span>
+        <span className="text-[12px] leading-none">@galia.cafe</span>
       </Band>
     </div>
   )
@@ -96,7 +98,7 @@ function BackCard() {
       <div className="absolute inset-x-0 top-0 flex items-center justify-center" style={{ bottom: mm(BAND) }}>
         <img src="/brand/logo.png" alt="Galia Café" className="h-[40mm] w-auto" />
       </div>
-      <Band><span className="text-[10px] uppercase tracking-[0.15em]">Cafetería &amp; Pastelería</span></Band>
+      <Band><span className="text-[14px] uppercase leading-none tracking-[0.15em]">Cafetería &amp; Pastelería</span></Band>
     </div>
   )
 }
