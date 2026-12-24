@@ -1,11 +1,12 @@
-// Medidas (en mm) de la hoja imprimible de gift cards: A4 con 8 tarjetas de 90 x 63 mm.
+// Medidas (en mm) de la hoja imprimible de gift cards: A4 con 8 tarjetas de 88 x 60 mm.
 // Cada tarjeta lleva 3 mm de sangrado: el fondo pasa la línea de corte, así un corte apenas corrido no deja un
-// filo blanco ni el color de la tarjeta de al lado. Entre tarjetas no hay ninguna línea: las marcas de corte van
-// solo en el margen de la hoja, afuera de todo el sangrado, y se van con el recorte.
+// filo blanco. Entre una tarjeta y otra queda un espacio en blanco (GAP), sin ninguna línea: las marcas de corte
+// van solo en el margen de la hoja, afuera de todo el sangrado, y se van con el recorte.
 export const PAGE = { width: 210, height: 297 }
-export const CARD = { width: 90, height: 63 }
+export const CARD = { width: 88, height: 60 }
 export const BLEED = 3
-export const BAND = 13 // franja lima del borde izquierdo, como en las tarjetas impresas de Galia
+export const BAND = 10 // alto de la franja lima de abajo, como en las tarjetas impresas de Galia
+export const GAP = 4 // espacio en blanco entre los sangrados de dos tarjetas
 export const COLS = 2
 export const ROWS = 4
 export const PER_PAGE = COLS * ROWS
@@ -15,8 +16,10 @@ const MARK_LENGTH = 5
 
 const cellWidth = CARD.width + 2 * BLEED
 const cellHeight = CARD.height + 2 * BLEED
-const gridWidth = COLS * cellWidth
-const gridHeight = ROWS * cellHeight
+const stepX = cellWidth + GAP
+const stepY = cellHeight + GAP
+const gridWidth = COLS * cellWidth + (COLS - 1) * GAP
+const gridHeight = ROWS * cellHeight + (ROWS - 1) * GAP
 
 // Márgenes iguales a izquierda y derecha: al dar vuelta la hoja por el lado largo, cada dorso cae detrás de su frente.
 export const GRID = {
@@ -33,8 +36,8 @@ export function cellBox(index) {
   const col = index % COLS
   const row = Math.floor(index / COLS)
   return {
-    left: round(GRID.left + col * cellWidth),
-    top: round(GRID.top + row * cellHeight),
+    left: round(GRID.left + col * stepX),
+    top: round(GRID.top + row * stepY),
     width: cellWidth,
     height: cellHeight,
   }
@@ -44,12 +47,12 @@ export function cellBox(index) {
 export function cutLines() {
   const xs = []
   for (let col = 0; col < COLS; col += 1) {
-    const start = GRID.left + col * cellWidth + BLEED
+    const start = GRID.left + col * stepX + BLEED
     xs.push(round(start), round(start + CARD.width))
   }
   const ys = []
   for (let row = 0; row < ROWS; row += 1) {
-    const start = GRID.top + row * cellHeight + BLEED
+    const start = GRID.top + row * stepY + BLEED
     ys.push(round(start), round(start + CARD.height))
   }
   return { xs, ys }

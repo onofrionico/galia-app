@@ -22,13 +22,13 @@ const LIME = '#C5D94A'
 const PLUM = '#673B4C'
 
 // Celda de la hoja: el fondo ocupa la tarjeta y su sangrado, y el contenido queda adentro de la línea de corte.
-// La franja lima del borde izquierdo también sigue en el sangrado (arriba, abajo y a la izquierda).
+// La franja lima de abajo también sigue en el sangrado (abajo y a los costados).
 function Cell({ index, children }) {
   const box = cellBox(index)
   return (
     <div className="absolute overflow-hidden"
       style={{ left: mm(box.left), top: mm(box.top), width: mm(box.width), height: mm(box.height), backgroundColor: CREAM }}>
-      <div className="absolute left-0 top-0 h-full" style={{ width: mm(BLEED + BAND), backgroundColor: LIME }} />
+      <div className="absolute bottom-0 left-0 w-full" style={{ height: mm(BLEED + BAND), backgroundColor: LIME }} />
       <div className="absolute" style={{ left: mm(BLEED), top: mm(BLEED), width: mm(CARD.width), height: mm(CARD.height) }}>
         {children}
       </div>
@@ -36,11 +36,11 @@ function Cell({ index, children }) {
   )
 }
 
-// Texto de la franja: se lee de abajo hacia arriba, como en las tarjetas impresas de Galia.
 function Band({ children }) {
   return (
-    <div className="absolute left-0 top-0 flex h-full items-center justify-center" style={{ width: mm(BAND), color: PLUM }}>
-      <div className="rotate-180 whitespace-nowrap text-center [writing-mode:vertical-rl]">{children}</div>
+    <div className="absolute bottom-0 left-0 flex w-full items-center justify-center gap-[4mm] whitespace-nowrap font-geometric"
+      style={{ height: mm(BAND), color: PLUM }}>
+      {children}
     </div>
   )
 }
@@ -49,47 +49,48 @@ function Line({ className = '' }) {
   return <span className={`inline-block h-[1em] flex-1 border-b ${className}`} style={{ borderColor: PLUM }} />
 }
 
-// Frente con el estilo de las tarjetas impresas de Galia: franja lima con la dirección y "Este regalo es para vos!".
-// No lleva el monto impreso (se imprime antes de venderla): "Vale por", "Para", "De" y el vencimiento se escriben
-// a mano. El QR y el código son los de la app, para cobrar con la tarjeta en caja.
+// Frente con el estilo de las tarjetas impresas de Galia: "Este regalo es para vos!", renglones para escribir a mano
+// y la franja lima de abajo con la dirección. No lleva el monto impreso (se imprime antes de venderla).
+// A la derecha, la taza del logo arriba del QR y el código, que son los de la app para cobrarla en caja.
 function GiftCardFace({ batch, card, qr }) {
   return (
-    <div className="relative h-full" style={{ color: PLUM }}>
-      <Band>
-        <p className="text-[8.5px] font-medium leading-tight">Te esperamos en Av. Lorenzo Casey 581</p>
-        <p className="text-[8.5px] font-medium leading-tight">@galia.cafe</p>
-      </Band>
-      <div className="absolute flex flex-col" style={{ left: mm(BAND + 4), top: mm(4), bottom: mm(3.5), width: mm(CARD.width - BAND - 4 - 29) }}>
-        <h2 className="font-display text-[25px] leading-[1.02]">
-          Este regalo<br />es para <span className="font-script text-[27px] normal-case">vos!</span>
+    <div className="relative h-full font-geometric" style={{ color: PLUM }}>
+      <div className="absolute flex flex-col" style={{ left: mm(4.5), top: mm(4), bottom: mm(BAND + 3), right: mm(30) }}>
+        <h2 className="font-display text-[25px] leading-[1.05]">
+          Este regalo<br />es para <span className="font-script text-[28px] font-semibold">vos!</span>
+          <img src="/brand/flower-lime.png" alt="" className="ml-[1.5mm] inline-block h-[5mm] w-[5mm] align-middle" />
         </h2>
-        <div className="mt-auto space-y-[2.2mm] text-[10px]">
+        <div className="mt-auto space-y-[2mm] text-[11px]">
           <p className="flex items-end gap-1">Para: <Line /> De: <Line /></p>
-          <p className="flex items-end gap-1 font-semibold">Vale por: $ <Line /></p>
-          <p className="flex items-end gap-1 text-[8px] uppercase tracking-wide">Válido hasta: <Line className="max-w-[18mm]" /></p>
-          {batch.terms && <p className="line-clamp-2 text-[7px] leading-tight opacity-80">{batch.terms}</p>}
+          <p className="flex items-end gap-1">Vale por: $ <Line /></p>
+          <p className="flex items-end gap-1 text-[8.5px] uppercase">Válido hasta: <Line className="max-w-[6mm] flex-none w-[6mm]" />/<Line className="max-w-[6mm] flex-none w-[6mm]" />/<Line className="max-w-[8mm] flex-none w-[8mm]" /></p>
+          {batch.terms && <p className="line-clamp-2 text-[6.5px] leading-tight opacity-80">{batch.terms}</p>}
         </div>
       </div>
-      <img src="/brand/flower-lime.png" alt="" className="absolute h-[7mm] w-[7mm]" style={{ right: mm(16), top: mm(3) }} />
-      <img src="/brand/flower-lime.png" alt="" className="absolute h-[4mm] w-[4mm]" style={{ right: mm(9), top: mm(5) }} />
-      <img src="/brand/flower-lime.png" alt="" className="absolute h-[3mm] w-[3mm]" style={{ right: mm(4), top: mm(2.5) }} />
-      <div className="absolute flex w-[25mm] flex-col items-center" style={{ right: mm(3.5), bottom: mm(3.5) }}>
-        {qr ? <img src={qr} alt="" className="h-[22mm] w-[22mm]" /> : <div className="h-[22mm] w-[22mm]" />}
-        <p className="mt-1 font-mono text-[10px] font-bold tracking-wider">{card.code}</p>
-        <p className="truncate text-[7px]">{batch.name}</p>
+      <div className="absolute flex w-[24mm] flex-col items-center" style={{ right: mm(3.5), top: mm(3), bottom: mm(BAND + 2) }}>
+        <img src="/brand/taza-flor.png" alt="" className="h-[12mm] w-auto" />
+        <div className="mt-auto flex flex-col items-center">
+          {qr ? <img src={qr} alt="" className="h-[19mm] w-[19mm]" /> : <div className="h-[19mm] w-[19mm]" />}
+          <p className="mt-[0.8mm] font-mono text-[9px] font-bold tracking-wider">{card.code}</p>
+          <p className="max-w-[24mm] truncate text-[7px]">{batch.name}</p>
+        </div>
       </div>
+      <Band>
+        <span className="text-[9px]">Te esperamos en: Av. Lorenzo Casey 581</span>
+        <span className="text-[9px]">@galia.cafe</span>
+      </Band>
     </div>
   )
 }
 
-// Dorso: el logo de Galia sobre crema y la franja lima con "Cafetería & Pastelería".
+// Dorso: el logo de Galia sobre crema y la franja lima de abajo con "Cafetería & Pastelería".
 function BackCard() {
   return (
     <div className="relative h-full">
-      <Band><p className="text-[10px] font-medium uppercase tracking-[0.15em]">Cafetería &amp; Pastelería</p></Band>
-      <div className="absolute inset-y-0 right-0 flex items-center justify-center" style={{ left: mm(BAND) }}>
-        <img src="/brand/logo.png" alt="Galia Café" className="h-[46mm] w-auto" />
+      <div className="absolute inset-x-0 top-0 flex items-center justify-center" style={{ bottom: mm(BAND) }}>
+        <img src="/brand/logo.png" alt="Galia Café" className="h-[40mm] w-auto" />
       </div>
+      <Band><span className="text-[10px] uppercase tracking-[0.15em]">Cafetería &amp; Pastelería</span></Band>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BAND, BLEED, CARD, GIFT_PRINT_CSS, GRID, PAGE, PER_PAGE, cellBox, cropMarks, cutLines } from './printLayout'
+import { BAND, BLEED, CARD, GAP, GIFT_PRINT_CSS, GRID, PAGE, PER_PAGE, cellBox, cropMarks, cutLines } from './printLayout'
 
 describe('hoja de gift cards', () => {
   it('entran 8 tarjetas con sangrado en un A4, centradas', () => {
@@ -18,9 +18,10 @@ describe('hoja de gift cards', () => {
     expect(ys[1] - ys[0]).toBe(CARD.height)
   })
 
-  it('las celdas se tocan, sin espacio blanco entre tarjetas', () => {
-    expect(cellBox(1).left).toBeCloseTo(cellBox(0).left + cellBox(0).width)
-    expect(cellBox(2).top).toBeCloseTo(cellBox(0).top + cellBox(0).height)
+  it('entre los sangrados de dos tarjetas queda un espacio en blanco', () => {
+    expect(GAP).toBeGreaterThan(0)
+    expect(cellBox(1).left).toBeCloseTo(cellBox(0).left + cellBox(0).width + GAP)
+    expect(cellBox(2).top).toBeCloseTo(cellBox(0).top + cellBox(0).height + GAP)
   })
 
   it('ninguna marca de corte toca una tarjeta ni su sangrado', () => {
@@ -42,9 +43,9 @@ describe('hoja de gift cards', () => {
     expect(cropMarks()).toHaveLength(xs.length * 2 + ys.length * 2)
   })
 
-  it('la franja lima entra en la tarjeta y deja lugar al contenido', () => {
+  it('la franja lima de abajo entra en la tarjeta y deja lugar al contenido', () => {
     expect(BAND).toBeGreaterThan(0)
-    expect(BAND).toBeLessThan(CARD.width / 4)
+    expect(BAND).toBeLessThan(CARD.height / 4)
   })
 
   it('la hoja se imprime sin margen de página', () => {
