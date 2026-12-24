@@ -5,6 +5,7 @@
 export const PAGE = { width: 210, height: 297 }
 export const CARD = { width: 90, height: 63 }
 export const BLEED = 3
+export const BAND = 13 // franja lima del borde izquierdo, como en las tarjetas impresas de Galia
 export const COLS = 2
 export const ROWS = 4
 export const PER_PAGE = COLS * ROWS

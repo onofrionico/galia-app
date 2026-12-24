@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLEED, CARD, GIFT_PRINT_CSS, GRID, PAGE, PER_PAGE, cellBox, cropMarks, cutLines } from './printLayout'
+import { BAND, BLEED, CARD, GIFT_PRINT_CSS, GRID, PAGE, PER_PAGE, cellBox, cropMarks, cutLines } from './printLayout'
 
 describe('hoja de gift cards', () => {
   it('entran 8 tarjetas con sangrado en un A4, centradas', () => {
@@ -40,6 +40,11 @@ describe('hoja de gift cards', () => {
   it('hay una marca arriba y abajo por cada corte vertical, y a cada lado por cada corte horizontal', () => {
     const { xs, ys } = cutLines()
     expect(cropMarks()).toHaveLength(xs.length * 2 + ys.length * 2)
+  })
+
+  it('la franja lima entra en la tarjeta y deja lugar al contenido', () => {
+    expect(BAND).toBeGreaterThan(0)
+    expect(BAND).toBeLessThan(CARD.width / 4)
   })
 
   it('la hoja se imprime sin margen de página', () => {
