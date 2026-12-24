@@ -22,7 +22,6 @@ def project(sale):
     timestamps en UTC y fecha = día comercial del cierre). Las ventas de práctica no se proyectan."""
     if sale.is_practice:
         return
-    methods =sorted({p.method_name for p in active_payments(sale)})
     table = sale.table
     row = Sale(
         source='galia',
@@ -37,7 +36,7 @@ def project(sale):
         sala=_fit('sala', table.salon.name if table else None),
         personas=sale.people,
         camarero=_fit('camarero', display_name(sale.waiter)),
-        medio_pago=_fit('medio_pago', (methods[0] if len(methods) == 1 else 'Mixto') if methods else None),
+        medio_pago=_payment_label(sale),
         total=sale.total,
         fiscal=False,
         tipo_venta=_fit('tipo_venta', TIPO_VENTA.get(sale.sale_type, 'Mostrador')),
@@ -65,6 +64,20 @@ def project(sale):
     db.session.add(row)
     db.session.flush()
     sale.sale_id = row.id
+
+
+def _payment_label(sale):
+    methods = sorted({p.method_name for p in active_payments(sale)})
+    return _fit('medio_pago', (methods[0] if len(methods) == 1 else 'Mixto') if methods else None)
+
+
+def refresh_payment_method(sale):
+    """Actualiza el medio de pago de la fila proyectada (al corregir el medio de un pago de una venta cerrada)."""
+    if sale.sale_id is None:
+        return
+    row = db.session.get(Sale, sale.sale_id)
+    if row is not None:
+        row.medio_pago = _payment_label(sale)
 
 
 def unproject(sale):

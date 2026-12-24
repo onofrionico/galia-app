@@ -316,7 +316,8 @@ def update_sale(current_user, sale_id):
     """Update a sale"""
     sale = Sale.query.get_or_404(sale_id)
     if sale.source == 'galia':
-        return jsonify({'error': 'Las ventas del POS se modifican desde el POS'}), 409
+        return jsonify({'error': 'Las ventas del POS se modifican desde el POS: abrí la venta en POS > Ventas '
+                                 '(ahí está Cambiar medio de pago)'}), 409
     data = request.get_json()
     
     if data.get('fecha'):

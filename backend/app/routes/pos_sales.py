@@ -208,6 +208,14 @@ def cancel_payment(current_user, payment_id):
     return _respond(action)
 
 
+@bp.route('/payments/<int:payment_id>/method', methods=['POST'])
+@token_required
+@module_required('Anular')
+def change_payment_method(current_user, payment_id):
+    return _respond(lambda: payment_service.change_payment_method(current_user, payment_id,
+                                                                  _body().get('payment_method_id')))
+
+
 @bp.route('/sales/<int:sale_id>/close', methods=['POST'])
 @token_required
 @module_required('POS', 'Cobrar')

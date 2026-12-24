@@ -27,7 +27,12 @@ export default function SaleFooter({ sale, actions, handlers, busy }) {
       <div className="space-y-2 border-t bg-gray-50 px-4 py-3 text-sm text-gray-700">
         <div className="flex items-center justify-between gap-2">
           <span>{sale.status === 'closed' ? `Cerrada · cobrado ${formatMoney(sale.paid_total)}` : `Anulada: ${sale.cancel_reason ?? ''}`}</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            {actions.changePaymentMethod && (
+              <button type="button" className={btn('secondary', 'min-h-[40px]')} onClick={handlers.changePaymentMethod}>
+                Cambiar medio de pago
+              </button>
+            )}
             {actions.invoice && (
               <button type="button" className={btn('secondary', 'min-h-[40px]')} onClick={handlers.invoice}>Facturar</button>
             )}

@@ -12,6 +12,7 @@ import DinnerDepositModal from '../modals/DinnerDepositModal'
 import DiscountModal from '../modals/DiscountModal'
 import ItemNoteModal from '../modals/ItemNoteModal'
 import PaymentModal from '../modals/PaymentModal'
+import ChangePaymentMethodModal from '../modals/ChangePaymentMethodModal'
 import SplitModal from '../modals/SplitModal'
 import VoucherRemoveModal from '../modals/VoucherRemoveModal'
 import WaiterModal from '../modals/WaiterModal'
@@ -124,6 +125,7 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
     cancelSale: () => setModal({ type: 'cancel-sale' }),
     changeWaiter: () => setModal({ type: 'waiter' }),
     invoice: () => setModal({ type: 'invoice' }),
+    changePaymentMethod: () => setModal({ type: 'payment-method' }),
   }
 
   const itemHandlers = {
@@ -196,6 +198,7 @@ export default function SalePanel({ saleId, siblings = [], initialModal = null, 
         }} />
       )}
       {modal?.type === 'waiter' && <WaiterModal sale={sale} onClose={closeModal} />}
+      {modal?.type === 'payment-method' && <ChangePaymentMethodModal sale={sale} onClose={closeModal} />}
       {modal?.type === 'customer' && <CustomerSearchModal sale={sale} onClose={closeModal} />}
       {modal?.type === 'redeem' && <RedeemModal sale={sale} onClose={closeModal} />}
       {modal?.type === 'invoice' && <InvoiceModal saleId={sale.id} onClose={closeModal} />}

@@ -50,6 +50,8 @@ export function saleActions(sale, perms) {
     changeWaiter: perms.pos && active,
     history: perms.pos,
     cancelPayment: perms.cancel && ['billing', 'closed'].includes(sale.status),
+    // Corregir el medio de un pago sin reabrir la venta (por ejemplo, cobrado en efectivo y cargado como MercadoPago).
+    changePaymentMethod: perms.cancel && sale.status === 'closed',
     printBill: active && confirmed > 0,
     printReceipt: sale.status === 'closed',
     // Sin facturas, o con facturas de una razón social y pagos que le tocan a otra todavía sin facturar.

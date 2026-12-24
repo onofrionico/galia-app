@@ -148,3 +148,55 @@ def cancel_payment(user, payment_id, reason, reason_id=None):
         audit.record(sale, user, 'reopened', reason='payment_cancelled', payment_id=payment.id)
     db.session.commit()
     return sale
+
+
+CHANGE_REASON = 'Cambio de medio de pago'
+
+
+def change_payment_method(user, payment_id, payment_method_id):
+    """Corrige el medio de un pago de una venta cerrada sin reabrirla.
+
+    El pago queda anulado y se crea otro igual con el medio nuevo, los dos en la caja abierta (igual que anular y
+    volver a cobrar: una caja ya cerrada no se toca). Si es la misma caja del cobro, el esperado pasa de un medio
+    al otro. La venta sigue cerrada y su fila en
+    `sales` toma el medio nuevo. No se puede con pagos facturados, señas de reserva, gift cards ni cobros de
+    Mercado Pago (esos se anulan o devuelven por su lado).
+    """
+    payment = db.session.get(PosPayment, parse_id(payment_id, 'El pago'))
+    if payment is None:
+        raise not_found('El pago no existe')
+    sale = load_sale(payment.sale_id)
+    db.session.refresh(payment)
+    if payment.cancelled_at is not None:
+        raise PosError('El pago ya está anulado')
+    if sale.status != 'closed':
+        raise PosError('Solo se cambia el medio de pago de una venta cerrada; si está en cobro, anulá el pago')
+    method = db.session.get(PaymentMethod, parse_id(payment_method_id, 'El medio de pago'))
+    if method is None or not method.is_active:
+        raise bad_request('El medio de pago no existe')
+    if method.id == payment.payment_method_id:
+        raise bad_request('El pago ya está con ese medio')
+    old_method = db.session.get(PaymentMethod, payment.payment_method_id)
+    if method.is_gift_card or (old_method is not None and old_method.is_gift_card):
+        raise PosError('Los pagos con gift card no se cambian de medio')
+    if payment.mp_payment_id is not None:
+        raise PosError('Es un cobro de Mercado Pago: si no corresponde, anulalo con la devolución')
+    if dinner_deposit.reservation_for_payment(payment.id) is not None:
+        raise PosError('Es la seña de una reserva: no se cambia de medio')
+    guard.ensure_payment_can_be_cancelled(payment)
+    at = now()
+    session_id = current_session_id(sale.is_practice)
+    payment.cancelled_at = at
+    payment.cancelled_by = user.id
+    payment.cancel_reason = CHANGE_REASON
+    payment.cancel_cash_session_id = session_id
+    new = PosPayment(payment_method_id=method.id, method_name=method.name, amount=payment.amount,
+                     created_by=user.id, created_at=at, cash_session_id=session_id)
+    sale.payments.append(new)
+    recalc(sale)
+    db.session.flush()
+    projection.refresh_payment_method(sale)
+    audit.record(sale, user, 'payment_method_changed', payment_id=payment.id, new_payment_id=new.id,
+                 amount=payment.amount, method_from=payment.method_name, method_to=method.name)
+    db.session.commit()
+    return sale

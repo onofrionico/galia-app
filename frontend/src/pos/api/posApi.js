@@ -27,6 +27,7 @@ export const posApi = {
   applyDinnerDeposit: (saleId, reservationId) => data(api.post(`/dinner/pos/sales/${saleId}/deposit`, { reservation_id: reservationId })),
   addPayment: (id, body) => data(api.post(`/pos/sales/${id}/payments`, body)),
   cancelPayment: (paymentId, body) => data(api.post(`/pos/payments/${paymentId}/cancel`, body)),
+  changePaymentMethod: (paymentId, methodId) => data(api.post(`/pos/payments/${paymentId}/method`, { payment_method_id: methodId })),
   close: (id) => data(api.post(`/pos/sales/${id}/close`)),
   move: (id, tableId) => data(api.post(`/pos/sales/${id}/move`, { table_id: tableId })),
   split: (id, items) => data(api.post(`/pos/sales/${id}/split`, { items })),
