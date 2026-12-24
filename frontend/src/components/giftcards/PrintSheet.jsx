@@ -51,7 +51,8 @@ function Line({ className = '' }) {
 
 // Frente con el estilo de las tarjetas impresas de Galia: "Este regalo es para vos!", renglones para escribir a mano
 // y la franja lima de abajo con la dirección. No lleva el monto impreso (se imprime antes de venderla).
-// A la derecha, la taza del logo arriba del QR y el código, que son los de la app para cobrarla en caja.
+// A la derecha, la taza con la flor lima y las florcitas (como en la tarjeta impresa), arriba del QR y el código,
+// que son los de la app para cobrarla en caja.
 function GiftCardFace({ batch, card, qr }) {
   return (
     <div className="relative h-full font-geometric" style={{ color: PLUM }}>
@@ -68,9 +69,14 @@ function GiftCardFace({ batch, card, qr }) {
         </div>
       </div>
       <div className="absolute flex w-[24mm] flex-col items-center" style={{ right: mm(3.5), top: mm(3), bottom: mm(BAND + 2) }}>
-        <img src="/brand/taza-flor.png" alt="" className="h-[12mm] w-auto" />
+        <div className="relative h-[17mm] w-full">
+          <img src="/brand/taza-flor-lima.png" alt="" className="absolute bottom-0 left-1/2 h-[16mm] w-auto -translate-x-1/2" />
+          <img src="/brand/flower-lime.png" alt="" className="absolute right-[1mm] top-0 h-[3mm] w-[3mm]" />
+          <img src="/brand/flower-lime.png" alt="" className="absolute right-[3.5mm] top-[6mm] h-[2.5mm] w-[2.5mm]" />
+          <img src="/brand/flower-lime.png" alt="" className="absolute left-[1.5mm] top-[3mm] h-[2.5mm] w-[2.5mm]" />
+        </div>
         <div className="mt-auto flex flex-col items-center">
-          {qr ? <img src={qr} alt="" className="h-[19mm] w-[19mm]" /> : <div className="h-[19mm] w-[19mm]" />}
+          {qr ? <img src={qr} alt="" className="h-[16mm] w-[16mm]" /> : <div className="h-[16mm] w-[16mm]" />}
           <p className="mt-[0.8mm] font-mono text-[9px] font-bold tracking-wider">{card.code}</p>
           <p className="max-w-[24mm] truncate text-[7px]">{batch.name}</p>
         </div>
