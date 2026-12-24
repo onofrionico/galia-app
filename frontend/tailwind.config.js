@@ -78,6 +78,8 @@ export default {
       fontFamily: {
         sans: ['"DM Sans"', "system-ui", "sans-serif"],
         display: ["Anton", "Impact", "sans-serif"],
+        script: ["Caveat", "cursive"],
+        geometric: ["Questrial", '"DM Sans"', "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

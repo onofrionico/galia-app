@@ -123,7 +123,7 @@ export default function BatchDetail({ batchId, onBack, highlightId }) {
         <section>
           <h3 className="mb-2 font-semibold">Vista previa de impresión</h3>
           <div className="overflow-x-auto rounded-lg border bg-gray-100 p-2">
-            <div className="mx-auto w-[194mm]"><PrintSheet batch={batch} onReady={setReadyKey} withBack={withBack} /></div>
+            <div className="mx-auto w-[210mm]"><PrintSheet batch={batch} onReady={setReadyKey} withBack={withBack} /></div>
           </div>
         </section>
       )}
