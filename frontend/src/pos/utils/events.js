@@ -16,6 +16,7 @@ const LABELS = {
   voucher_redeemed: 'Canjeó un voucher',
   payment_added: 'Cobró',
   payment_cancelled: 'Anuló un pago',
+  payment_method_changed: 'Cambió el medio de pago',
   closed: 'Cerró la venta',
   cancelled: 'Anuló la venta',
   moved: 'Movió de mesa',
@@ -37,6 +38,7 @@ export function eventDetail(event) {
   const parts = []
   if (p.product) parts.push(p.quantity ? `${formatQuantity(p.quantity)} × ${p.product}` : p.product)
   if (p.method) parts.push(p.method)
+  if (p.method_from && p.method_to) parts.push(`${p.method_from} → ${p.method_to}`)
   if (p.amount !== undefined && p.amount !== null) parts.push(formatMoney(p.amount))
   if (p.note) parts.push(`Nota: ${p.note}`)
   if (p.reason) parts.push(`Motivo: ${p.reason}`)

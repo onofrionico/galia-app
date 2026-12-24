@@ -80,7 +80,7 @@ describe('saleActions', () => {
   it('una venta cerrada solo permite anular pagos, facturar e imprimir el ticket', () => {
     const actions = saleActions(sale({ status: 'closed', balance: 0, paid_total: 1000 }), cashier)
     expect(Object.entries(actions).filter(([, v]) => v).map(([k]) => k).sort())
-      .toEqual(['cancelPayment', 'history', 'invoice', 'printReceipt'])
+      .toEqual(['cancelPayment', 'changePaymentMethod', 'history', 'invoice', 'printReceipt'])
   })
   it('ofrece facturar una venta cerrada sin factura y anularla con Anular', () => {
     const closed = sale({ status: 'closed', balance: 0, paid_total: 1000, invoice: null })

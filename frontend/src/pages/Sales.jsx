@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Upload, Download, Plus, Search, Filter, X, ChevronLeft, ChevronRight,
   FileText, AlertCircle, CheckCircle, DollarSign, TrendingUp, Users,
@@ -25,6 +26,7 @@ const initialFilters = () => {
 
 const Sales = () => {
   const { fudo_off: fudoOff } = useCutover();
+  const navigate = useNavigate();
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
@@ -280,6 +282,11 @@ const Sales = () => {
   };
 
   const openEditModal = (sale) => {
+    // Las ventas del POS se corrigen en el POS (ahí está Cambiar medio de pago): se abre la venta allá.
+    if (sale.pos_sale_id) {
+      navigate(`/pos/ventas?sale=${sale.pos_sale_id}`);
+      return;
+    }
     setSelectedSale(sale);
     setFormData({
       fecha: sale.fecha,
@@ -707,7 +714,7 @@ const Sales = () => {
                         <button
                           onClick={() => openEditModal(sale)}
                           className="p-1 text-gray-500 hover:text-green-600"
-                          title="Editar"
+                          title={sale.pos_sale_id ? 'Abrir en el POS' : 'Editar'}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
